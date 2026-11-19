@@ -1,0 +1,10 @@
+{
+  "id": "FUTURO_VIA_EXPRESSA",
+  "era": "FUTURO",
+  "abertura": "Neo-Aurora, ano 2426. Chovia neon. Os drones da Omnis cercaram o grupo na via expressa, e…",
+  "opcoes": [
+    { "texto": "…{a} e {b}, vocês pularam da moto em movimento em cima do drone líder. E pularam __de novo, e de novo__.", "tag": "bravura", "exagero": 2, "moral": "M04" },
+    { "texto": "…{a} e {b}: um hackeou os sensores, o outro cortou os cabos. Os drones ficaram __cegos__.", "tag": "engenho", "exagero": 1, "moral": "M06" },
+    { "texto": "…{a} e {b} abriram um guarda-chuva gigante sob a chuva ácida e esperaram. Toda __tempestade__ passa.", "tag": "coracao", "exagero": 0, "moral": "M09" }
+  ]
+}

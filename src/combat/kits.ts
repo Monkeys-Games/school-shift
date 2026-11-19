@@ -1,0 +1,330 @@
+// GDD 5.2 — kits dos alunos: ataque básico, Habilidade (clique direito / K) e Habilidade de Entrada
+// (dispara ao entrar via Right Shift). Os números vêm da tabela de kits; cadência e CD da habilidade
+// ficam em heroes.json. `mult` da Entrada = 1,5 na Troca Perfeita.
+import Phaser from 'phaser';
+import { COLORS } from '@/config/constants';
+import type { Session } from '@/core/services';
+import type { HeroId } from '@/data/types';
+import type { Enemy } from '@/entities/Enemy';
+import type { Hero } from '@/entities/Hero';
+import { INK } from '@/ui/text';
+import type { Arena } from './Arena';
+
+export interface AbilityCtx {
+  arena: Arena;
+  hero: Hero;
+  s: Session;
+  now: number;
+  /** Direção de mira (normalizada): mouse no clique, alvo mais próximo no J/K. */
+  mira: Phaser.Math.Vector2;
+  /** Ponto mirado, limitado a `alcance` px do aluno. */
+  pontoMirado(alcance: number): Phaser.Math.Vector2;
+  /** Dano final (buffs, A Virada, crítico). */
+  dano(base: number, tipo: 'melee' | 'projetil' | 'habilidade', alvo?: Enemy): { dano: number; crit: boolean };
+  /** Modificador temporário da party (Canção de Marcha). */
+  addTempMod(stat: 'dano' | 'velocidade', valor: number, ms: number): void;
+  /** Dash controlado pela cena (Investida Sombria). */
+  dash(dir: Phaser.Math.Vector2, distancia: number, ms: number): void;
+}
+
+export interface Kit {
+  ataque(c: AbilityCtx): void;
+  /** Retorna false se não pôde usar (ex.: Agarrão sem ninguém à frente) — o CD não começa. */
+  habilidade(c: AbilityCtx): boolean;
+  entrada(c: AbilityCtx, mult: number): void;
+}
+
+const RAD = Phaser.Math.DegToRad;
+
+// ---------------------------------------------------------------- peças
+
+function golpeArco(c: AbilityCtx, o: { alcance: number; aberturaGraus: number; base: number; empurrao: number; onHit?: (e: Enemy) => void }): void {
+  const { hero, arena } = c;
+  const ang = Math.atan2(c.mira.y, c.mira.x);
+  const meia = RAD(o.aberturaGraus / 2);
+  const fx = arena.scene.add
+    .arc(hero.x, hero.y, o.alcance, Phaser.Math.RadToDeg(ang - meia), Phaser.Math.RadToDeg(ang + meia), false, COLORS.giz, 0.28)
+    .setDepth(9);
+  arena.scene.tweens.add({ targets: fx, alpha: 0, duration: 120, onComplete: () => fx.destroy() });
+  for (const e of arena.enemiesInCone(hero.x, hero.y, c.mira, o.alcance, meia)) {
+    const { dano, crit } = c.dano(o.base, 'melee', e);
+    const emp = new Phaser.Math.Vector2(e.x - hero.x, e.y - hero.y).normalize().scale(o.empurrao);
+    arena.damageEnemy(e, dano, { doJogador: true, crit, empurrao: emp, origem: new Phaser.Math.Vector2(hero.x, hero.y) });
+    if (e.active) o.onHit?.(e);
+  }
+}
+
+function ondaDeChoque(c: AbilityCtx, x: number, y: number, raio: number, base: number, empurrao: number, onHit?: (e: Enemy) => void): void {
+  const { arena } = c;
+  const ring = arena.scene.add.circle(x, y, raio, COLORS.giz, 0.15).setStrokeStyle(1, COLORS.giz).setDepth(9);
+  arena.scene.tweens.add({ targets: ring, alpha: 0, scale: 1.1, duration: 250, onComplete: () => ring.destroy() });
+  for (const e of arena.enemiesInRadius(x, y, raio)) {
+    const { dano, crit } = c.dano(base, 'habilidade', e);
+    const emp = new Phaser.Math.Vector2(e.x - x, e.y - y).normalize().scale(empurrao);
+    arena.damageEnemy(e, dano, { doJogador: true, crit, empurrao: emp, origem: new Phaser.Math.Vector2(x, y) });
+    if (e.active) onHit?.(e);
+  }
+}
+
+function tiro(c: AbilityCtx, dir: Phaser.Math.Vector2, base: number, o: { vel?: number; alcance?: number; pierce?: boolean; escala?: number; cor?: number; onHit?: (e: Enemy) => void; tipo?: 'projetil' | 'habilidade' } = {}): void {
+  // Dano calculado no impacto: condições que dependem do alvo (M04, M06) valem para projéteis também.
+  c.arena.playerShot({
+    x: c.hero.x,
+    y: c.hero.y,
+    dir,
+    vel: o.vel ?? 240,
+    alcance: o.alcance ?? c.hero.def.ataque.alcance,
+    dano: 0,
+    rolar: (e) => c.dano(base, o.tipo ?? 'projetil', e),
+    pierce: o.pierce,
+    escala: o.escala,
+    cor: o.cor,
+    onHit: o.onHit,
+  });
+}
+
+/** Frasco: voa até o ponto e estoura em área (Alquimista). */
+function frasco(c: AbilityCtx, destino: Phaser.Math.Vector2, onImpacto: (x: number, y: number) => void): void {
+  const { arena, hero } = c;
+  const dir = new Phaser.Math.Vector2(destino.x - hero.x, destino.y - hero.y);
+  const distancia = Math.max(8, dir.length());
+  arena.playerShot({ x: hero.x, y: hero.y, dir, vel: 220, alcance: distancia, dano: 0, cor: 0x9ad94f, escala: 1.5, onEnd: onImpacto });
+}
+
+function poca(c: AbilityCtx, x: number, y: number, o: { r: number; ms: number; cor: number; base: number; lento?: number; enfraquece?: boolean }): void {
+  c.arena.addZone({
+    x,
+    y,
+    r: o.r,
+    durMs: o.ms,
+    intervaloMs: 500,
+    cor: o.cor,
+    onTick: (dentro, _h, now) => {
+      for (const e of dentro) {
+        if (o.base > 0) c.arena.damageEnemy(e, Math.round(o.base * c.s.buffs.mul('dano')));
+        if (!e.active) continue;
+        if (o.lento) e.aplicarLento(o.lento, 600, now);
+        if (o.enfraquece) e.enfraquecidoAte = now + 600;
+      }
+    },
+  });
+}
+
+function avancarCombo(h: Hero, now: number, golpes: number): number {
+  h.combo = now <= h.comboAte ? (h.combo + 1) % golpes : 0;
+  h.comboAte = now + 600;
+  return h.combo;
+}
+
+// ---------------------------------------------------------------- kits
+
+export const KITS: Record<HeroId, Kit> = {
+  /** Guardiã (Dona Cida) — tank. */
+  cida: {
+    ataque: (c) => golpeArco(c, { alcance: 22, aberturaGraus: 90, base: 14, empurrao: 140 }),
+    habilidade: (c) => {
+      // Bloqueio: escudo frontal 2 s, reflete projéteis.
+      c.hero.facing.copy(c.mira);
+      c.hero.bloqueandoAte = c.now + 2000;
+      return true;
+    },
+    entrada: (c, mult) => {
+      // Investida: onda de choque raio 48 px, 10 dano, empurra, provoca 3 s.
+      ondaDeChoque(c, c.hero.x, c.hero.y, 48, 10 * mult, 180 * mult);
+    },
+  },
+
+  /** Atirador (Kenji) — dano à distância. */
+  kenji: {
+    ataque: (c) => tiro(c, c.mira, 9),
+    habilidade: (c) => {
+      // Tiro Perfurante: carrega até 1 s (a cena dispara ao soltar ou no máximo).
+      c.hero.carregandoDesde = c.now;
+      return true;
+    },
+    entrada: (c, mult) => {
+      // Rajada: 5 projéteis em leque 60°, 8 dano cada.
+      for (let k = -2; k <= 2; k++) tiro(c, c.mira.clone().rotate(RAD(k * 15)), 8 * mult, { tipo: 'habilidade' });
+    },
+  },
+
+  /** Feiticeira (Lívia) — controle / área. */
+  livia: {
+    ataque: (c) => tiro(c, c.mira, 12, { vel: 200, escala: 1.6, cor: 0x9fdcff, onHit: (e) => e.aplicarLento(0.3, 2000, c.arena.now) }),
+    habilidade: (c) => {
+      // Círculo Rúnico / Campo de Glitch: área raio 64 px, 3 s, Lento 50%, 6 dano a cada 0,5 s.
+      const p = c.pontoMirado(120);
+      poca(c, p.x, p.y, { r: 64, ms: 3000, cor: 0x4fb06d, base: 6, lento: 0.5 });
+      return true;
+    },
+    entrada: (c, mult) => {
+      // Congelar: congela inimigos em raio 48 px por 1,2 s.
+      const ring = c.arena.scene.add.circle(c.hero.x, c.hero.y, 48, 0x9fdcff, 0.25).setDepth(9);
+      c.arena.scene.tweens.add({ targets: ring, alpha: 0, duration: 400, onComplete: () => ring.destroy() });
+      for (const e of c.arena.enemiesInRadius(c.hero.x, c.hero.y, 48)) e.congelar(1200 * mult, c.now);
+    },
+  },
+
+  /** Ladino (Duda) — corpo a corpo / crítico. */
+  duda: {
+    ataque: (c) => {
+      // Combo de 3 golpes: 7 / 7 / 12.
+      const i = avancarCombo(c.hero, c.now, 3);
+      golpeArco(c, { alcance: i === 2 ? 22 : 18, aberturaGraus: 90, base: i === 2 ? 12 : 7, empurrao: i === 2 ? 160 : 60 });
+    },
+    habilidade: (c) => {
+      // Investida Sombria: dash 96 px que atravessa, 20 dano + Sangramento (3 dano/s, 4 s).
+      const { hero, arena } = c;
+      const fim = new Phaser.Math.Vector2(hero.x + c.mira.x * 96, hero.y + c.mira.y * 96);
+      const linha = new Phaser.Geom.Line(hero.x, hero.y, fim.x, fim.y);
+      for (const e of arena.ativos()) {
+        if (!Phaser.Geom.Intersects.LineToCircle(linha, new Phaser.Geom.Circle(e.x, e.y, 8 + e.displayWidth / 2))) continue;
+        const { dano, crit } = c.dano(20, 'habilidade', e);
+        arena.damageEnemy(e, dano, { doJogador: true, crit, origem: new Phaser.Math.Vector2(hero.x, hero.y) });
+        if (e.active) e.adicionarDot({ tipo: 'sangramento', dano: 3, intervaloMs: 1000, ate: c.now + 4000 }, c.now);
+      }
+      c.dash(c.mira, 96, 200);
+      return true;
+    },
+    entrada: (c) => {
+      // Emboscada: invisível 1 s; próximo ataque é crítico garantido.
+      c.hero.invisivelAte = c.now + 1000;
+      c.hero.criticoGarantido = true;
+    },
+  },
+
+  /** Clérigo (Seu Bené) — suporte / cura. */
+  bene: {
+    ataque: (c) => golpeArco(c, { alcance: 20, aberturaGraus: 70, base: 10, empurrao: 80 }),
+    habilidade: (c) => {
+      // Santuário / Nanocura: zona raio 56 px, cura 4% HP máx/s por 4 s (quem estiver em campo dentro dela).
+      const { s, hero } = c;
+      c.arena.addZone({
+        x: hero.x,
+        y: hero.y,
+        r: 56,
+        durMs: 4000,
+        intervaloMs: 500,
+        cor: 0xf2e08a,
+        onTick: (_d, heroiDentro) => {
+          if (!heroiDentro) return;
+          const id = s.party.activeId;
+          s.party.heal(id, Math.max(1, Math.round(s.run.heroes[id].hpMax * 0.02)));
+        },
+      });
+      return true;
+    },
+    entrada: (c, mult) => {
+      // Bênção: cura 12% HP máx dos 4 alunos da party.
+      c.s.party.healParty(0.12 * mult);
+      c.arena.floatText(c.hero.x, c.hero.y - 20, '+cura', INK.dourado, 8);
+    },
+  },
+
+  /** Bardo (Rafa) — buffer / ritmo. */
+  rafa: {
+    ataque: (c) => golpeArco(c, { alcance: 34, aberturaGraus: 50, base: 8, empurrao: 200 }),
+    habilidade: (c) => {
+      // Canção de Marcha: +20% dano e +15% velocidade para a party por 6 s (persiste após a troca).
+      c.addTempMod('dano', 0.2, 6000);
+      c.addTempMod('velocidade', 0.15, 6000);
+      c.arena.floatText(c.hero.x, c.hero.y - 20, '♪ Canção de Marcha', INK.dourado, 8);
+      return true;
+    },
+    entrada: (c, mult) => {
+      // Refrão: as próximas 2 trocas não têm CD global.
+      c.s.party.concederTrocasSemCd(Math.round(2 * mult));
+    },
+  },
+
+  /** Alquimista (Tati) — área / dano contínuo. */
+  tati: {
+    ataque: (c) => {
+      // Frasco arremessado (alcance 96 px), 10 dano + poça ácida 2 s (3 dano/0,5 s).
+      frasco(c, c.pontoMirado(96), (x, y) => {
+        for (const e of c.arena.enemiesInRadius(x, y, 14)) {
+          const { dano, crit } = c.dano(10, 'projetil', e);
+          c.arena.damageEnemy(e, dano, { doJogador: true, crit, origem: new Phaser.Math.Vector2(x, y) });
+        }
+        poca(c, x, y, { r: 16, ms: 2000, cor: 0x9ad94f, base: 3 });
+      });
+    },
+    habilidade: (c) => {
+      // Caldeirão: nuvem tóxica raio 56 px por 4 s, 5 dano/0,5 s e −20% de dano dos inimigos dentro.
+      const p = c.pontoMirado(96);
+      poca(c, p.x, p.y, { r: 56, ms: 4000, cor: 0x7ac94f, base: 5, enfraquece: true });
+      return true;
+    },
+    entrada: (c, mult) => {
+      // Coquetel: 3 frascos em área à frente, 12 dano cada + Lento 30% 2 s.
+      const lado = new Phaser.Math.Vector2(-c.mira.y, c.mira.x);
+      for (const k of [-1, 0, 1]) {
+        const destino = new Phaser.Math.Vector2(c.hero.x + c.mira.x * 48 + lado.x * k * 24, c.hero.y + c.mira.y * 48 + lado.y * k * 24);
+        frasco(c, destino, (x, y) => {
+          for (const e of c.arena.enemiesInRadius(x, y, 18)) {
+            const { dano, crit } = c.dano(12 * mult, 'habilidade', e);
+            c.arena.damageEnemy(e, dano, { doJogador: true, crit, origem: new Phaser.Math.Vector2(x, y) });
+            if (e.active) e.aplicarLento(0.3, 2000, c.arena.now);
+          }
+          const fx = c.arena.scene.add.circle(x, y, 18, 0x9ad94f, 0.4).setDepth(9);
+          c.arena.scene.tweens.add({ targets: fx, alpha: 0, duration: 250, onComplete: () => fx.destroy() });
+        });
+      }
+    },
+  },
+
+  /** Lutador (Jonas) — agarrão / controle. */
+  jonas: {
+    ataque: (c) => {
+      // 2 socos 9/9, alcance curto.
+      avancarCombo(c.hero, c.now, 2);
+      golpeArco(c, { alcance: 16, aberturaGraus: 80, base: 9, empurrao: 70 });
+    },
+    habilidade: (c) => {
+      // Agarrão: arremessa o inimigo à frente 80 px (25 dano nele + 15 em quem for atingido);
+      // elites e chefes só recebem 25 de dano e 0,5 s de atordoamento.
+      const { arena, hero } = c;
+      const alvo = arena.enemiesInCone(hero.x, hero.y, c.mira, 26, RAD(50)).sort(
+        (a, b) => Phaser.Math.Distance.Between(hero.x, hero.y, a.x, a.y) - Phaser.Math.Distance.Between(hero.x, hero.y, b.x, b.y),
+      )[0];
+      if (!alvo) return false;
+      const origem = new Phaser.Math.Vector2(hero.x, hero.y);
+      if (alvo.pesado) {
+        arena.damageEnemy(alvo, c.dano(25, 'habilidade', alvo).dano, { doJogador: true, origem });
+        if (alvo.active) alvo.atordoar(500, c.now);
+        return true;
+      }
+      const b = arena.bounds();
+      const destino = new Phaser.Math.Vector2(
+        Phaser.Math.Clamp(alvo.x + c.mira.x * 80, b.x + 8, b.right - 8),
+        Phaser.Math.Clamp(alvo.y + c.mira.y * 80, b.y + 8, b.bottom - 8),
+      );
+      alvo.atordoar(600, c.now);
+      arena.scene.tweens.add({
+        targets: alvo,
+        x: destino.x,
+        y: destino.y,
+        duration: 250,
+        ease: 'Quad.easeOut',
+        onComplete: () => {
+          for (const e of arena.enemiesInRadius(destino.x, destino.y, 20)) {
+            if (e === alvo) continue;
+            arena.damageEnemy(e, c.dano(15, 'habilidade', e).dano, { doJogador: true, origem: destino });
+          }
+          arena.damageEnemy(alvo, c.dano(25, 'habilidade', alvo).dano, { doJogador: true, origem });
+        },
+      });
+      return true;
+    },
+    entrada: (c, mult) => {
+      // Queda: salto com impacto raio 40 px, 15 dano, atordoa 0,8 s.
+      ondaDeChoque(c, c.hero.x, c.hero.y, 40, 15 * mult, 60, (e) => e.atordoar(800 * mult, c.now));
+    },
+  },
+};
+
+/** Dano do Tiro Perfurante pelo tempo carregado (30–60). */
+export function tiroPerfurante(c: AbilityCtx, cargaMs: number): void {
+  const t = Math.min(1, cargaMs / 1000);
+  tiro(c, c.mira, 30 + 30 * t, { vel: 340, alcance: 320, pierce: true, escala: 2, cor: COLORS.dourado, tipo: 'habilidade' });
+}

@@ -1,0 +1,75 @@
+// Ponto único de acesso ao conteúdo data-driven. Cenas narrativas são carregadas por glob:
+// basta soltar um novo .json em src/data/scenes/ para ele entrar no jogo.
+import heroesJson from './heroes.json';
+import buffsJson from './buffs.json';
+import moralsJson from './morals.json';
+import enemyBuffsJson from './enemyBuffs.json';
+import enemiesJson from './enemies.json';
+import bossesJson from './bosses.json';
+import type { Era } from '@/config/constants';
+import type {
+  BuffDef,
+  EnemyBuffDef,
+  EnemyDef,
+  HeroDef,
+  HeroId,
+  MoralDef,
+  NarrativeScene,
+  RoomTemplate,
+} from './types';
+
+export const HEROES = heroesJson as HeroDef[];
+export const BUFFS = buffsJson as BuffDef[];
+export const MORALS = moralsJson as MoralDef[];
+export const ENEMY_BUFFS = enemyBuffsJson as EnemyBuffDef[];
+export const ENEMIES = enemiesJson as EnemyDef[];
+export const BOSSES = bossesJson as EnemyDef[];
+
+const sceneModules = import.meta.glob<NarrativeScene>('./scenes/*.json', { eager: true, import: 'default' });
+export const NARRATIVE_SCENES: NarrativeScene[] = Object.values(sceneModules);
+
+const roomModules = import.meta.glob<RoomTemplate>('./rooms/*.json', { eager: true, import: 'default' });
+export const ROOMS: RoomTemplate[] = Object.values(roomModules);
+export const COMBAT_LAYOUTS = ROOMS.filter((r) => r.tipo === 'combate').map((r) => r.id);
+
+export function room(id: string): RoomTemplate {
+  const r = ROOMS.find((x) => x.id === id);
+  if (!r) throw new Error(`Sala desconhecida: ${id}`);
+  return r;
+}
+
+const heroById = new Map(HEROES.map((h) => [h.id, h]));
+export function hero(id: HeroId): HeroDef {
+  const h = heroById.get(id);
+  if (!h) throw new Error(`Herói desconhecido: ${id}`);
+  return h;
+}
+
+export function buff(id: string): BuffDef | undefined {
+  return BUFFS.find((b) => b.id === id);
+}
+
+export function moral(id: string): MoralDef | undefined {
+  return MORALS.find((m) => m.id === id);
+}
+
+export function enemy(id: string): EnemyDef {
+  const e = ENEMIES.find((x) => x.id === id) ?? BOSSES.find((x) => x.id === id);
+  if (!e) throw new Error(`Inimigo desconhecido: ${id}`);
+  return e;
+}
+
+/**
+ * Turma ativa. O GDD confirma 8 alunos, mas a capacidade de arte (F19) está em aberto:
+ * o primeiro corte recomendado é Tati e Jonas (turma de 6). Para cortar, remova-os daqui.
+ */
+export const TURMA: HeroId[] = ['cida', 'kenji', 'livia', 'duda', 'bene', 'rafa', 'tati', 'jonas'];
+
+/** Party fixa da primeira run / tutorial (GDD 7.6 Cena 0: 1 tank, 1 à distância, 1 controle, 1 corpo a corpo). */
+export const PARTY_TUTORIAL: HeroId[] = ['cida', 'kenji', 'livia', 'duda'];
+
+/** Chefe do capítulo (GDD 4.2): Cap. 1/2 pela era; Cap. 3 é sempre O Apagador. */
+export function bossFor(capitulo: number, era: Era): EnemyDef {
+  const id = capitulo === 3 ? 'B3' : era === 'PASSADO' ? 'B1' : 'B2';
+  return BOSSES.find((b) => b.id === id)!;
+}

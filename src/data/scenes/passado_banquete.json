@@ -1,0 +1,10 @@
+{
+  "id": "PASSADO_BANQUETE",
+  "era": "PASSADO",
+  "abertura": "O Rei Sem Rosto convidou o grupo para um banquete. Uma armadilha, claro. Mas eles foram, porque…",
+  "opcoes": [
+    { "texto": "…a __fome__ falou mais alto! {a} e {b}, vocês também foram e comeram tudo, até as velas.", "tag": "caos", "exagero": 2, "moral": "M08" },
+    { "texto": "…{a} e {b} já tinham visto o veneno e __trocaram as taças__ antes do brinde.", "tag": "engenho", "exagero": 1, "moral": "M05" },
+    { "texto": "…{a} e {b} queriam __descobrir o segredo__ por trás daquela máscara.", "tag": "astucia", "exagero": 1, "moral": "M07" }
+  ]
+}

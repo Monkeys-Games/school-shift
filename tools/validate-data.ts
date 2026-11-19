@@ -1,0 +1,150 @@
+// GDD 15.6 — valida os JSONs de conteúdo no `npm run build` (falha se algo quebrar o schema).
+// Roda em Node puro (type stripping do Node ≥ 22.6), sem bundler: `node tools/validate-data.ts`.
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { BUFF_EFFECTS, BUFF_TRIGGERS, ERAS, RARIDADES, STATS, TAGS } from '../src/config/constants.ts';
+
+const DATA = join(import.meta.dirname, '..', 'src', 'data');
+const errors: string[] = [];
+
+type Json = Record<string, any>;
+const read = (file: string): Json[] => JSON.parse(readFileSync(join(DATA, file), 'utf8'));
+const fail = (where: string, msg: string) => errors.push(`${where}: ${msg}`);
+const oneOf = (where: string, field: string, value: unknown, allowed: readonly unknown[]) => {
+  if (!allowed.includes(value)) fail(where, `${field} inválido "${String(value)}" (esperado: ${allowed.join(', ')})`);
+};
+
+function uniqueIds(file: string, items: Json[]): Set<string> {
+  const ids = new Set<string>();
+  for (const it of items) {
+    if (typeof it.id !== 'string') fail(file, `item sem id: ${JSON.stringify(it).slice(0, 60)}`);
+    else if (ids.has(it.id)) fail(file, `id duplicado ${it.id}`);
+    else ids.add(it.id);
+  }
+  return ids;
+}
+
+function checkEffects(where: string, efeitos: Json[]) {
+  if (!Array.isArray(efeitos) || efeitos.length === 0) return fail(where, 'efeitos vazio');
+  for (const e of efeitos) {
+    oneOf(where, 'efeito.tipo', e.tipo, BUFF_EFFECTS);
+    if (e.tipo === 'modStat') {
+      oneOf(where, 'efeito.stat', e.stat, STATS);
+      oneOf(where, 'efeito.op', e.op, ['add', 'mul']);
+      if (typeof e.valor !== 'number') fail(where, 'modStat sem valor numérico');
+    }
+  }
+}
+
+// heroes
+const heroes = read('heroes.json');
+const heroIds = uniqueIds('heroes.json', heroes);
+for (const h of heroes) {
+  const w = `heroes.json ${h.id}`;
+  oneOf(w, 'tagFavorita', h.tagFavorita, TAGS);
+  for (const f of ['hp', 'velocidade']) if (!(h[f] > 0)) fail(w, `${f} deve ser > 0`);
+  oneOf(w, 'ataque.tipo', h.ataque?.tipo, ['melee', 'projetil']);
+  for (const era of ERAS) if (!h.figurino?.[era]) fail(w, `figurino ${era} ausente`);
+}
+
+// buffs
+const buffs = read('buffs.json');
+uniqueIds('buffs.json', buffs);
+for (const b of buffs) {
+  const w = `buffs.json ${b.id}`;
+  oneOf(w, 'tag', b.tag, TAGS);
+  oneOf(w, 'raridade', b.raridade, RARIDADES);
+  oneOf(w, 'gatilho', b.gatilho, BUFF_TRIGGERS);
+  if (!(b.max >= 1)) fail(w, 'max deve ser ≥ 1');
+  checkEffects(w, b.efeitos);
+}
+// GDD 7.1: a roleta precisa de pelo menos 1 buff Comum por tag (fallback final).
+for (const tag of TAGS) {
+  if (!buffs.some((b) => b.tag === tag && b.raridade === 'comum')) fail('buffs.json', `nenhum buff Comum na tag ${tag}`);
+}
+
+// morais
+const morals = read('morals.json');
+const moralIds = uniqueIds('morals.json', morals);
+for (const m of morals) {
+  const w = `morals.json ${m.id}`;
+  oneOf(w, 'gatilho', m.gatilho, BUFF_TRIGGERS);
+  oneOf(w, 'icone', m.icone, ['espada', 'escudo', 'coracao', 'moeda', 'relogio']);
+  if (m.visivel !== false) fail(w, 'Moral deve ter visivel: false');
+  checkEffects(w, m.efeitos);
+}
+
+// buffs do inimigo
+const enemyBuffs = read('enemyBuffs.json');
+uniqueIds('enemyBuffs.json', enemyBuffs);
+for (const x of enemyBuffs) {
+  const w = `enemyBuffs.json ${x.id}`;
+  oneOf(w, 'tag', x.tag, TAGS);
+  if (!Array.isArray(x.valores) || x.valores.length !== 4) fail(w, 'valores precisa de 4 números (C/R/É/L)');
+}
+for (const tag of TAGS) {
+  if (!enemyBuffs.some((x) => x.tag === tag)) fail('enemyBuffs.json', `nenhum buff de vilão na tag ${tag}`);
+}
+
+// inimigos
+const enemies = read('enemies.json');
+uniqueIds('enemies.json', enemies);
+for (const e of enemies) {
+  for (const era of ERAS) if (!e.skin?.[era]) fail(`enemies.json ${e.id}`, `skin ${era} ausente`);
+}
+
+// chefes (GDD 6.3)
+const bosses = read('bosses.json');
+uniqueIds('bosses.json', bosses);
+for (const id of ['B1', 'B2', 'B3']) if (!bosses.some((b) => b.id === id)) fail('bosses.json', `chefe ${id} ausente`);
+
+// salas (GDD 9.4): grade 30×17, borda de 1 tile é parede; a linha 8 nas colunas 1–2 e 27–28 fica livre (portas)
+const roomFiles = readdirSync(join(DATA, 'rooms')).filter((f) => f.endsWith('.json'));
+const rooms: Json[] = roomFiles.map((f) => ({ file: f, ...JSON.parse(readFileSync(join(DATA, 'rooms', f), 'utf8')) }));
+uniqueIds('rooms/', rooms);
+const dentro = (x: number, y: number) => x >= 1 && x <= 28 && y >= 1 && y <= 15;
+for (const r of rooms) {
+  const w = `rooms/${r.file}`;
+  oneOf(w, 'tipo', r.tipo, ['combate', 'arena', 'vazia']);
+  for (const o of r.obstaculos ?? []) {
+    oneOf(w, 'obstaculo.tipo', o.tipo, ['baixo', 'alto']);
+    if (!dentro(o.x, o.y) || !dentro(o.x + o.w - 1, o.y + o.h - 1)) fail(w, `obstáculo fora da sala em (${o.x},${o.y})`);
+    const bloqueiaPorta = o.y <= 8 && o.y + o.h - 1 >= 8 && (o.x <= 2 || o.x + o.w - 1 >= 27);
+    if (bloqueiaPorta) fail(w, `obstáculo bloqueia uma porta em (${o.x},${o.y})`);
+  }
+  for (const [x, y] of r.spawns ?? []) {
+    if (!dentro(x, y)) fail(w, `spawn fora da sala em (${x},${y})`);
+    const emObstaculo = (r.obstaculos ?? []).some((o: Json) => x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h);
+    if (emObstaculo) fail(w, `spawn dentro de obstáculo em (${x},${y})`);
+  }
+  if (r.tipo !== 'vazia' && (r.spawns ?? []).length === 0) fail(w, 'sala sem spawns');
+}
+for (const tipo of ['combate', 'arena', 'vazia']) {
+  if (!rooms.some((r) => r.tipo === tipo)) fail('rooms/', `nenhuma sala do tipo ${tipo}`);
+}
+
+// cenas narrativas
+const sceneFiles = readdirSync(join(DATA, 'scenes')).filter((f) => f.endsWith('.json'));
+const scenes: Json[] = sceneFiles.map((f) => ({ file: f, ...JSON.parse(readFileSync(join(DATA, 'scenes', f), 'utf8')) }));
+uniqueIds('scenes/', scenes);
+for (const s of scenes) {
+  const w = `scenes/${s.file}`;
+  oneOf(w, 'era', s.era, [...ERAS, 'QUALQUER']);
+  if (!Array.isArray(s.opcoes) || s.opcoes.length < 2) fail(w, 'precisa de pelo menos 2 opções');
+  for (const [i, o] of (s.opcoes ?? []).entries()) {
+    const wo = `${w} opção ${i + 1}`;
+    oneOf(wo, 'tag', o.tag, TAGS);
+    oneOf(wo, 'exagero', o.exagero, [0, 1, 2]);
+    if (!moralIds.has(o.moral)) fail(wo, `Moral desconhecida ${o.moral}`);
+    if (!o.texto.includes('{a}') || !o.texto.includes('{b}')) fail(wo, 'texto precisa de {a} e {b} (dupla chamada pelo nome)');
+    if (!/__.+?__/.test(o.texto)) fail(wo, 'texto sem __pista__ sublinhada');
+  }
+}
+
+if (heroIds.size < 6) fail('heroes.json', 'a turma precisa de pelo menos 6 alunos (party 4 + 2 na carteira)');
+
+if (errors.length > 0) {
+  console.error(`✗ ${errors.length} erro(s) nos dados:\n  - ${errors.join('\n  - ')}`);
+  process.exit(1);
+}
+console.log(`✓ dados válidos: ${heroes.length} alunos, ${buffs.length} buffs, ${morals.length} morais, ${enemyBuffs.length} buffs de vilão, ${enemies.length} inimigos, ${bosses.length} chefes, ${scenes.length} cenas, ${rooms.length} salas`);

@@ -1,0 +1,120 @@
+import { describe, expect, it } from 'vitest';
+import { carteira } from '@/core/RunState';
+import { PartySystem } from '@/systems/PartySystem';
+import { makeRun, recordingBus } from './helpers';
+
+function setup() {
+  const run = makeRun(); // party: cida, kenji, livia, duda
+  const { bus, log, names } = recordingBus();
+  return { run, party: new PartySystem(run, bus), log, names };
+}
+
+describe('PartySystem — Right Shift (GDD 3.3)', () => {
+  it('cicla pelos 4 alunos respeitando o CD global de 0,8 s', () => {
+    const { run, party } = setup();
+    expect(party.swapNext(0)).toBe(true);
+    expect(party.activeId).toBe('kenji');
+    expect(party.swapNext(500)).toBe(false); // em CD
+    expect(party.swapNext(800)).toBe(true);
+    expect(party.swapNext(1600)).toBe(true);
+    expect(party.swapNext(2400)).toBe(true);
+    expect(run.party[run.ativo]).toBe('cida'); // deu a volta
+  });
+
+  it('pula alunos caídos', () => {
+    const { run, party } = setup();
+    run.heroes.kenji.hp = 0;
+    party.swapNext(0);
+    expect(party.activeId).toBe('livia');
+  });
+
+  it('Troca Perfeita: acerto nos últimos 0,4 s', () => {
+    const { party, log } = setup();
+    party.registrarAcerto(1000);
+    party.swapNext(1300);
+    const swapIn = log.find((l) => l.event === 'party:swapIn');
+    expect(swapIn?.payload).toMatchObject({ heroId: 'kenji', perfect: true });
+  });
+
+  it('Entrada respeita o CD de 6 s por herói', () => {
+    const { party, names } = setup();
+    party.swapNext(0); // → kenji (entrada)
+    party.swapTo(0, 1000); // → cida (entrada)
+    party.swapTo(1, 2000); // → kenji de novo, entrada em CD
+    expect(names().filter((n) => n === 'party:entryFired')).toHaveLength(2);
+  });
+
+  it('Refrão: as próximas 2 trocas não têm CD global; a 3ª volta a ter', () => {
+    const { party } = setup();
+    party.concederTrocasSemCd(2);
+    expect(party.swapNext(0)).toBe(true);
+    expect(party.swapNext(10)).toBe(true);
+    expect(party.trocasLivres).toBe(0);
+    expect(party.swapNext(20)).toBe(true); // ainda sem CD: a 2ª troca livre não gerou CD
+    expect(party.swapNext(30)).toBe(false); // a 3ª gerou CD de 0,8 s
+  });
+
+  it('quem entra na história volta com as recargas zeradas', () => {
+    const { run, party } = setup();
+    run.heroes.rafa.habilidadeProntaEm = 99_999;
+    party.recompose(['rafa', 'tati']);
+    expect(run.heroes.rafa.habilidadeProntaEm).toBe(0);
+  });
+
+  it('bloqueios (dash, transição) negam a troca', () => {
+    const { party, log } = setup();
+    party.bloquear('dash');
+    expect(party.swapNext(0)).toBe(false);
+    expect(log.at(-1)?.payload).toEqual({ reason: 'bloqueado' });
+  });
+
+  it('morte do ativo → troca forçada sem Entrada; último vivo → party:wiped', () => {
+    const { run, party, names } = setup();
+    party.damageActive(999, 0);
+    expect(party.activeId).toBe('kenji');
+    expect(names()).not.toContain('party:entryFired');
+    run.heroes.livia.hp = 0;
+    run.heroes.duda.hp = 0;
+    party.damageActive(999, 100);
+    expect(names()).toContain('party:wiped');
+  });
+});
+
+describe('PartySystem — recomposição (GDD 3.1 Q4)', () => {
+  it('Protagonista fica, dupla entra, saem os 2 há mais tempo na história', () => {
+    const { run, party } = setup();
+    party.swapTo(2, 0); // livia em campo = protagonista
+    const r = party.recompose(['rafa', 'tati']);
+    expect(r.saem).toEqual(['cida', 'kenji']); // entraram antes de duda
+    expect(run.party).toEqual(['livia', 'duda', 'rafa', 'tati']);
+    expect(run.ativo).toBe(0);
+    expect(carteira(run).sort()).toEqual(['bene', 'cida', 'jonas', 'kenji']);
+  });
+
+  it('empate de antiguidade: sai quem tem menor % de HP', () => {
+    const { run, party } = setup();
+    run.heroes.kenji.entrouEm = run.heroes.livia.entrouEm = run.heroes.duda.entrouEm = 5;
+    run.heroes.duda.hp = 10;
+    run.heroes.kenji.hp = 20;
+    const r = party.recompose(['rafa', 'tati']);
+    expect(r.saem).toEqual(['duda', 'kenji']);
+  });
+
+  it('quem entra volta com no mínimo 50% de HP', () => {
+    const { run, party } = setup();
+    run.heroes.rafa.hp = 0;
+    party.recompose(['rafa', 'tati']);
+    expect(run.heroes.rafa.hp).toBe(Math.ceil(run.heroes.rafa.hpMax / 2));
+  });
+
+  it('rejeita dupla que não está na carteira', () => {
+    const { party } = setup();
+    expect(() => party.recompose(['cida', 'rafa'])).toThrow();
+  });
+
+  it('Salvo pelo Sinal troca a party inteira pelos da carteira', () => {
+    const { run, party } = setup();
+    party.emergencyRecompose(['jonas', 'bene']);
+    expect(run.party).toEqual(['jonas', 'bene', 'rafa', 'tati']);
+  });
+});

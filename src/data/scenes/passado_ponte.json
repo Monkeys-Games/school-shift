@@ -1,0 +1,10 @@
+{
+  "id": "PASSADO_PONTE",
+  "era": "PASSADO",
+  "abertura": "O grupo chegou à ponte de cordas. Lá embaixo, o abismo. E do outro lado…",
+  "opcoes": [
+    { "texto": "…um exército inteiro de esqueletos! Aí {a} e {b}, vocês também foram: atravessaram correndo por cima das cabeças deles, __sem pensar duas vezes__!", "tag": "astucia", "exagero": 2, "moral": "M03" },
+    { "texto": "…um guarda gigante, __firme__ no meio da ponte. {a} e {b}, vocês chegaram pra conversar com ele.", "tag": "bravura", "exagero": 0, "moral": "M02" },
+    { "texto": "…nada. Só neblina. {a} e {b}, vocês atravessaram com o grupo __de mãos dadas__, um passo de cada vez.", "tag": "coracao", "exagero": 0, "moral": "M01" }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "id": "FUTURO_MERCADO",
+  "era": "FUTURO",
+  "abertura": "No Mercado Noturno de Neo-Aurora se vende de tudo: memórias, braços, até segundos de vida. O grupo precisava de dinheiro, então…",
+  "opcoes": [
+    { "texto": "…{a} e {b}, vocês consertaram drones quebrados, __um por um__, até o sol nascer.", "tag": "engenho", "exagero": 0, "moral": "M11" },
+    { "texto": "…{a} e {b} armaram uma rave no telhado e cobraram entrada até da polícia. __No fim__, quem riu foram vocês.", "tag": "caos", "exagero": 2, "moral": "M10" },
+    { "texto": "…{a} e {b} atenderam de graça quem não podia pagar, e a vizinhança inteira ajudou, __todos juntos__.", "tag": "coracao", "exagero": 1, "moral": "M01" }
+  ]
+}

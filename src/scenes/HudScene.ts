@@ -1,0 +1,146 @@
+import Phaser from 'phaser';
+import { BALANCE } from '@/config/balance';
+import { COLORS, GAME_HEIGHT, GAME_WIDTH, SCENE_KEYS } from '@/config/constants';
+import { Subscriptions } from '@/core/EventBus';
+import type { ShiftDenyReason } from '@/core/events';
+import { bus, session, type Session } from '@/core/services';
+import { ENEMY_BUFFS, hero } from '@/data/content';
+import { relogio } from '@/ui/clock';
+import { chalkText, hexToNumber, INK } from '@/ui/text';
+
+const DENY_TEXT: Partial<Record<ShiftDenyReason, string>> = {
+  gizInsuficiente: 'Giz insuficiente',
+  arenaChefe: 'Não dá pra sair da arena do chefe!',
+};
+
+/**
+ * HUD de ação (GDD 14.2) — espelha o teclado: TEMPO à esquerda (Left Shift), PARTY à direita
+ * (Right Shift). Roda em paralelo à WorldScene e é redesenhada a cada quadro a partir do RunState.
+ */
+export class HudScene extends Phaser.Scene {
+  private s!: Session;
+  private subs = new Subscriptions();
+  private gizBar!: Phaser.GameObjects.Rectangle;
+  private gizLabel!: Phaser.GameObjects.Text;
+  private gizIcon!: Phaser.GameObjects.Text;
+  private info!: Phaser.GameObjects.Text;
+  private vilao!: Phaser.GameObjects.Text;
+  private toast!: Phaser.GameObjects.Text;
+  private portraits: {
+    box: Phaser.GameObjects.Rectangle;
+    img: Phaser.GameObjects.Image;
+    hp: Phaser.GameObjects.Rectangle;
+    key: Phaser.GameObjects.Text;
+    /** Ponto dourado = Habilidade de Entrada pronta. */
+    entrada: Phaser.GameObjects.Rectangle;
+  }[] = [];
+  private habilidade!: Phaser.GameObjects.Text;
+  /** Buffs temporários ativos (Grito de Guerra, Canção…; Morais ocultas como "???"). */
+  private temporarios!: Phaser.GameObjects.Text;
+  private lastDenyAt = -Infinity;
+
+  constructor() {
+    super(SCENE_KEYS.hud);
+  }
+
+  create(): void {
+    this.s = session();
+    this.portraits = [];
+
+    // Esquerda: tempo
+    chalkText(this, 8, GAME_HEIGHT - 26, 'L-SHIFT / T  · aula', { size: 7, color: INK.apagado });
+    this.add.rectangle(8, GAME_HEIGHT - 14, 92, 8, 0x000000, 0.6).setOrigin(0, 0.5).setStrokeStyle(1, COLORS.giz);
+    this.gizBar = this.add.rectangle(9, GAME_HEIGHT - 14, 0, 6, COLORS.giz).setOrigin(0, 0.5);
+    this.gizLabel = chalkText(this, 104, GAME_HEIGHT - 19, '', { size: 8 });
+    this.gizIcon = chalkText(this, 8, GAME_HEIGHT - 40, '◷', { size: 10 });
+
+    // Direita: party
+    chalkText(this, GAME_WIDTH - 8, GAME_HEIGHT - 44, 'R-SHIFT / E · trocar', { size: 7, color: INK.apagado }).setOrigin(1, 0);
+    for (let i = 0; i < BALANCE.party.tamanho; i++) {
+      const x = GAME_WIDTH - 8 - (BALANCE.party.tamanho - i) * 24 + 12;
+      const y = GAME_HEIGHT - 20;
+      const box = this.add.rectangle(x, y, 20, 22, 0x000000, 0.6).setStrokeStyle(1, COLORS.giz);
+      const img = this.add.image(x, y - 1, 'pixel');
+      const hp = this.add.rectangle(x - 9, y + 13, 18, 2, 0x4fb06d).setOrigin(0, 0.5);
+      const key = chalkText(this, x - 9, y - 12, String(i + 1), { size: 6, color: INK.apagado });
+      const entrada = this.add.rectangle(x + 8, y - 10, 3, 3, COLORS.dourado);
+      this.portraits.push({ box, img, hp, key, entrada });
+    }
+    this.habilidade = chalkText(this, GAME_WIDTH - 8, GAME_HEIGHT - 56, '', { size: 7, color: INK.azul }).setOrigin(1, 0);
+    this.temporarios = chalkText(this, 24, GAME_HEIGHT - 40, '', { size: 7, color: INK.dourado });
+
+    // Topo
+    this.info = chalkText(this, 8, 6, '', { size: 8 });
+    this.vilao = chalkText(this, GAME_WIDTH - 8, 6, '', { size: 7, color: INK.perigo, align: 'right' }).setOrigin(1, 0);
+    this.toast = chalkText(this, GAME_WIDTH / 2, 58, '', { size: 9, color: INK.dourado, align: 'center' }).setOrigin(0.5).setAlpha(0);
+
+    this.subs.add(bus.on('time:shiftDenied', ({ reason }) => this.onDenied(reason)));
+    this.subs.add(bus.on('ui:hintStickyKeys', () => this.showToast('Muitos Shifts seguidos? Use E para trocar e T para a aula.')));
+    this.subs.add(bus.on('giz:changed', ({ desperdicio }) => desperdicio > 0 && this.showToast(`Giz esfarelou (+${desperdicio} perdido)`, INK.apagado)));
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.subs.dispose());
+  }
+
+  update(time: number): void {
+    const { run, party, giz } = this.s;
+
+    const pct = run.giz / BALANCE.giz.max;
+    this.gizBar.width = 90 * pct;
+    const cheio = giz.cheio;
+    this.gizBar.setFillStyle(cheio ? COLORS.dourado : COLORS.giz);
+    this.gizLabel.setText(cheio ? 'PRONTO!' : `${run.giz}`);
+    this.gizLabel.setColor(cheio ? INK.dourado : INK.giz);
+    this.gizLabel.setAlpha(cheio ? 0.6 + 0.4 * Math.sin(time / 120) : 1);
+
+    run.party.forEach((id, i) => {
+      const p = this.portraits[i];
+      const h = run.heroes[id];
+      const ativo = i === run.ativo;
+      p.img.setTexture(`hero-${id}`).setAlpha(h.hp > 0 ? 1 : 0.3);
+      p.box.setScale(ativo ? 1.2 : 1).setStrokeStyle(ativo ? 2 : 1, ativo ? COLORS.dourado : hexToNumber(hero(id).cor));
+      p.hp.width = 18 * Math.max(0, h.hp / h.hpMax);
+      p.hp.setFillStyle(h.hp / h.hpMax < 0.3 ? COLORS.perigo : 0x4fb06d);
+      p.key.setVisible(!ativo);
+      p.entrada.setVisible(!ativo && h.hp > 0 && time >= h.entradaProntaEm);
+    });
+
+    // Habilidade do aluno em campo (clique direito / K) e trocas livres do Refrão.
+    const ativoId = run.party[run.ativo];
+    const resto = run.heroes[ativoId].habilidadeProntaEm - time;
+    const nome = hero(ativoId).habilidade.nome;
+    const livres = party.trocasLivres > 0 ? `   Refrão: ${party.trocasLivres} troca(s) livre(s)` : '';
+    this.habilidade.setText(`K · ${nome} ${resto > 0 ? `${(resto / 1000).toFixed(1)}s` : '✓'}${livres}`);
+    this.habilidade.setColor(resto > 0 ? INK.apagado : INK.azul);
+
+    const temp = this.s.buffs.temporariosAtivos();
+    this.temporarios.setText(temp.map((t) => `${t.nome}${t.pilhas > 1 ? ` ×${t.pilhas}` : ''} ${(t.restaMs / 1000).toFixed(1)}s`).join(' · '));
+
+    const cd = party.cooldownRestante(time);
+    this.portraits.forEach((p, i) => p.box.setAlpha(i !== run.ativo && cd > 0 ? 0.5 : 1));
+
+    const era = run.era === 'FUTURO' ? 'Neo-Aurora' : 'Aurora';
+    const buffs = Object.values(run.buffs).reduce((s, n) => s + n, 0);
+    const camada = run.camada >= 6 ? 'chefe' : `camada ${run.camada}/5`;
+    this.info.setText(`Cap. ${run.capitulo} · ${era} · ${camada} · ◷ ${relogio(run.capitulo, run.camada)}   buffs ${buffs}   notas ${run.notas}`);
+
+    // Ficha do Vilão: 4 mais recentes + contador (F13)
+    const recentes = run.enemyBuffs.slice(-4).map((b) => ENEMY_BUFFS.find((e) => e.id === b.id)?.nome ?? b.id);
+    const extra = run.enemyBuffs.length > 4 ? `\n+${run.enemyBuffs.length - 4}` : '';
+    this.vilao.setText(recentes.length ? `Ficha do Vilão\n${recentes.join('\n')}${extra}` : '');
+  }
+
+  private onDenied(reason: ShiftDenyReason): void {
+    const texto = DENY_TEXT[reason];
+    if (!texto) return;
+    const now = this.time.now;
+    if (now - this.lastDenyAt < BALANCE.timeShift.feedbackBloqueioIntervaloMs) return;
+    this.lastDenyAt = now;
+    this.showToast(texto, INK.perigo);
+    this.tweens.add({ targets: this.gizIcon, x: { from: 6, to: 10 }, duration: 40, yoyo: true, repeat: 3, onComplete: () => this.gizIcon.setX(8) });
+  }
+
+  private showToast(texto: string, color: string = INK.dourado): void {
+    this.tweens.killTweensOf(this.toast);
+    this.toast.setText(texto).setColor(color).setAlpha(1);
+    this.tweens.add({ targets: this.toast, alpha: 0, delay: 1400, duration: 400 });
+  }
+}

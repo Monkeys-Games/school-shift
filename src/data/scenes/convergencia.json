@@ -1,0 +1,10 @@
+{
+  "id": "CONVERGENCIA",
+  "era": "QUALQUER",
+  "abertura": "Último capítulo. O Apagador já engoliu metade da Crônica. Passado e futuro estão se misturando. E o fim começou…",
+  "opcoes": [
+    { "texto": "…com um rugido. O Apagador __gritou__ tão alto que as estrelas tremeram — e {a} e {b} gritaram de volta.", "tag": "bravura", "exagero": 2, "moral": "M12" },
+    { "texto": "…em silêncio. {a} e {b} entraram __no escuro__, mas vocês enxergavam.", "tag": "astucia", "exagero": 1, "moral": "M06" },
+    { "texto": "…__lado a lado__. {a} e {b}, passado e futuro, juntos.", "tag": "coracao", "exagero": 0, "moral": "M01" }
+  ]
+}

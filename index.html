@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SHIFT: Turno da Noite</title>
+    <style>
+      /* GDD 15.4 (5): sem seleção de texto nem gestos de toque sobre o jogo */
+      html, body { margin: 0; height: 100%; background: #0e1116; overflow: hidden; }
+      #game {
+        width: 100vw; height: 100vh;
+        display: flex; align-items: center; justify-content: center;
+        user-select: none; -webkit-user-select: none; touch-action: none;
+      }
+      #game canvas { outline: none; image-rendering: pixelated; }
+      #focus-overlay {
+        position: fixed; inset: 0; display: none;
+        align-items: center; justify-content: center;
+        background: rgba(14, 17, 22, 0.75); color: #f2efe6;
+        font: 16px monospace; cursor: pointer; z-index: 10;
+      }
+      #focus-overlay.visible { display: flex; }
+    </style>
+  </head>
+  <body>
+    <div id="game"></div>
+    <div id="focus-overlay">Clique para continuar</div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

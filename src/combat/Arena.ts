@@ -1,0 +1,602 @@
+// Combate da sala: inimigos, projéteis, zonas de área, lasers, torretas, isca, telégrafos e o pipeline
+// de dano. A WorldScene cuida do fluxo (mapa, salas, Left/Right Shift); tudo o que acontece DENTRO de
+// uma luta passa por aqui. Comportamentos de inimigos e kits dos alunos só falam com a Arena.
+import Phaser from 'phaser';
+import { COLORS, TAG_INFO, type Era } from '@/config/constants';
+import type { EnemyDef } from '@/data/types';
+import { Enemy, type EnemyMods } from '@/entities/Enemy';
+import type { Hero } from '@/entities/Hero';
+import { behaviorFor } from '@/entities/behaviors';
+import type { EnemyBuffMods } from '@/systems/EnemyBuffs';
+import { chalkText, INK } from '@/ui/text';
+
+export interface ArenaHooks {
+  /** Golpe, projétil ou área inimiga no aluno em campo. Retorna true se causou dano. */
+  hitHero(dano: number, origem?: Phaser.Math.Vector2, atacante?: Enemy): boolean;
+  /** Inimigo saiu de cena (morte). `recompensa` = conta abate/XP/Notas/Giz. */
+  onEnemyGone(e: Enemy, recompensa: boolean): void;
+  /** Golpe do jogador acertou (Troca Perfeita, gatilhos player:hit / player:crit). */
+  onPlayerHit(e: Enemy, crit: boolean, dano: number): void;
+  say(texto: string, cor?: string): void;
+  era(): Era;
+  /** Shift forçado de era (O Apagador, GDD 3.4). */
+  forceEra(era: Era): void;
+  /** Encolhe a área jogável em `px` de cada lado (O Apagador, fase 4). */
+  shrinkArena(px: number): void;
+  /** Buffs do vilão ativos no capítulo (GDD 7.4). */
+  enemyMods(): EnemyBuffMods;
+  /** Ricochetes dos projéteis do jogador (B08). */
+  ricochetes(): number;
+  temMoral(id: string): boolean;
+  revelarMoral(id: string): void;
+}
+
+export interface DamageOpts {
+  origem?: Phaser.Math.Vector2;
+  empurrao?: Phaser.Math.Vector2;
+  crit?: boolean;
+  /** Dano causado pelo jogador (conta para Troca Perfeita e mostra número). */
+  doJogador?: boolean;
+  /** Não dispara gatilhos de "acerto" (explosões de buff, reflexo) — evita reações em cadeia. */
+  semGatilho?: boolean;
+}
+
+export interface PlayerShotOpts {
+  x: number;
+  y: number;
+  dir: Phaser.Math.Vector2;
+  vel: number;
+  alcance: number;
+  /** Dano fixo; ou `rolar` para calcular no impacto (condições que dependem do alvo, como M06). */
+  dano: number;
+  rolar?: (e: Enemy) => { dano: number; crit: boolean };
+  crit?: boolean;
+  pierce?: boolean;
+  escala?: number;
+  cor?: number;
+  /** Ricochetes restantes; padrão = hooks.ricochetes() (B08). */
+  ricochetes?: number;
+  onHit?: (e: Enemy) => void;
+  /** Chamado quando o projétil acaba (alcance, parede ou acerto sem pierce) — frascos, poças. */
+  onEnd?: (x: number, y: number) => void;
+}
+
+interface ShotData {
+  dano: number;
+  rolar?: (e: Enemy) => { dano: number; crit: boolean };
+  crit: boolean;
+  pierce: boolean;
+  ricochetes: number;
+  acertados: Set<Enemy>;
+  onHit?: (e: Enemy) => void;
+  onEnd?: (x: number, y: number) => void;
+  refletido?: boolean;
+  terminou?: boolean;
+  atacante?: Enemy;
+}
+
+export interface ZoneSpec {
+  x: number;
+  y: number;
+  r: number;
+  durMs: number;
+  intervaloMs: number;
+  cor: number;
+  alpha?: number;
+  onTick: (dentro: Enemy[], heroiDentro: boolean, now: number) => void;
+}
+
+interface Zone extends ZoneSpec {
+  ate: number;
+  proximo: number;
+  gfx: Phaser.GameObjects.Arc;
+}
+
+export interface LaserSpec {
+  cx: number;
+  cy: number;
+  /** Graus. */
+  angulo: number;
+  velGraus: number;
+  comprimento: number;
+  dano: number;
+  cor?: number;
+}
+
+interface Laser extends LaserSpec {
+  gfx: Phaser.GameObjects.Graphics;
+  proximoDano: number;
+}
+
+interface Torreta {
+  x: number;
+  y: number;
+  ate: number;
+  proximo: number;
+  intervaloMs: number;
+  dano: number;
+  gfx: Phaser.GameObjects.Rectangle;
+}
+
+const VEL_RICOCHETE = 220;
+
+export class Arena {
+  readonly enemies: Phaser.Physics.Arcade.Group;
+  readonly playerShots: Phaser.Physics.Arcade.Group;
+  readonly enemyShots: Phaser.Physics.Arcade.Group;
+  private zones: Zone[] = [];
+  private lasers: Laser[] = [];
+  private torretas: Torreta[] = [];
+  private isca?: { x: number; y: number; ate: number; gfx: Phaser.GameObjects.Image };
+  private congelados = new WeakSet<Enemy>();
+  private auras: Phaser.GameObjects.Graphics;
+  private regenAcumulado = new WeakMap<Enemy, number>();
+
+  constructor(
+    readonly scene: Phaser.Scene,
+    readonly hero: Hero,
+    readonly hooks: ArenaHooks,
+  ) {
+    const physics = scene.physics;
+    this.enemies = physics.add.group();
+    this.playerShots = physics.add.group();
+    this.enemyShots = physics.add.group();
+    this.auras = scene.add.graphics().setDepth(4);
+    physics.add.collider(this.enemies, this.enemies);
+    physics.add.overlap(this.playerShots, this.enemies, (p, e) => this.onPlayerShot(p as Phaser.Physics.Arcade.Image, e as Enemy));
+    physics.add.overlap(this.hero, this.enemyShots, (_h, p) => this.onEnemyShotHero(p as Phaser.Physics.Arcade.Image));
+    physics.add.overlap(this.enemyShots, this.enemies, (p, e) => this.onReflectedShot(p as Phaser.Physics.Arcade.Image, e as Enemy));
+  }
+
+  get now(): number {
+    return this.scene.time.now;
+  }
+
+  // ---------------------------------------------------------------- consultas
+
+  /** Para onde os inimigos miram: a isca (B14), o aluno, ou null se ele estiver invisível (Emboscada). */
+  alvo(): Phaser.Math.Vector2 | null {
+    if (this.isca && this.now < this.isca.ate) return new Phaser.Math.Vector2(this.isca.x, this.isca.y);
+    if (this.now < this.hero.invisivelAte) return null;
+    return new Phaser.Math.Vector2(this.hero.x, this.hero.y);
+  }
+
+  heroPos(): Phaser.Math.Vector2 {
+    return new Phaser.Math.Vector2(this.hero.x, this.hero.y);
+  }
+
+  ativos(): Enemy[] {
+    return (this.enemies.getChildren() as Enemy[]).filter((e) => e.active);
+  }
+
+  enemiesInRadius(x: number, y: number, r: number): Enemy[] {
+    return this.ativos().filter((e) => Phaser.Math.Distance.Between(x, y, e.x, e.y) <= r + e.displayWidth / 2);
+  }
+
+  /** Inimigos num cone à frente de (x, y). */
+  enemiesInCone(x: number, y: number, dir: Phaser.Math.Vector2, r: number, meiaAberturaRad: number): Enemy[] {
+    const cos = Math.cos(meiaAberturaRad);
+    return this.ativos().filter((e) => {
+      const to = new Phaser.Math.Vector2(e.x - x, e.y - y);
+      if (to.length() > r + e.displayWidth / 2) return false;
+      return to.lengthSq() < 1 || to.normalize().dot(dir) >= cos;
+    });
+  }
+
+  maisProximo(x: number, y: number, raio: number, exceto?: Set<Enemy>): Enemy | null {
+    let melhor: Enemy | null = null;
+    let d = raio;
+    for (const e of this.ativos()) {
+      if (exceto?.has(e) || e.def.comportamento === 'static') continue;
+      const de = Phaser.Math.Distance.Between(x, y, e.x, e.y);
+      if (de < d) {
+        d = de;
+        melhor = e;
+      }
+    }
+    return melhor;
+  }
+
+  heroiDentro(x: number, y: number, r: number): boolean {
+    return Phaser.Math.Distance.Between(x, y, this.hero.x, this.hero.y) <= r + 4;
+  }
+
+  bounds(): Phaser.Geom.Rectangle {
+    return this.scene.physics.world.bounds;
+  }
+
+  // ---------------------------------------------------------------- inimigos
+
+  /** Cria um inimigo já com os buffs do vilão do capítulo (GDD 7.4). */
+  spawnEnemy(def: EnemyDef, x: number, y: number, mods: EnemyMods = { hp: 1, dano: 1, vel: 1 }): Enemy {
+    const vilao = this.hooks.enemyMods();
+    const objeto = def.comportamento === 'static';
+    const m: EnemyMods = objeto
+      ? mods
+      : {
+          hp: mods.hp * (def.elite && def.comportamento !== 'boss' ? vilao.hpElite : 1),
+          dano: mods.dano * vilao.dano,
+          vel: mods.vel * vilao.vel,
+        };
+    const e = new Enemy(this.scene, x, y, def, this.hooks.era(), m);
+    e.behavior = behaviorFor(def);
+    this.enemies.add(e);
+    // O group.add reaplica os padrões do grupo no corpo (collideWorldBounds=false, immovable=false):
+    // reconfigura depois, senão investidas atravessam as bordas da arena.
+    e.setCollideWorldBounds(true);
+    if (objeto) (e.body as Phaser.Physics.Arcade.Body).setImmovable(true);
+    else if (vilao.escudo > 0) e.escudo = Math.round(e.hpMax * vilao.escudo); // X03 Blindagem
+    return e;
+  }
+
+  damageEnemy(e: Enemy, dano: number, opts: DamageOpts = {}): void {
+    if (!e.active) return;
+    const now = this.now;
+    if (e.invulneravel) {
+      if (opts.doJogador) this.floatText(e.x, e.y - 10, 'imune', INK.apagado);
+      return;
+    }
+    let d = e.behavior.modDano?.(e, dano, opts.origem, now) ?? dano;
+    if (now < e.vulneravelAte) d *= e.vulneravelMult;
+    d = Math.max(0, Math.round(d));
+    if (d === 0) {
+      if (opts.doJogador) this.floatText(e.x, e.y - 10, 'imune', INK.apagado);
+      return;
+    }
+    if (opts.doJogador && !opts.semGatilho) this.hooks.onPlayerHit(e, !!opts.crit, d);
+    if (!e.active) return; // um gatilho (ex.: explosão) pode ter matado o alvo
+    if (e.escudo > 0) {
+      const absorvido = Math.min(e.escudo, d);
+      e.escudo -= absorvido;
+      d -= absorvido;
+    }
+    e.hp -= d;
+    e.ultimoDanoEm = now;
+    e.flashHit();
+    if (opts.empurrao && !e.pesado) {
+      e.setVelocity(opts.empurrao.x, opts.empurrao.y);
+      e.atordoadoAte = Math.max(e.atordoadoAte, now + 90);
+    }
+    if (opts.doJogador && d > 0) this.floatText(e.x, e.y - 8, String(d), opts.crit ? INK.dourado : INK.giz, opts.crit ? 9 : 7);
+    if (e.hp <= 0) this.kill(e, e.recompensa);
+  }
+
+  kill(e: Enemy, recompensa = e.recompensa): void {
+    if (!e.active) return;
+    const { x, y } = e;
+    const vilao = this.hooks.enemyMods();
+    const objeto = e.def.comportamento === 'static';
+    e.behavior.onDeath?.(e, this);
+    e.destroy();
+
+    if (!objeto && vilao.juramento > 0) {
+      // X08 Juramento: ao morrer, cura aliados em 64 px.
+      const anel = this.scene.add.circle(x, y, 64, TAG_INFO.coracao.cor, 0.12).setStrokeStyle(1, TAG_INFO.coracao.cor).setDepth(-2);
+      this.scene.tweens.add({ targets: anel, alpha: 0, duration: 400, onComplete: () => anel.destroy() });
+      for (const a of this.enemiesInRadius(x, y, 64)) a.hp = Math.min(a.hpMax, a.hp + Math.round(a.hpMax * vilao.juramento));
+    }
+    if (!objeto && !e.isBoss && vilao.explosivos > 0) {
+      // X09 Explosivos: explodem após 0,8 s (telegrafado).
+      const dano = Math.max(6, e.dano);
+      this.telegraphCircle(x, y, vilao.explosivos, 800, TAG_INFO.caos.cor);
+      this.scene.time.delayedCall(800, () => this.explosaoInimiga(x, y, vilao.explosivos, dano));
+    }
+    this.hooks.onEnemyGone(e, recompensa);
+  }
+
+  // ---------------------------------------------------------------- projéteis
+
+  playerShot(o: PlayerShotOpts): Phaser.Physics.Arcade.Image {
+    const p = this.playerShots.create(o.x, o.y, 'projectile') as Phaser.Physics.Arcade.Image;
+    const dir = o.dir.clone().normalize();
+    p.setVelocity(dir.x * o.vel, dir.y * o.vel).setDepth(8).setScale(o.escala ?? 1);
+    if (o.cor !== undefined) p.setTint(o.cor);
+    const veiculo = o.dano <= 0 && !o.rolar; // frasco: o efeito é no onEnd
+    const data: ShotData = {
+      dano: o.dano,
+      rolar: o.rolar,
+      crit: !!o.crit,
+      pierce: !!o.pierce,
+      ricochetes: veiculo ? 0 : (o.ricochetes ?? this.hooks.ricochetes()),
+      acertados: new Set(),
+      onHit: o.onHit,
+      onEnd: o.onEnd,
+    };
+    p.setData('shot', data);
+    this.scene.time.delayedCall((o.alcance / o.vel) * 1000, () => this.endShot(p));
+    return p;
+  }
+
+  /** Fim de um projétil do jogador (alcance, obstáculo alto). */
+  endShot(p: Phaser.Physics.Arcade.Image): void {
+    if (!p.active) return;
+    const data = p.getData('shot') as ShotData | undefined;
+    if (data && !data.terminou) {
+      data.terminou = true;
+      data.onEnd?.(p.x, p.y);
+    }
+    p.destroy();
+  }
+
+  enemyShot(x: number, y: number, dir: Phaser.Math.Vector2, vel: number, dano: number, atacante?: Enemy): Phaser.Physics.Arcade.Image {
+    // GDD DA-26: projéteis 10% mais rápidos no Futuro, 10% mais lentos no Passado. X04 Mira Treinada.
+    const v = vel * (this.hooks.era() === 'FUTURO' ? 1.1 : 0.9) * this.hooks.enemyMods().velProjetil;
+    const p = this.enemyShots.create(x, y, 'enemyShot') as Phaser.Physics.Arcade.Image;
+    const d = dir.clone().normalize();
+    p.setVelocity(d.x * v, d.y * v).setDepth(8);
+    if (this.hooks.enemyMods().velProjetil > 1) p.setTint(0x6fa8ff); // rastro azul
+    p.setData('shot', { dano, crit: false, pierce: false, ricochetes: 0, acertados: new Set(), atacante } satisfies ShotData);
+    this.scene.time.delayedCall(3500, () => p.active && p.destroy());
+    return p;
+  }
+
+  private onPlayerShot(p: Phaser.Physics.Arcade.Image, e: Enemy): void {
+    const data = p.getData('shot') as ShotData | undefined;
+    if (!p.active || !e.active || !data || data.acertados.has(e)) return;
+    data.acertados.add(e);
+    const vel = (p.body as Phaser.Physics.Arcade.Body).velocity.clone();
+    const golpe = data.rolar ? data.rolar(e) : { dano: data.dano, crit: data.crit };
+    if (golpe.dano > 0) this.damageEnemy(e, golpe.dano, { doJogador: true, crit: golpe.crit, empurrao: vel.normalize().scale(60), origem: this.heroPos() });
+    data.onHit?.(e);
+    if (data.ricochetes > 0 && golpe.dano > 0) {
+      // B08 Ricochete: quica 1 vez para o inimigo mais próximo com 60% do dano.
+      const prox = this.maisProximo(p.x, p.y, 140, data.acertados);
+      if (prox) {
+        this.playerShot({
+          x: p.x,
+          y: p.y,
+          dir: new Phaser.Math.Vector2(prox.x - p.x, prox.y - p.y),
+          vel: VEL_RICOCHETE,
+          alcance: 160,
+          dano: Math.max(1, Math.round(golpe.dano * 0.6)),
+          ricochetes: data.ricochetes - 1,
+          cor: COLORS.dourado,
+        }).getData('shot').acertados.add(e);
+      }
+    }
+    if (!data.pierce) this.endShot(p);
+  }
+
+  private onEnemyShotHero(p: Phaser.Physics.Arcade.Image): void {
+    const data = p.getData('shot') as ShotData | undefined;
+    if (!p.active || !data || data.refletido) return;
+    const body = p.body as Phaser.Physics.Arcade.Body;
+    const origem = new Phaser.Math.Vector2(p.x - body.velocity.x * 0.2, p.y - body.velocity.y * 0.2);
+    if (this.hero.bloqueia(origem, this.now)) {
+      // Bloqueio da Guardiã reflete projéteis (GDD 5.2).
+      body.velocity.scale(-1.2);
+      data.refletido = true;
+      p.setTint(COLORS.dourado);
+      return;
+    }
+    this.hooks.hitHero(data.dano, origem, data.atacante?.active ? data.atacante : undefined);
+    p.destroy();
+  }
+
+  private onReflectedShot(p: Phaser.Physics.Arcade.Image, e: Enemy): void {
+    const data = p.getData('shot') as ShotData | undefined;
+    if (!p.active || !data?.refletido) return;
+    p.destroy();
+    // M05 "O feitiço vira contra o feiticeiro": projéteis refletidos causam ×2.
+    const m05 = this.hooks.temMoral('M05');
+    if (m05) this.hooks.revelarMoral('M05');
+    this.damageEnemy(e, data.dano * (m05 ? 2 : 1), { doJogador: true, origem: this.heroPos() });
+  }
+
+  // ---------------------------------------------------------------- áreas
+
+  addZone(spec: ZoneSpec): Zone {
+    const now = this.now;
+    const gfx = this.scene.add.circle(spec.x, spec.y, spec.r, spec.cor, spec.alpha ?? 0.22).setStrokeStyle(1, spec.cor, 0.7).setDepth(-3);
+    const z: Zone = { ...spec, ate: now + spec.durMs, proximo: now, gfx };
+    this.zones.push(z);
+    return z;
+  }
+
+  addLaser(spec: LaserSpec): Laser {
+    const l: Laser = { ...spec, gfx: this.scene.add.graphics().setDepth(7), proximoDano: 0 };
+    this.lasers.push(l);
+    return l;
+  }
+
+  removeLasers(): void {
+    for (const l of this.lasers) l.gfx.destroy();
+    this.lasers = [];
+  }
+
+  /** B09 Torre Portátil: atira no inimigo mais próximo a cada `intervaloMs`. */
+  addTurret(x: number, y: number, durMs: number, dano: number, intervaloMs: number): void {
+    const gfx = this.scene.add.rectangle(x, y, 8, 8, COLORS.giz).setStrokeStyle(1, TAG_INFO.engenho.cor).setDepth(6);
+    this.torretas.push({ x, y, ate: this.now + durMs, proximo: this.now, intervaloMs, dano, gfx });
+  }
+
+  /** B14 Sombra no Dash: clone-isca que atrai os inimigos. */
+  setDecoy(x: number, y: number, durMs: number): void {
+    this.isca?.gfx.destroy();
+    const gfx = this.scene.add.image(x, y, this.hero.texture.key).setAlpha(0.45).setDepth(9).setTint(0x9fdcff);
+    this.isca = { x, y, ate: this.now + durMs, gfx };
+  }
+
+  /** Explosão instantânea. Telegrafe antes quando for inimiga. */
+  explode(
+    x: number,
+    y: number,
+    r: number,
+    dano: number,
+    o: { feriHeroi: boolean; feriInimigos: boolean; doJogador?: boolean; semGatilho?: boolean; cor?: number; multInimigos?: number },
+  ): void {
+    const flash = this.scene.add.circle(x, y, r, o.cor ?? 0xffb04a, 0.45).setDepth(9);
+    this.scene.tweens.add({ targets: flash, alpha: 0, scale: 1.15, duration: 220, onComplete: () => flash.destroy() });
+    const origem = new Phaser.Math.Vector2(x, y);
+    if (o.feriInimigos) {
+      for (const e of this.enemiesInRadius(x, y, r)) {
+        const emp = new Phaser.Math.Vector2(e.x - x, e.y - y).normalize().scale(140);
+        this.damageEnemy(e, dano * (o.multInimigos ?? 1), { origem, empurrao: emp, doJogador: o.doJogador, semGatilho: o.semGatilho });
+      }
+    }
+    if (o.feriHeroi && this.heroiDentro(x, y, r)) this.hooks.hitHero(dano, origem);
+  }
+
+  /**
+   * Explosão de inimigo (Bombardeiro, X09). Fere o aluno; fere outros inimigos ×1 — ou ×2 com a
+   * Moral M05 "O feitiço vira contra o feiticeiro". X09 sem M05 não fere inimigos.
+   */
+  explosaoInimiga(x: number, y: number, r: number, dano: number, feriInimigosSempre = false): void {
+    const m05 = this.hooks.temMoral('M05');
+    const atingeInimigos = this.enemiesInRadius(x, y, r).length > 0;
+    if (m05 && atingeInimigos) this.hooks.revelarMoral('M05');
+    this.explode(x, y, r, dano, {
+      feriHeroi: true,
+      feriInimigos: feriInimigosSempre || m05,
+      multInimigos: m05 ? 2 : 1,
+      cor: TAG_INFO.caos.cor,
+    });
+  }
+
+  // ---------------------------------------------------------------- telégrafos (GDD 6.1: ≥ 0,4 s)
+
+  telegraphCircle(x: number, y: number, r: number, ms: number, cor: number = COLORS.perigo): Phaser.GameObjects.Arc {
+    const c = this.scene.add.circle(x, y, r, cor, 0.12).setStrokeStyle(1, cor, 0.9).setDepth(-2);
+    this.scene.tweens.add({ targets: c, fillAlpha: 0.35, duration: ms, onComplete: () => c.destroy() });
+    return c;
+  }
+
+  telegraphRect(x: number, y: number, w: number, h: number, ms: number, cor: number = COLORS.perigo): Phaser.GameObjects.Rectangle {
+    const r = this.scene.add.rectangle(x, y, w, h, cor, 0.1).setOrigin(0).setStrokeStyle(1, cor, 0.9).setDepth(-2);
+    this.scene.tweens.add({ targets: r, fillAlpha: 0.35, duration: ms, onComplete: () => r.destroy() });
+    return r;
+  }
+
+  telegraphLine(x1: number, y1: number, x2: number, y2: number, ms: number, cor: number = COLORS.perigo): Phaser.GameObjects.Line {
+    const l = this.scene.add.line(0, 0, x1, y1, x2, y2, cor, 0.8).setOrigin(0).setLineWidth(1).setDepth(7);
+    this.scene.tweens.add({ targets: l, alpha: 0.3, duration: ms / 4, yoyo: true, repeat: 1, onComplete: () => l.destroy() });
+    this.scene.time.delayedCall(ms, () => l.active && l.destroy());
+    return l;
+  }
+
+  floatText(x: number, y: number, texto: string, cor: string = INK.giz, size = 7): void {
+    const t = chalkText(this.scene, x, y, texto, { size, color: cor, align: 'center' }).setOrigin(0.5).setDepth(50);
+    this.scene.tweens.add({ targets: t, y: y - 10, alpha: 0, duration: 600, onComplete: () => t.destroy() });
+  }
+
+  // ---------------------------------------------------------------- quadro a quadro
+
+  update(now: number, dt: number): void {
+    const vilao = this.hooks.enemyMods();
+    for (const e of this.ativos()) {
+      this.tickStatus(e, now, dt, vilao.regen);
+      if (!e.active) continue;
+      if (e.podeAgir(now)) e.behavior.update(e, this, now, dt);
+      else e.setVelocity(0, 0);
+    }
+    this.desenharAuras(vilao);
+
+    for (const z of [...this.zones]) {
+      if (now >= z.ate) {
+        z.gfx.destroy();
+        this.zones.splice(this.zones.indexOf(z), 1);
+        continue;
+      }
+      if (now >= z.proximo) {
+        z.proximo = now + z.intervaloMs;
+        z.onTick(this.enemiesInRadius(z.x, z.y, z.r), this.heroiDentro(z.x, z.y, z.r), now);
+      }
+    }
+
+    for (const l of this.lasers) {
+      l.angulo += (l.velGraus * dt) / 1000;
+      const a = Phaser.Math.DegToRad(l.angulo);
+      const x2 = l.cx + Math.cos(a) * l.comprimento;
+      const y2 = l.cy + Math.sin(a) * l.comprimento;
+      l.gfx.clear().lineStyle(2, l.cor ?? 0xff3fa0, 0.9).lineBetween(l.cx, l.cy, x2, y2);
+      const linha = new Phaser.Geom.Line(l.cx, l.cy, x2, y2);
+      const perto = Phaser.Geom.Intersects.LineToCircle(linha, new Phaser.Geom.Circle(this.hero.x, this.hero.y, 5));
+      if (perto && now >= l.proximoDano) {
+        l.proximoDano = now + 600;
+        this.hooks.hitHero(l.dano, new Phaser.Math.Vector2(l.cx, l.cy));
+      }
+    }
+
+    for (const t of [...this.torretas]) {
+      if (now >= t.ate) {
+        t.gfx.destroy();
+        this.torretas.splice(this.torretas.indexOf(t), 1);
+        continue;
+      }
+      if (now < t.proximo) continue;
+      t.proximo = now + t.intervaloMs;
+      const alvo = this.maisProximo(t.x, t.y, 150);
+      if (alvo) this.playerShot({ x: t.x, y: t.y, dir: new Phaser.Math.Vector2(alvo.x - t.x, alvo.y - t.y), vel: 260, alcance: 160, dano: t.dano, ricochetes: 0, cor: TAG_INFO.engenho.cor });
+    }
+
+    if (this.isca && now >= this.isca.ate) {
+      this.isca.gfx.destroy();
+      this.isca = undefined;
+    }
+  }
+
+  /** Aura de contorno na cor da tag dos buffs do vilão + barra cinza de escudo (GDD 3.1 Q5, 7.4). */
+  private desenharAuras(vilao: EnemyBuffMods): void {
+    const g = this.auras.clear();
+    for (const e of this.ativos()) {
+      if (e.def.comportamento === 'static') continue;
+      const r = e.displayWidth / 2 + 2;
+      vilao.tags.forEach((tag, i) => {
+        g.lineStyle(1, TAG_INFO[tag].cor, 0.8);
+        g.strokeCircle(e.x, e.y, r + i * 2);
+      });
+      if (e.escudo > 0) {
+        const w = Math.max(8, e.displayWidth);
+        g.fillStyle(0xb0b0b0, 0.9).fillRect(e.x - w / 2, e.y - e.displayHeight / 2 - 4, w * Math.min(1, e.escudo / (e.hpMax * 0.3 || 1)), 2);
+      }
+    }
+  }
+
+  private tickStatus(e: Enemy, now: number, dt: number, regen: number): void {
+    const congelado = now < e.congeladoAte;
+    if (congelado !== this.congelados.has(e)) {
+      if (congelado) this.congelados.add(e);
+      else this.congelados.delete(e);
+      e.restoreTint(now);
+    }
+    // X07 Regeneração: após 3 s sem dano.
+    if (regen > 0 && e.hp < e.hpMax && now - e.ultimoDanoEm > 3000 && e.def.comportamento !== 'static') {
+      const acumulado = (this.regenAcumulado.get(e) ?? 0) + (e.hpMax * regen * dt) / 1000;
+      const inteiro = Math.floor(acumulado);
+      e.hp = Math.min(e.hpMax, e.hp + inteiro);
+      this.regenAcumulado.set(e, acumulado - inteiro);
+    }
+    for (const d of [...e.dots]) {
+      if (now >= d.ate) {
+        e.dots.splice(e.dots.indexOf(d), 1);
+        continue;
+      }
+      if (now >= d.proximo) {
+        d.proximo = now + d.intervaloMs;
+        this.damageEnemy(e, d.dano);
+        if (!e.active) return;
+      }
+    }
+  }
+
+  /** Limpa a sala inteira (troca de sala, fim de chefe). */
+  clear(): void {
+    this.enemies.clear(true, true);
+    this.playerShots.clear(true, true);
+    this.enemyShots.clear(true, true);
+    this.clearHazards();
+    for (const t of this.torretas) t.gfx.destroy();
+    this.torretas = [];
+    this.isca?.gfx.destroy();
+    this.isca = undefined;
+    this.auras.clear();
+  }
+
+  /** Remove só as zonas/lasers e projéteis inimigos (morte do chefe). */
+  clearHazards(): void {
+    this.enemyShots.clear(true, true);
+    for (const z of this.zones) z.gfx.destroy();
+    this.zones = [];
+    this.removeLasers();
+  }
+}

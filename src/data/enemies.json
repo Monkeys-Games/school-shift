@@ -1,0 +1,18 @@
+[
+  { "id": "E01", "arquetipo": "Perseguidor", "elite": false, "skin": { "PASSADO": "Esqueleto Recruta", "FUTURO": "Androide de Patrulha" },
+    "hp": 30, "dano": 8, "velocidade": 60, "custo": 1, "comportamento": "chaser" },
+  { "id": "E02", "arquetipo": "Atirador", "elite": false, "skin": { "PASSADO": "Goblin Besteiro", "FUTURO": "Drone Vigia" },
+    "hp": 22, "dano": 10, "velocidade": 50, "custo": 1.5, "comportamento": "shooter" },
+  { "id": "E03", "arquetipo": "Investida", "elite": false, "skin": { "PASSADO": "Javali Corrompido", "FUTURO": "Motoqueiro Neon" },
+    "hp": 45, "dano": 14, "velocidade": 40, "custo": 2, "comportamento": "charger" },
+  { "id": "E04", "arquetipo": "Enxame", "elite": false, "skin": { "PASSADO": "Ratazanas da Masmorra", "FUTURO": "Nanobots" },
+    "hp": 8, "dano": 4, "velocidade": 90, "custo": 2, "comportamento": "swarm" },
+  { "id": "E05", "arquetipo": "Suporte", "elite": false, "skin": { "PASSADO": "Monge Encapuzado", "FUTURO": "Hacker de Gangue" },
+    "hp": 35, "dano": 6, "velocidade": 50, "custo": 2, "comportamento": "support" },
+  { "id": "E06", "arquetipo": "Bombardeiro", "elite": false, "skin": { "PASSADO": "Alquimista Louco", "FUTURO": "Drone Kamikaze" },
+    "hp": 20, "dano": 20, "velocidade": 70, "custo": 1.5, "comportamento": "bomber" },
+  { "id": "EL1", "arquetipo": "Brutamontes", "elite": true, "skin": { "PASSADO": "Cavaleiro Negro", "FUTURO": "Mecha Executor" },
+    "hp": 180, "dano": 18, "velocidade": 45, "custo": 6, "comportamento": "brute" },
+  { "id": "EL2", "arquetipo": "Metamorfo", "elite": true, "skin": { "PASSADO": "Lobisomem", "FUTURO": "Polímero T-Líquido" },
+    "hp": 150, "dano": 12, "velocidade": 55, "custo": 6, "comportamento": "shapeshifter" }
+]

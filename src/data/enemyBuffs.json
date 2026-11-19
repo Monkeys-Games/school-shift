@@ -1,0 +1,12 @@
+[
+  { "id": "X01", "nome": "Fúria Inimiga", "tag": "bravura", "valores": [10, 15, 20, 30], "descricao": "+{v}% dano", "manifestacao": "Contorno vermelho ▲, olhos brilham" },
+  { "id": "X02", "nome": "Elite Inspirado", "tag": "bravura", "valores": [20, 30, 45, 70], "descricao": "Elites +{v}% HP", "manifestacao": "Coroa de giz sobre elites" },
+  { "id": "X03", "nome": "Blindagem", "tag": "engenho", "valores": [10, 15, 20, 30], "descricao": "Escudo de {v}% do HP", "manifestacao": "Barra cinza sobre a vida" },
+  { "id": "X04", "nome": "Mira Treinada", "tag": "engenho", "valores": [15, 25, 35, 50], "descricao": "Projéteis +{v}% velocidade", "manifestacao": "Rastro azul nos projéteis" },
+  { "id": "X05", "nome": "Passos Rápidos", "tag": "astucia", "valores": [8, 12, 16, 25], "descricao": "+{v}% velocidade", "manifestacao": "Linhas de vento nos pés" },
+  { "id": "X06", "nome": "Emboscada", "tag": "astucia", "valores": [1, 1, 2, 2], "descricao": "+{v} inimigo(s) surgem às costas na 1ª onda", "manifestacao": "Fumaça verde no spawn" },
+  { "id": "X07", "nome": "Regeneração", "tag": "coracao", "valores": [1, 1.5, 2, 3], "descricao": "Regeneram {v}% HP/s após 3 s sem dano", "manifestacao": "Partículas rosa subindo" },
+  { "id": "X08", "nome": "Juramento", "tag": "coracao", "valores": [10, 15, 20, 30], "descricao": "Ao morrer, curam aliados em 64 px: {v}%", "manifestacao": "Anel rosa na morte" },
+  { "id": "X09", "nome": "Explosivos", "tag": "caos", "valores": [32, 40, 48, 56], "descricao": "Ao morrer, explodem após 0,8 s (raio {v} px)", "manifestacao": "Pavio piscando roxo" },
+  { "id": "X10", "nome": "Maldição do Giz", "tag": "caos", "valores": [15, 20, 25, 35], "descricao": "Giz enche {v}% mais devagar", "manifestacao": "Medidor de Giz com rachadura roxa" }
+]

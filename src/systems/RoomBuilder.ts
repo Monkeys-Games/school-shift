@@ -1,0 +1,108 @@
+// GDD 9.4 / 9.5 — monta uma sala a partir de um template: mesma colisão nas duas eras, só a "pele"
+// muda. Hoje desenha retângulos; quando os .tmj do Tiled chegarem, troque `build` para ler as camadas
+// `paredes`, `spawns` e `portas` e ligar só a camada `deco_<era>`.
+import Phaser from 'phaser';
+import { COLORS, GAME_HEIGHT, GAME_WIDTH, type Era } from '@/config/constants';
+import type { RoomTemplate } from '@/data/types';
+
+export const TILE = 16;
+export const ROOM_COLS = 30;
+export const ROOM_ROWS = 17;
+const PORTA_LINHA = 8;
+
+/** Paleta provisória por era (obstáculo baixo, alto, chão, parede, porta). */
+const PELE: Record<Era, { baixo: number; alto: number; chao: number; parede: number }> = {
+  PASSADO: { baixo: 0x8a6a3a, alto: 0x5a4a3a, chao: COLORS.passadoChao, parede: COLORS.passado },
+  FUTURO: { baixo: 0x3a5a7a, alto: 0x7a2a6a, chao: COLORS.futuroChao, parede: COLORS.futuro },
+};
+
+export interface BuiltRoom {
+  template: RoomTemplate;
+  /** Posição de entrada do grupo (px). */
+  entrada: Phaser.Math.Vector2;
+  /** Pontos de spawn (px). */
+  spawns: Phaser.Math.Vector2[];
+  /** Zona da porta de saída; só "ativa" com as portas abertas. */
+  saida: Phaser.GameObjects.Zone;
+  portasAbertas: boolean;
+  setPortas(abertas: boolean): void;
+  paint(era: Era): void;
+  destroy(): void;
+}
+
+export interface RoomActors {
+  hero: Phaser.GameObjects.GameObject;
+  enemies: Phaser.Physics.Arcade.Group;
+  playerShots: Phaser.Physics.Arcade.Group;
+  enemyShots: Phaser.Physics.Arcade.Group;
+  /** Projétil do jogador bateu num obstáculo alto (frascos estouram aqui). */
+  onPlayerShotBlocked: (p: Phaser.Physics.Arcade.Image) => void;
+}
+
+export function buildRoom(scene: Phaser.Scene, template: RoomTemplate, era: Era, actors: RoomActors): BuiltRoom {
+  const objetos: Phaser.GameObjects.GameObject[] = [];
+  const chao = scene.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH - TILE * 2, ROOM_ROWS * TILE - TILE * 2, 0).setDepth(-10);
+  objetos.push(chao);
+
+  const baixos = scene.physics.add.staticGroup();
+  const altos = scene.physics.add.staticGroup();
+  const rects: { r: Phaser.GameObjects.Rectangle; tipo: 'baixo' | 'alto' }[] = [];
+  for (const o of template.obstaculos) {
+    const r = scene.add.rectangle((o.x + o.w / 2) * TILE, (o.y + o.h / 2) * TILE, o.w * TILE, o.h * TILE, 0).setDepth(o.tipo === 'alto' ? 6 : -5);
+    (o.tipo === 'alto' ? altos : baixos).add(r);
+    rects.push({ r, tipo: o.tipo });
+    objetos.push(r);
+  }
+
+  const colliders = [
+    scene.physics.add.collider(actors.hero, baixos),
+    scene.physics.add.collider(actors.hero, altos),
+    scene.physics.add.collider(actors.enemies, baixos),
+    scene.physics.add.collider(actors.enemies, altos),
+    // Obstáculo baixo não bloqueia projéteis; alto bloqueia (GDD 9.5).
+    scene.physics.add.collider(actors.playerShots, altos, (p) => actors.onPlayerShotBlocked(p as Phaser.Physics.Arcade.Image)),
+    scene.physics.add.collider(actors.enemyShots, altos, (p) => (p as Phaser.GameObjects.GameObject).destroy()),
+  ];
+
+  const yPorta = (PORTA_LINHA + 0.5) * TILE;
+  const portaEntrada = scene.add.rectangle(TILE / 2, yPorta, TILE, TILE * 2, 0x000000).setDepth(-4);
+  const portaSaida = scene.add.rectangle(GAME_WIDTH - TILE / 2, yPorta, TILE, TILE * 2, 0x000000).setDepth(-4);
+  const seta = scene.add.text(GAME_WIDTH - TILE * 2.2, yPorta, '►', { fontFamily: 'monospace', fontSize: '12px', color: '#f2c14e' })
+    .setOrigin(0.5)
+    .setDepth(20);
+  scene.tweens.add({ targets: seta, x: '+=4', duration: 400, yoyo: true, repeat: -1 });
+  objetos.push(portaEntrada, portaSaida, seta);
+
+  // A zona invade 1 tile do chão, porque o corpo do herói não sai dos limites do mundo.
+  const saida = scene.add.zone(GAME_WIDTH - TILE * 1.5, yPorta, TILE, TILE * 2);
+  scene.physics.add.existing(saida, true);
+  objetos.push(saida);
+
+  const room: BuiltRoom = {
+    template,
+    entrada: new Phaser.Math.Vector2(TILE * 2.5, yPorta),
+    spawns: template.spawns.map(([x, y]) => new Phaser.Math.Vector2((x + 0.5) * TILE, (y + 0.5) * TILE)),
+    saida,
+    portasAbertas: false,
+    setPortas(abertas) {
+      room.portasAbertas = abertas;
+      portaSaida.setFillStyle(abertas ? COLORS.dourado : 0x2a1a10);
+      seta.setVisible(abertas);
+    },
+    paint(e) {
+      const p = PELE[e];
+      chao.setFillStyle(p.chao);
+      scene.cameras.main.setBackgroundColor(p.parede);
+      for (const { r, tipo } of rects) r.setFillStyle(tipo === 'alto' ? p.alto : p.baixo).setStrokeStyle(1, 0x000000, 0.6);
+    },
+    destroy() {
+      for (const c of colliders) c.destroy();
+      baixos.destroy(true);
+      altos.destroy(true);
+      for (const o of objetos) o.destroy();
+    },
+  };
+  room.paint(era);
+  room.setPortas(false);
+  return room;
+}

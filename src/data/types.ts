@@ -1,0 +1,119 @@
+// Tipos dos JSONs de conteúdo (data-driven, GDD 15.3). tools/validate-data.ts valida os arquivos.
+import type { BuffEffectType, BuffTrigger, Era, Raridade, Stat, Tag } from '@/config/constants';
+
+export type HeroId = 'cida' | 'kenji' | 'livia' | 'duda' | 'bene' | 'rafa' | 'tati' | 'jonas';
+
+export interface HeroAttack {
+  tipo: 'melee' | 'projetil';
+  dano: number;
+  /** Segundos entre ataques. */
+  cadencia: number;
+  /** Alcance em px (melee: raio do arco; projétil: distância máxima). */
+  alcance: number;
+}
+
+export interface HeroDef {
+  id: HeroId;
+  nome: string;
+  arquetipo: string;
+  papel: string;
+  tagFavorita: Tag;
+  hp: number;
+  velocidade: number;
+  /** Cor do placeholder até a arte chegar. */
+  cor: string;
+  ataque: HeroAttack;
+  habilidade: { nome: string; cdS: number; descricao: string };
+  entrada: { nome: string; descricao: string };
+  figurino: Record<Era, string>;
+  falas: { chamado: string; positiva: string; negativa: string };
+}
+
+export interface BuffEffect {
+  tipo: BuffEffectType;
+  stat?: Stat;
+  op?: 'add' | 'mul';
+  valor?: number;
+  /** Segundos; ausente = permanente enquanto o buff existir. */
+  duracao?: number;
+  acumulaAte?: number;
+  chance?: number;
+  raio?: number;
+  condicao?: string;
+  [extra: string]: unknown;
+}
+
+export interface BuffDef {
+  id: string;
+  nome: string;
+  tag: Tag;
+  raridade: Raridade;
+  max: number;
+  visivel: true;
+  descricao: string;
+  gatilho: BuffTrigger;
+  efeitos: BuffEffect[];
+}
+
+export interface MoralDef {
+  id: string;
+  nome: string;
+  tipo: 'moral';
+  visivel: false;
+  revelar: 'primeiroDisparo';
+  icone: 'espada' | 'escudo' | 'coracao' | 'moeda' | 'relogio';
+  descricao: string;
+  gatilho: BuffTrigger;
+  efeitos: BuffEffect[];
+}
+
+export interface EnemyBuffDef {
+  id: string;
+  nome: string;
+  tag: Tag;
+  /** Valores por raridade: [comum, raro, épico, lendário]. */
+  valores: [number, number, number, number];
+  descricao: string;
+  manifestacao: string;
+}
+
+export interface EnemyDef {
+  id: string;
+  arquetipo: string;
+  elite: boolean;
+  skin: Record<Era, string>;
+  hp: number;
+  dano: number;
+  velocidade: number;
+  custo: number;
+  comportamento: string;
+}
+
+export interface NarrativeOption {
+  /** Texto com {a} e {b} para a dupla e __pista__ sublinhada a giz. */
+  texto: string;
+  tag: Tag;
+  exagero: 0 | 1 | 2;
+  moral: string;
+}
+
+export interface NarrativeScene {
+  id: string;
+  era: Era | 'QUALQUER';
+  abertura: string;
+  opcoes: NarrativeOption[];
+}
+
+/**
+ * Template de sala (GDD 9.4). Grade de 30×17 tiles de 16 px (sala Média, 1 tela). A borda de 1 tile é
+ * parede implícita; entrada à esquerda e saída à direita na linha 8. Enquanto não há mapas do Tiled,
+ * os templates vêm de src/data/rooms/*.json com os mesmos conceitos das camadas `paredes`/`spawns`.
+ */
+export interface RoomTemplate {
+  id: string;
+  tipo: 'combate' | 'arena' | 'vazia';
+  /** Em tiles. `baixo` bloqueia movimento; `alto` bloqueia movimento e projéteis. */
+  obstaculos: { x: number; y: number; w: number; h: number; tipo: 'baixo' | 'alto' }[];
+  /** Pontos de spawn em tiles [x, y]. */
+  spawns: [number, number][];
+}

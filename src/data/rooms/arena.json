@@ -1,0 +1,6 @@
+{ "id": "arena", "tipo": "arena",
+  "obstaculos": [
+    { "x": 6, "y": 3, "w": 1, "h": 1, "tipo": "alto" }, { "x": 23, "y": 3, "w": 1, "h": 1, "tipo": "alto" },
+    { "x": 6, "y": 13, "w": 1, "h": 1, "tipo": "alto" }, { "x": 23, "y": 13, "w": 1, "h": 1, "tipo": "alto" }
+  ],
+  "spawns": [[22,8],[15,3],[15,13]] }

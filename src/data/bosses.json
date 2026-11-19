@@ -1,0 +1,8 @@
+[
+  { "id": "B1", "arquetipo": "O Rei Sem Rosto", "elite": true, "skin": { "PASSADO": "O Rei Sem Rosto", "FUTURO": "O Rei Sem Rosto" },
+    "hp": 900, "dano": 18, "velocidade": 50, "custo": 0, "comportamento": "boss" },
+  { "id": "B2", "arquetipo": "A Diretora Nula", "elite": true, "skin": { "PASSADO": "A Diretora Nula", "FUTURO": "A Diretora Nula" },
+    "hp": 950, "dano": 16, "velocidade": 60, "custo": 0, "comportamento": "boss" },
+  { "id": "B3", "arquetipo": "O Apagador", "elite": true, "skin": { "PASSADO": "O Apagador", "FUTURO": "O Apagador" },
+    "hp": 1600, "dano": 22, "velocidade": 55, "custo": 0, "comportamento": "boss" }
+]
