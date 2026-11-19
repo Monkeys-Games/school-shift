@@ -1,0 +1,104 @@
+# SHIFT: Turno da Noite
+
+Roguelite de ação top-down para navegador, feito para a game jam com o tema **SHIFT**.
+Design completo em [`GDD_SHIFT.md`](GDD_SHIFT.md). Stack (GDD 15.1, DA-17): **Phaser 3.90 + TypeScript (strict) + Vite**.
+
+## Rodar
+
+```powershell
+npm install
+npm run dev        # http://localhost:5173
+npm test           # Vitest: lógica pura (RNG, tempo, party, roleta, narração)
+npm run validate   # valida os JSONs de src/data contra o vocabulário do jogo
+npm run build      # validate + typecheck + build em dist/ (base './', pronto para itch.io)
+```
+
+Node ≥ 22.6 (o validador roda TypeScript direto no Node).
+
+## O que já está jogável (esqueleto vertical)
+
+Título → **Aula de Abertura** (escolha da era) → narração com dupla chamada pelo nome → **roleta 3+1** com freio no Shift →
+cartas de buff + Ficha do Vilão → **ação** (ondas de inimigos) → Giz cheio → **Left Shift** congela o mundo e volta à aula →
+**recomposição da party** (regra do GDD 3.1 Q4) → retorno com invulnerabilidade. **Right Shift / E / roda / 1–4** trocam de aluno
+(CD global, Troca Perfeita, Entrada com CD por herói, troca forçada na morte). Party caída → Salvo pelo Sinal (com Giz cheio) ou derrota.
+
+**Run completa em 3 capítulos:** cada capítulo tem um **mapa ramificado** (5 camadas + chefe, regras da GDD 9.3) gerado pela seed. Salas de
+**Combate/Elite** são montadas a partir de templates (obstáculos baixos/altos, spawns, portas) com ondas do **SpawnDirector** (orçamento da
+tabela 8.3, pool do 6.4, Enxame = 1 abate, "A Virada" na 3ª onda). Limpar a sala abre a porta → mapa. **Loja**, **Recreio** e **Evento**
+(provisório) são resolvidos no mapa; **Sala de Aula** é visita grátis ao Presente. **Chefe** com fases (Left Shift bloqueado) → **Boletim** (revela Morais, zera a Ficha do Vilão) → Cap. 2 na era oposta → Cap. 3 (Convergência: a era inverte a cada
+retorno do Presente) → vitória.
+
+**Combate (GDD 5.2, 6.2, 6.3):** cada aluno tem ataque, **Habilidade** (clique direito / K, com recarga própria na HUD) e **Entrada**
+(Right Shift; +50% na Troca Perfeita) do seu kit. Cada inimigo tem comportamento próprio com telégrafo ≥ 0,4 s: Perseguidor, Atirador,
+Investida (sobe de marcha, atordoa ao bater), Enxame, Suporte (escudo nos aliados), Bombardeiro (pavio), Brutamontes (armadura frontal,
+giro) e Metamorfo (2 formas, janela vulnerável). Chefes: **Rei Sem Rosto** (Rei → Corte com Estandartes e correntes → Espectro),
+**Diretora Nula** (leque e pisão → investida em L com rastro elétrico → Overdrive com lasers e superaquecimento) e **O Apagador**
+(varridas e Borrões; Passado → Futuro forçado → Red/Blue, só toma dano do lado que brilha → A Lousa, que encolhe).
+
+**Buffs e Morais (GDD 7, 15.3):** o `BuffSystem` interpreta os JSONs — passivos, condições de estado (HP < 30%, alunos vivos,
+parado, mesmo alvo, alvo controlado, elite/chefe), gatilhos do bus (troca, acerto, crítico, dash, dano, habilidade, abate, sala…)
+com efeitos temporários e acumuláveis, cura, escudo, explosão, reflexo, torreta, isca, revive e Déjà Vu. As **Morais** ficam
+ocultas e se revelam na 1ª vez que agem (balão "MORAL DA HISTÓRIA"); no Presente aparecem a pista, o ✓ das já descobertas
+(Diário), a reação dos alunos no hover e o rabisco do ícone na lousa; o Boletim revela as que não dispararam. Os **buffs do
+vilão** valem no mundo: dano, HP de elite, Blindagem (barra cinza), projéteis, velocidade, Emboscada, Regeneração, Juramento,
+Explosivos e Maldição do Giz, com aura na cor da tag.
+
+Arte e áudio são placeholders gerados em código (`PreloadScene`).
+
+## Estrutura
+
+```
+src/
+├─ main.ts                 config do Phaser, foco do canvas, Shift+clique
+├─ config/                 constants.ts (vocabulário: eras, tags, raridades, gatilhos), balance.ts (todos os números), binds.ts
+├─ core/                   sem Phaser — testável no Node
+│  ├─ EventBus.ts          pub/sub tipado · events.ts = catálogo de eventos (GDD 3.2.2 / 3.3.2)
+│  ├─ TimeStateMachine.ts  estado global de tempo: tabela estado × evento (GDD 3.2.2)
+│  ├─ RunState.ts          dados serializáveis da run
+│  ├─ Rng.ts               mulberry32 + FNV-1a, streams nomeados por seed
+│  ├─ InputManager.ts      Left/Right Shift por KeyboardEvent.code, sem repeat, Teclas de Aderência (GDD 15.4)
+│  ├─ SaveManager.ts       localStorage versionado com fallback em memória
+│  ├─ AudioDirector.ts     stems sincronizados + crossfade (aguardando as faixas)
+│  ├─ Telemetry.ts         log local de playtest (`shiftTelemetry.dump()` no console)
+│  └─ services.ts          serviços globais + sessão da run
+├─ systems/                PartySystem, GizMeter, RouletteSystem, NarrationSystem, BuffSystem (interpretador), EnemyBuffs,
+│                          MapGenerator (grafo 9.3), SpawnDirector (8.3/8.4), RoomBuilder (Phaser: monta a sala do template)
+├─ combat/                 Arena (dano, status, projéteis, zonas, lasers, telégrafos) · kits.ts (os 8 kits do GDD 5.2)
+├─ entities/               Hero (um corpo, troca o def no Right Shift), Enemy (atributos e status)
+│  └─ behaviors/           um comportamento por inimigo: basic (E01–E06), elites (EL1, EL2), bosses (B1–B3)
+├─ scenes/                 Boot, Preload, Title, Classroom (Presente), World (ação), Hud, Map, Boletim, RunEnd
+├─ ui/                     texto "a giz" provisório, relógio da aula (GDD 9.6)
+└─ data/                   heroes, buffs, morals, enemyBuffs, enemies, bosses (.json) + scenes/*.json (cenas narrativas)
+                           + rooms/*.json (templates de sala 30×17 tiles: 6 de combate, arena, vazia)
+tests/                     Vitest
+tools/validate-data.ts     roda no build
+public/assets/             atlases/, tilemaps/, audio/, fonts/ (vazios — entram os assets da equipe)
+```
+
+**Princípio (GDD 15.3):** o estado da run fica em `RunState`; **sistemas** mudam o estado e emitem eventos; **cenas** só desenham
+e capturam input. Novas cenas narrativas: basta soltar um `.json` em `src/data/scenes/` (o validador confere `{a}`, `{b}`, `__pista__` e a Moral).
+
+## Próximos passos (por área do GDD)
+
+| Área | Falta | GDD |
+|---|---|---|
+| Salas | trocar os templates JSON por `.tmj` do Tiled (`RoomBuilder` já separa colisão e pele); chegar a 12 layouts; perigos, coberturas destrutíveis e interativos por era; salas Pequena/Grande com câmera que segue | 9.4–9.5 |
+| Mapa | eventos reais (6 × 2 eras), itens restantes da loja (Página Arrancada, Apagador, Bilhete), escolha de 3 buffs após Elite, limite de elites por capítulo (6.4) | 7.5, 9.2 |
+| Inimigos | buffs do vilão agindo no mundo (aura, Blindagem, Explosivos…); "Provocar" da Guardiã; pathfinding em volta de obstáculos; gamepad | 6, 7.4 |
+| Heróis | **Duplas** de troca (5.3); Nível da Lenda (8.1); números a calibrar no playtest | 5.3, 8.1 |
+| Buffs | Apagador (consumível) e o resto da loja; Morais ainda sem efeito visual próprio além do balão; balancear valores | 7.4, 7.5 |
+| Presente | Atenção da turma, reações no hover, Diário de Classe, nível da Lenda (XP já é contado) | 5.5, 3.1 Q3, 8.1 |
+| Meta | Estrelas Douradas, Sala dos Professores, Opções/rebind | 8.2, 14.1 |
+| Feedback | shaders de transição (giz, hue-shift), música adaptativa, SFX | 3.2.3, 12, 13 |
+
+## Pontos para o time decidir
+
+- **Lista fechada de gatilhos/efeitos (GDD 15.3) não cobre o catálogo 7.2.** Acrescentei e marquei com `(+)` em `config/constants.ts`:
+  gatilhos `player:skill` (B09) e `party:heroDown` (B19); efeitos `spawnDecoy` (B14), `revive` (B19) e `selfDamage` (B23).
+- **Aula de Abertura do Cap. 1:** o GDD diz que a abertura sempre inclui uma cena normal (que chama uma dupla), mas os 4 voluntários
+  acabaram de ser escolhidos. Implementei a roleta **sem** recomposição nessa primeira abertura.
+- **Left Shift no mapa:** o mapa não é "ação", então o Left Shift só funciona dentro das salas (inclusive depois de limpas, antes de sair).
+- **Salas por enquanto em JSON**, não em Tiled: só 6 layouts de combate, então eles se repetem quando um capítulo tem mais de 6 salas de combate (a regra 9.3 pede 12 layouts).
+- **Interpretações de buffs** (GDD ambíguo): Segunda Chance revive 1× por aluno por capítulo; o Pacto do Giz cobra HP só no Left Shift
+  voluntário que deu certo; Explosivos do vilão só ferem outros inimigos com a M05; "Quem procura acha" vale nos eventos do mapa.
+- **Turma de 8 vs. 6** (F19): o corte fica em `TURMA`, em `src/data/content.ts`.
