@@ -15,6 +15,7 @@ export const SCENE_KEYS = {
   world: 'World',
   hud: 'Hud',
   runEnd: 'RunEnd',
+  options: 'Options',
 } as const;
 
 /** Eras de ação. O Presente (sala de aula) não é uma era — é um estado de tempo. */

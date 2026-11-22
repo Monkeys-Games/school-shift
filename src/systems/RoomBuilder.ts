@@ -4,6 +4,7 @@
 import Phaser from 'phaser';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH, type Era } from '@/config/constants';
 import type { RoomTemplate } from '@/data/types';
+import { chalkText } from '@/ui/text';
 
 export const TILE = 16;
 export const ROOM_COLS = 30;
@@ -67,7 +68,7 @@ export function buildRoom(scene: Phaser.Scene, template: RoomTemplate, era: Era,
   const yPorta = (PORTA_LINHA + 0.5) * TILE;
   const portaEntrada = scene.add.rectangle(TILE / 2, yPorta, TILE, TILE * 2, 0x000000).setDepth(-4);
   const portaSaida = scene.add.rectangle(GAME_WIDTH - TILE / 2, yPorta, TILE, TILE * 2, 0x000000).setDepth(-4);
-  const seta = scene.add.text(GAME_WIDTH - TILE * 2.2, yPorta, '►', { fontFamily: 'monospace', fontSize: '12px', color: '#f2c14e' })
+  const seta = chalkText(scene, GAME_WIDTH - TILE * 2.2, yPorta, '►', { size: 12, color: '#f2c14e' })
     .setOrigin(0.5)
     .setDepth(20);
   scene.tweens.add({ targets: seta, x: '+=4', duration: 400, yoyo: true, repeat: -1 });

@@ -1,12 +1,11 @@
 import Phaser from 'phaser';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH, SCENE_KEYS } from '@/config/constants';
-import { Subscriptions } from '@/core/EventBus';
-import { bus, startRun } from '@/core/services';
+import { startRun } from '@/core/services';
+import { openOptions } from '@/scenes/OptionsScene';
+import { MenuList } from '@/ui/menu';
 import { chalkText, INK } from '@/ui/text';
 
 export class TitleScene extends Phaser.Scene {
-  private subs = new Subscriptions();
-
   constructor() {
     super(SCENE_KEYS.title);
   }
@@ -24,20 +23,42 @@ export class TitleScene extends Phaser.Scene {
       'R-SHIFT / E / roda / 1–4  →  trocar de aluno',
       'P / Esc  →  pausa',
     ];
-    chalkText(this, cx, 140, controles.join('\n'), { size: 8, color: INK.apagado, align: 'center' }).setOrigin(0.5);
+    const ajuda = chalkText(this, cx, 214, controles.join('\n'), { size: 7, color: INK.apagado, align: 'center' }).setOrigin(0.5);
 
-    const start = chalkText(this, cx, 205, 'Enter ou clique — começar a aula', { size: 10, align: 'center' }).setOrigin(0.5);
-    this.tweens.add({ targets: start, alpha: 0.35, duration: 700, yoyo: true, repeat: -1 });
+    const creditos = chalkText(this, cx, 214, 'SHIFT: Turno da Noite — Monkeys Games\nCréditos completos em breve.', {
+      size: 8,
+      align: 'center',
+    })
+      .setOrigin(0.5)
+      .setVisible(false);
 
     let started = false;
-    const go = () => {
-      if (started) return;
-      started = true;
-      startRun();
-      this.scene.start(SCENE_KEYS.classroom, { motivo: 'abertura' });
-    };
-    this.subs.add(bus.on('input:confirm', () => this.scene.isActive() && go()));
-    this.input.once('pointerdown', go);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.subs.dispose());
+    const menu = new MenuList(
+      this,
+      cx,
+      118,
+      [
+        {
+          label: () => 'Começar a aula',
+          onConfirm: () => {
+            if (started) return;
+            started = true;
+            startRun();
+            this.scene.start(SCENE_KEYS.classroom, { motivo: 'abertura' });
+          },
+        },
+        {
+          label: () => 'Opções',
+          onConfirm: () => {
+            menu.enabled = false;
+            openOptions(this);
+          },
+        },
+        { label: () => 'Créditos', onConfirm: () => ajuda.setVisible(!creditos.setVisible(!creditos.visible).visible) },
+      ],
+      { size: 11, spacing: 18, width: 160 },
+    );
+    this.events.on('options:closed', () => (menu.enabled = true));
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off('options:closed'));
   }
 }

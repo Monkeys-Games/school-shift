@@ -1,5 +1,6 @@
 // Texto "a giz" provisório. Quando a fonte bitmap chegar (public/assets/fonts), troque aqui.
 import Phaser from 'phaser';
+import { textResolution } from './display';
 
 export const FONT_FAMILY = 'monospace';
 
@@ -25,6 +26,7 @@ export function chalkText(
     align: opts.align ?? 'left',
     wordWrap: opts.wrap ? { width: opts.wrap, useAdvancedWrap: true } : undefined,
     lineSpacing: 1,
+    resolution: textResolution(), // desenha o texto já no tamanho final da tela (nítido)
   });
 }
 

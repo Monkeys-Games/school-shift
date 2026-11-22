@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { COLORS, GAME_HEIGHT, GAME_WIDTH } from '@/config/constants';
+import { COLORS } from '@/config/constants';
 import { BootScene } from '@/scenes/BootScene';
 import { PreloadScene } from '@/scenes/PreloadScene';
 import { TitleScene } from '@/scenes/TitleScene';
@@ -9,24 +9,26 @@ import { BoletimScene } from '@/scenes/BoletimScene';
 import { WorldScene } from '@/scenes/WorldScene';
 import { HudScene } from '@/scenes/HudScene';
 import { RunEndScene } from '@/scenes/RunEndScene';
+import { OptionsScene } from '@/scenes/OptionsScene';
+import { initDisplay, initialScaleConfig } from '@/ui/display';
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
-  width: GAME_WIDTH,
-  height: GAME_HEIGHT,
   backgroundColor: COLORS.noite,
   pixelArt: true,
   roundPixels: true,
-  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+  // Canvas na resolução real da tela; as câmeras dão zoom para manter o mundo em 480×270 (src/ui/display.ts).
+  scale: initialScaleConfig(),
   physics: { default: 'arcade', arcade: { debug: false } },
   input: { mouse: { preventDefaultWheel: true } },
   disableContextMenu: true,
-  scene: [BootScene, PreloadScene, TitleScene, ClassroomScene, WorldScene, HudScene, MapScene, BoletimScene, RunEndScene],
+  scene: [BootScene, PreloadScene, TitleScene, ClassroomScene, WorldScene, HudScene, MapScene, BoletimScene, RunEndScene, OptionsScene],
 });
 
 // GDD 15.4 (5, 6) — foco do canvas e Shift+clique.
 game.events.once(Phaser.Core.Events.READY, () => {
+  initDisplay(game);
   const canvas = game.canvas;
   const overlay = document.getElementById('focus-overlay');
   canvas.tabIndex = 0;

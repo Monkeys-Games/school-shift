@@ -2,6 +2,7 @@
 // Se o localStorage estiver bloqueado (aba anônima/política), cai para memória e avisa.
 import { DEFAULT_BINDS, type Binds } from '@/config/binds';
 import { SAVE_KEY } from '@/config/constants';
+import type { ModoEscala, QualidadeRender } from './displayLayout';
 
 export interface SaveData {
   version: 1;
@@ -11,7 +12,10 @@ export interface SaveData {
   opcoes: {
     binds: Binds;
     reduzirFlashes: boolean;
-    volume: { musica: number; sfx: number };
+    /** Tremor de câmera em golpes e explosões (acessibilidade). */
+    tremorTela: boolean;
+    video: { escala: ModoEscala; render: QualidadeRender; mostrarFps: boolean };
+    volume: { geral: number; musica: number; sfx: number };
   };
   stats: { aulas: number; vitorias: number };
 }
@@ -25,7 +29,9 @@ export function defaultSave(): SaveData {
     opcoes: {
       binds: structuredClone(DEFAULT_BINDS),
       reduzirFlashes: false,
-      volume: { musica: 0.8, sfx: 1 },
+      tremorTela: true,
+      video: { escala: 'preencher', render: 'alta', mostrarFps: false },
+      volume: { geral: 1, musica: 0.8, sfx: 1 },
     },
     stats: { aulas: 0, vitorias: 0 },
   };
@@ -80,7 +86,7 @@ export class SaveManager {
 }
 
 /** Migração de versões antigas do save. Hoje só existe a v1: completa campos faltantes. */
-function migrate(raw: Partial<SaveData>): SaveData {
+export function migrate(raw: Partial<SaveData>): SaveData {
   const base = defaultSave();
   if (raw.version !== 1) return base;
   return {
@@ -91,6 +97,7 @@ function migrate(raw: Partial<SaveData>): SaveData {
       ...base.opcoes,
       ...raw.opcoes,
       binds: { ...base.opcoes.binds, ...raw.opcoes?.binds },
+      video: { ...base.opcoes.video, ...raw.opcoes?.video },
       volume: { ...base.opcoes.volume, ...raw.opcoes?.volume },
     },
     stats: { ...base.stats, ...raw.stats },

@@ -20,10 +20,15 @@
         font: 16px monospace; cursor: pointer; z-index: 10;
       }
       #focus-overlay.visible { display: flex; }
+      #fps {
+        position: fixed; top: 4px; left: 6px; display: none; z-index: 5;
+        color: #f2c14e; font: 12px monospace; pointer-events: none;
+      }
     </style>
   </head>
   <body>
     <div id="game"></div>
+    <div id="fps"></div>
     <div id="focus-overlay">Clique para continuar</div>
     <script type="module" src="/src/main.ts"></script>
   </body>

@@ -1067,6 +1067,7 @@ Todo texto vive em `data/loc/pt-BR.json` (permite tradução para inglês pós-j
 
 - **Pixel art top-down 3/4** (perspectiva de RPG 2D clássico), contorno escuro de 1 px, sombreamento com 2–3 tons por material.
 - **Resolução base 480×270**, tiles **16×16**, escala inteira (×2, ×4), `pixelArt: true` e `roundPixels`.
+- **Decisão de tela (spike A-01, `docs/WORKFLOW_EQUIPE.md`):** as coordenadas do jogo continuam 480×270, mas o canvas é desenhado na resolução real da tela e as câmeras dão zoom (`src/ui/display.ts`). Textos e formas ficam nítidos; a pixel art segue com pixels duros. No menu **Opções → Vídeo**: *Modo de tela* (Preencher / Escala inteira), *Resolução* (Alta nativa / Média / Retro 480×270), tela cheia e FPS. Padrão: Preencher + Alta.
 - **Personagens:** heróis 16×24 em quadro 32×32 (espaço para arma); inimigos 16×16 / 24×24; elites 32×32; chefes 64×64; Apagador 96×96.
 - **Linguagem do *shift*:** o Presente é desenhado com **traço de giz** (linhas brancas irregulares) — tudo que "vem da história" (texto, roleta, ícones de buff, transições) usa esse traço, mesmo dentro das eras.
 
@@ -1213,6 +1214,7 @@ Premissas (feito à mão): quadro de animação 16×24 ≈ 12 min; pose-chave �
 | Personagens 3D → pixel | **Blender 4.x** | Modelos low-poly dos 8 alunos, chefes e props; render em sprite sheets | Grátis (GPL; o que você cria é seu) | Recomendado (decidir no spike do D1–D2) |
 | Rig e animação base | Rigify (dentro do Blender) ou Mixamo | Um esqueleto único para os 8 alunos; animações-base (andar, idle) | Rigify grátis; Mixamo grátis com conta Adobe — conferir termos e regras da jam | Desejável |
 | Pixel art e limpeza | **Aseprite** | Limpeza dos renders, ícones, tiles, VFX, export de spritesheet | Pago (~US$ 20) ou compilado do código-fonte | MVP |
+| Automação do Aseprite | **MCP `diivi/aseprite-mcp`** (https://github.com/diivi/aseprite-mcp) | Claude Code controla o Aseprite por scripts Lua: redução de cor para a paleta da era, recolor do Cyberpunk (DA-20), tags de animação, export de spritesheet + JSON | Grátis (código aberto); exige Aseprite instalado e `ASEPRITE_PATH` configurado | Desejável (validar no spike do D1–D2) |
 | Pixel art (alternativa grátis) | Pixelorama / LibreSprite | O mesmo, sem custo | Grátis | Alternativa |
 | Pintura | Krita | Fundo da sala de aula (paintover do render), retratos, capa do itch.io | Grátis | Desejável |
 | Mapas | **Tiled** | Templates de sala (suporte nativo no Phaser) | Grátis | MVP |
@@ -1236,7 +1238,7 @@ Premissas (feito à mão): quadro de animação 16×24 ≈ 12 min; pose-chave �
 5. **Contorno de 1 px:** Freestyle ou casco invertido; luz direcional fixa vindo do alto à esquerda.
 6. **Câmera ortográfica fixa**, elevação ~30–35° (3/4 top-down), idêntica para todos os assets; render **direto na resolução final** (ex.: 32×32 por quadro) com filtro de pixel 0 px, para pixels duros.
 7. **Animação em passos** (8–12 fps, interpolação *Constant*), como pixel art feita à mão.
-8. **Script Python (bpy)** que percorre aluno × figurino × ação × direção (4 ou 8) × quadro e exporta PNGs → spritesheet via Aseprite CLI (`--sheet`) ou free-tex-packer. Com o Claude Code e o MCP do Blender conectados, o assistente pode escrever e rodar esse script direto no Blender do time.
+8. **Script Python (bpy)** que percorre aluno × figurino × ação × direção (4 ou 8) × quadro e exporta PNGs → spritesheet via Aseprite CLI (`--sheet`) ou free-tex-packer. Com o Claude Code e o MCP do Blender conectados, o assistente pode escrever e rodar esse script direto no Blender do time. Na etapa seguinte, o MCP do Aseprite (`diivi/aseprite-mcp`) faz a limpeza, a paleta e o export.
 9. **Redução de cor** para a paleta da era (Aseprite: modo indexado) e **limpeza manual** de 1–2 quadros-chave por animação (olhos, mãos, armas).
 
 **Spike (D1–D2), critério de aprovação:** 1 aluno, 2 figurinos, andar + atacar em 4 direções, rodando no jogo **ao lado de um sprite feito à mão**. O time aprova se (a) o visual for coerente com o tile art, (b) o 2º figurino levar < 2 h e (c) a sprite sheet sair do script sem retrabalho manual pesado. Se reprovar: pixel art à mão (números da coluna "à mão" acima) e Blender só para os chefes e para o fundo da sala.

@@ -17,6 +17,9 @@ import { findNode, generateMap, type MapNode } from '@/systems/MapGenerator';
 import { TILE, ROOM_ROWS, buildRoom, type BuiltRoom } from '@/systems/RoomBuilder';
 import { multiplicadores, planRoom, type SpawnPlan } from '@/systems/SpawnDirector';
 import { chalkText, INK } from '@/ui/text';
+import { baseZoom } from '@/ui/display';
+import { MenuList } from '@/ui/menu';
+import { openOptions } from '@/scenes/OptionsScene';
 
 const ENXAME_TAMANHO = 6;
 const HIT_IFRAMES_MS = 250;
@@ -48,6 +51,10 @@ export class WorldScene extends Phaser.Scene {
   private moldura?: Phaser.GameObjects.Graphics;
   private colorFx?: Phaser.FX.ColorMatrix;
   private pauseText!: Phaser.GameObjects.Text;
+  private pauseMenu!: MenuList;
+  private pauseBg!: Phaser.GameObjects.Rectangle;
+  /** Fator do efeito de zoom da câmera (1 = normal); o zoom real é baseZoom() × fator. */
+  private zoomFx = { f: 1 };
   private tempMods: TempMod[] = [];
   /** Último ponto mirado com o mouse (null = mira automática). */
   private miraMouse: Phaser.Math.Vector2 | null = null;
@@ -91,10 +98,31 @@ export class WorldScene extends Phaser.Scene {
     this.buildRoomFor(this.node); // sala de entrada vazia no início do capítulo
 
     if (this.game.renderer.type === Phaser.WEBGL) this.colorFx = this.cameras.main.postFX.addColorMatrix();
-    this.pauseText = chalkText(this, GAME_WIDTH / 2, 120, 'PAUSA\nP / Esc para voltar', { size: 12, align: 'center' })
+    this.pauseBg = this.add.rectangle(GAME_WIDTH / 2, 135, GAME_WIDTH, 270, COLORS.noite, 0.65).setDepth(99).setVisible(false);
+    this.pauseText = chalkText(this, GAME_WIDTH / 2, 96, 'PAUSA', { size: 14, align: 'center' })
       .setOrigin(0.5)
       .setDepth(100)
       .setVisible(false);
+    this.pauseMenu = new MenuList(
+      this,
+      GAME_WIDTH / 2,
+      124,
+      [
+        { label: () => 'Continuar', onConfirm: () => this.togglePause() },
+        {
+          label: () => 'Opções',
+          onConfirm: () => {
+            this.pauseMenu.enabled = false;
+            openOptions(this);
+          },
+        },
+        { label: () => 'Voltar ao título (perde a aula)', onConfirm: () => this.voltarAoTitulo() },
+      ],
+      { size: 10, spacing: 16, width: 220 },
+    )
+      .setDepth(100)
+      .setVisible(false);
+    this.events.on('options:closed', () => (this.pauseMenu.enabled = true));
 
     this.bindInput();
     this.events.on(Phaser.Scenes.Events.RESUME, () => {
@@ -107,6 +135,7 @@ export class WorldScene extends Phaser.Scene {
       this.s.buffs.detach();
       this.events.off(Phaser.Scenes.Events.RESUME);
       this.events.off(Phaser.Scenes.Events.WAKE);
+      this.events.off('options:closed');
       this.scene.stop(SCENE_KEYS.hud);
       this.scene.stop(SCENE_KEYS.map);
     });
@@ -171,7 +200,7 @@ export class WorldScene extends Phaser.Scene {
     this.invulUntil = now + HIT_IFRAMES_MS;
     this.salaComDano = true;
     this.hero.flash(COLORS.perigo);
-    this.cameras.main.shake(60, 0.004);
+    this.shake(60, 0.004);
     this.arena.floatText(this.hero.x, this.hero.y - 12, `-${d}`, INK.perigo);
     const heroi = this.s.run.heroes[this.s.party.activeId];
     // B15 Déjà Vu: o golpe letal pode ser desfeito voltando 3 s no tempo.
@@ -398,7 +427,8 @@ export class WorldScene extends Phaser.Scene {
     this.subs.add(bus.on('input:attack', ativo(() => this.attack(null))));
     this.subs.add(bus.on('input:skill', ativo(() => this.skill(null))));
     this.subs.add(bus.on('input:dash', ativo(() => this.dash())));
-    this.subs.add(bus.on('input:pause', () => this.scene.isActive() && this.togglePause()));
+    // Com as Opções abertas, Esc fecha só as Opções.
+    this.subs.add(bus.on('input:pause', () => this.scene.isActive() && !this.scene.isActive(SCENE_KEYS.options) && this.togglePause()));
     this.subs.add(bus.on('game:autoPause', () => this.scene.isActive() && !this.pausado && this.togglePause()));
 
     this.subs.add(bus.on('party:swapIn', (e) => this.onSwapIn(e.heroId, e.perfect, e.forced)));
@@ -592,7 +622,7 @@ export class WorldScene extends Phaser.Scene {
       this.time.delayedCall(BALANCE.partySwap.morteSlowMoMs, () => (this.physics.world.timeScale = 1));
     }
     if (perfect) {
-      this.cameras.main.shake(80, 2 / GAME_WIDTH);
+      this.shake(80, 2 / GAME_WIDTH);
       const ring = this.add.circle(this.hero.x, this.hero.y, 6).setStrokeStyle(2, COLORS.dourado).setDepth(12);
       this.tweens.add({ targets: ring, scale: 4, alpha: 0, duration: 250, onComplete: () => ring.destroy() });
     }
@@ -644,7 +674,7 @@ export class WorldScene extends Phaser.Scene {
 
     const reduzir = save.data.opcoes.reduzirFlashes;
     const ms = reduzir ? BALANCE.timeShift.reduzirFlashesMs : BALANCE.timeShift.saidaMs;
-    if (!reduzir) this.tweens.add({ targets: this.cameras.main, zoom: 1.08, duration: ms / 2, ease: 'Quad.easeOut' });
+    if (!reduzir) this.tweenZoom(1.08, ms / 2);
     this.tweenGray(0, 1, ms);
 
     this.time.delayedCall(ms, () => {
@@ -671,7 +701,7 @@ export class WorldScene extends Phaser.Scene {
 
     const reduzir = save.data.opcoes.reduzirFlashes;
     const ms = reduzir ? BALANCE.timeShift.reduzirFlashesMs : BALANCE.timeShift.retornoMs;
-    this.tweens.add({ targets: this.cameras.main, zoom: 1, duration: ms, ease: 'Quad.easeOut' });
+    this.tweenZoom(1, ms);
     this.tweenGray(this.colorFx ? 1 : 0, 0, ms);
 
     this.time.delayedCall(ms, () => {
@@ -829,6 +859,9 @@ export class WorldScene extends Phaser.Scene {
     if (this.emTransicao) return;
     this.pausado = !this.pausado;
     this.pauseText.setVisible(this.pausado);
+    this.pauseMenu.setVisible(this.pausado);
+    this.pauseBg.setVisible(this.pausado);
+    if (this.pausado) this.pauseMenu.select(0);
     if (this.pausado) {
       this.physics.pause();
       this.time.paused = true;
@@ -838,6 +871,30 @@ export class WorldScene extends Phaser.Scene {
       this.time.paused = false;
       this.tweens.resumeAll();
     }
+  }
+
+  private voltarAoTitulo(): void {
+    if (this.pausado) this.togglePause(); // solta física, relógio e tweens antes de sair
+    this.scene.start(SCENE_KEYS.title);
+  }
+
+  /** Tremor de câmera respeitando a opção de acessibilidade. */
+  private shake(ms: number, intensidade: number): void {
+    if (save.data.opcoes.tremorTela) this.cameras.main.shake(ms, intensidade);
+  }
+
+  /** Zoom de efeito relativo ao zoom-base da tela (que muda com a resolução escolhida). */
+  private tweenZoom(fator: number, ms: number): void {
+    const cam = this.cameras.main;
+    this.tweens.killTweensOf(this.zoomFx);
+    this.tweens.add({
+      targets: this.zoomFx,
+      f: fator,
+      duration: ms,
+      ease: 'Quad.easeOut',
+      onUpdate: () => cam.setZoom(baseZoom() * this.zoomFx.f),
+      onComplete: () => cam.setZoom(baseZoom() * this.zoomFx.f),
+    });
   }
 
   private poof(x: number, y: number): void {
@@ -855,6 +912,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private resetLocalState(): void {
+    this.zoomFx = { f: 1 };
     this.attackReadyAt = this.dashReadyAt = this.dashingUntil = this.invulUntil = this.avisoRecargaEm = 0;
     this.salaAtiva = this.salaComDano = this.pausado = this.emTransicao = this.saindo = this.virada = false;
     this.voltandoDoPresente = false;
