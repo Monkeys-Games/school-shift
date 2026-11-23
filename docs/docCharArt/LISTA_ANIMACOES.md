@@ -9,7 +9,7 @@
 | Marca | Significado |
 |---|---|
 | (GDD) | Quantidade de quadros já definida no GDD |
-| ➕ | **Proposta nova**, não prevista no GDD. Precisa de validação |
+| [NOVO] | **Proposta nova**, não prevista no GDD. Precisa de validação |
 | **[BL→AS]** | Blender (render em passos) → limpeza e export no Aseprite |
 | **[AS]** | Desenhado à mão no Aseprite (com o MCP `diivi/aseprite-mcp` para recolor, tags e export) |
 | **[COD]** | Feito em código no Phaser (shader, partícula, tween, gráfico). Sem sprite |
@@ -42,14 +42,14 @@
 | `death` | 3 | 1 | 3 | |
 | **Total (GDD)** | | | **35** | × 8 alunos × 2 eras = 560 |
 
-### 1.2 Extras por herói e por era ➕
+### 1.2 Extras por herói e por era [NOVO]
 
 | Animação | Quadros | Para quê |
 |---|---|---|
-| `dash` ➕ | 2 × 3 direções = 6 | pose de esquiva (dash 64 px em 0,15 s). Se não houver, o dash usa `walk` com rastro por código |
-| `hurt` ➕ | 0 (tint) | já é tint por código |
-| `swap_out` ➕ | 0 | usa o FX03 (poof de giz) sobre o herói; o herói some por alpha |
-| `skill_hold` ➕ (Guardiã e Atirador) | ver 1.3 | habilidades que seguram a pose (Bloqueio, Tiro Perfurante) |
+| `dash` [NOVO] | 2 × 3 direções = 6 | pose de esquiva (dash 64 px em 0,15 s). Se não houver, o dash usa `walk` com rastro por código |
+| `hurt` [NOVO] | 0 (tint) | já é tint por código |
+| `swap_out` [NOVO] | 0 | usa o FX03 (poof de giz) sobre o herói; o herói some por alpha |
+| `skill_hold` [NOVO] (Guardiã e Atirador) | ver 1.3 | habilidades que seguram a pose (Bloqueio, Tiro Perfurante) |
 
 ### 1.3 Ataque, Habilidade e Entrada por kit
 
@@ -57,16 +57,16 @@ As colunas "efeito" são sprites de VFX (seção 3) ou código. O quadro do her�
 
 | Aluno / arquétipo | `attack` (3f × 3 dir) | `skill` | Efeito da Habilidade | Efeito da Entrada |
 |---|---|---|---|---|
-| **Dona Cida / Guardiã** | golpe de escudo em arco 90° | segura o escudo à frente; ➕ `skill_hold` 2f em loop | **Bloqueio**: escudo frontal 2 s, 4f em loop + clarão de reflexo 3f | **Investida**: onda de choque raio 48 px, anel 6f + "provocado" (status) |
-| **Kenji / Atirador** | disparo, 9 dano (muzzle 2f) | carregar: ➕ `skill_hold` 3f em loop (até 1 s) + tiro 2f | **Tiro Perfurante**: feixe/projétil grande, 3f | **Rajada**: 5 projéteis em leque 60°, flash 3f + FX07 |
+| **Dona Cida / Guardiã** | golpe de escudo em arco 90° | segura o escudo à frente; [NOVO] `skill_hold` 2f em loop | **Bloqueio**: escudo frontal 2 s, 4f em loop + clarão de reflexo 3f | **Investida**: onda de choque raio 48 px, anel 6f + "provocado" (status) |
+| **Kenji / Atirador** | disparo, 9 dano (muzzle 2f) | carregar: [NOVO] `skill_hold` 3f em loop (até 1 s) + tiro 2f | **Tiro Perfurante**: feixe/projétil grande, 3f | **Rajada**: 5 projéteis em leque 60°, flash 3f + FX07 |
 | **Lívia / Feiticeira** | cajado/orbe, Lento 30% | gesto de conjuração | **Círculo Rúnico / Campo de Glitch**: zona raio 64 px, 6f em loop (por era) | **Congelar**: explosão de gelo 6f + sobreposição "congelado" |
 | **Duda / Ladino** | combo 3 golpes (7/7/12): 3f por direção cobrem os 3 golpes | mergulho/corte | **Investida Sombria**: dash 96 px com rastro (smear FX06) + gotas de **sangramento** | **Emboscada**: fade de invisibilidade 4f (alpha por código) + brilho do crítico garantido |
 | **Seu Bené / Clérigo** | cajado/agulha | gesto de bênção | **Santuário / Nanocura**: zona raio 56 px, 6f em loop, pulsos de cura | **Bênção**: pulso de cura 5f sobre os 4 retratos e sobre os heróis |
 | **Rafa / Bardo** | onda sonora em cone 50° (cone 3f) | toca/solta nota | **Canção de Marcha**: aura de notas na party, 6f em loop (persiste após a troca) | **Refrão**: redemoinho de notas 5f |
 | **Tati / Alquimista** | arremesso de frasco (alcance 96 px) + poça ácida 4f | prepara a mistura | **Caldeirão**: nuvem tóxica raio 56 px, 6f em loop | **Coquetel**: 3 frascos em arco + respingo 5f |
-| **Jonas / Lutador** | 2 socos (3f cobrem os 2 golpes) | agarra à frente; ➕ `skill_throw` 3f | **Agarrão**: agarra e arremessa 80 px; rastro do inimigo 3f | **Queda**: salto com impacto raio 40 px, anel 6f + estrelas de atordoado 3f |
+| **Jonas / Lutador** | 2 socos (3f cobrem os 2 golpes) | agarra à frente; [NOVO] `skill_throw` 3f | **Agarrão**: agarra e arremessa 80 px; rastro do inimigo 3f | **Queda**: salto com impacto raio 40 px, anel 6f + estrelas de atordoado 3f |
 
-### 1.4 Estados visuais dos heróis ➕ (Sinergia, buffs e Morais)
+### 1.4 Estados visuais dos heróis [NOVO] (Sinergia, buffs e Morais)
 
 Feitos em **[AS]** como overlay sobre o sprite (sem redesenhar o herói), em loop de 4 quadros salvo indicação.
 
@@ -99,7 +99,7 @@ Feitos em **[AS]** como overlay sobre o sprite (sem redesenhar o herói), em loo
 | CH11 | Professor: `escrever_lousa` | 4 | 4 | sincroniza com FX12 |
 | CH11 | Professor: `virar` | 2 | 2 | |
 | CH12 | Professor retrato: 4 expressões | 4 (poses) | 4 | 64×64, estático |
-| CH14 | Bolhas de reação (❤️ 💡 👀 ❗ 🔧 😂 😱 💪 💤) | 2 | 18 | 16×16, loop |
+| CH14 | Bolhas de reação (coração, ideia, olhar, exclamação, ferramenta, risada, susto, força, sono) | 2 | 18 | 16×16, loop |
 
 Os alunos também precisam de uma versão **"desenhada em giz"** que se colore ao retornar (**[COD]**, shader de revelação; sem sprite extra).
 
@@ -131,7 +131,7 @@ Os alunos também precisam de uma versão **"desenhada em giz"** que se colore a
 | FX11 | Telégrafos (linha, círculo, cone, seta) | [COD] | 0,4 a 1,2 s |
 | FX12 | Escrita a giz (texto revelado com pó) | [COD] + partícula | — |
 
-### 3.3 Status sobre inimigos ➕ (Sinergias e kits)
+### 3.3 Status sobre inimigos [NOVO] (Sinergias e kits)
 
 As Sinergias dependem de o jogador **ler** o estado do inimigo. Ícone/overlay em **[AS]**, 16×16 sobre o inimigo, 2 a 4 quadros.
 
@@ -142,13 +142,13 @@ As Sinergias dependem de o jogador **ler** o estado do inimigo. Ícone/overlay e
 | Sangramento (gotas) | 3 em loop | Investida Sombria, Cerco Fechado |
 | Envenenado (bolhas verdes) | 3 em loop | Tati, Linha de Montagem, Reação em Cadeia |
 | Atordoado (estrelas) | 3 em loop | Queda, Cobertura, Alvo Parado |
-| Provocado (❗ vermelho) | 2 em loop | Investida da Cida, Alvo Marcado |
+| Provocado (exclamação vermelha) | 2 em loop | Investida da Cida, Alvo Marcado |
 | Alvo marcado (retículo) | 4 em loop | Alvo Marcado, Alvo Parado, Cerco Fechado |
 | Projétil cravado (flechas fincadas) | 1 (estático) | Campo Minado, Zona de Abate |
 | Escudo de inimigo (Suporte, X03 Blindagem) | 2 | E05 e buff inimigo |
 | "Vulnerável +50%" (brilho) | 3 em loop | Metamorfo na troca, Diretora superaquecida |
 
-### 3.4 Sinergias (GDD 3.3.5 e 5.3) ➕
+### 3.4 Sinergias (GDD 3.3.5 e 5.3) [NOVO]
 
 Todos os efeitos de Sinergia são **[AS]** com tamanho 32×32 a 48×48, salvo indicação.
 
@@ -182,7 +182,7 @@ Todos os efeitos de Sinergia são **[AS]** com tamanho 32×32 a 48×48, salvo in
 | Reação em Cadeia (Quarteto) | explosões ampliadas (+50% raio) | 6 |
 | Extras de Coringa (Reforço Total / Compasso Total) | aura em toda a party | ver 1.4 |
 
-### 3.5 Efeitos dos buffs com entidade visual ➕
+### 3.5 Efeitos dos buffs com entidade visual [NOVO]
 
 | Buff | Efeito | Quadros |
 |---|---|---|
@@ -200,7 +200,7 @@ Todos os efeitos de Sinergia são **[AS]** com tamanho 32×32 a 48×48, salvo in
 
 ## 4. Inimigos comuns e elites
 
-Estados comuns a todos (exceto onde diz outro): `idle`, `walk`, `attack` e `telegraph` (GDD). A **morte** é um FX compartilhado por era ➕ (evita 16 animações de morte): **Passado** poeira e lascas de giz, **Futuro** glitch/pixel, 5 quadros cada, 16×16 a 32×32. Se o time quiser morte própria por inimigo, soma 3 quadros × 16 versões.
+Estados comuns a todos (exceto onde diz outro): `idle`, `walk`, `attack` e `telegraph` (GDD). A **morte** é um FX compartilhado por era [NOVO] (evita 16 animações de morte): **Passado** poeira e lascas de giz, **Futuro** glitch/pixel, 5 quadros cada, 16×16 a 32×32. Se o time quiser morte própria por inimigo, soma 3 quadros × 16 versões.
 
 **Ferramenta:** **[AS]** à mão (inimigos pequenos; custo baixo). Elites e chefes: **[BL→AS]** se o spike aprovar.
 
@@ -210,7 +210,7 @@ Estados comuns a todos (exceto onde diz outro): `idle`, `walk`, `attack` e `tele
 | E02 | Goblin Besteiro / Drone Vigia | 16×16 | 10 | `idle` 2, `walk` 4, `attack` 3, `telegraph` 1; projétil FX07 |
 | E03 | Javali Corrompido / Motoqueiro Neon | 24×24 | 12 + 2 | `idle` 2, `walk` 4, `charge` 3 (investida), `telegraph` 1 (mira 0,8 s), `stunned` 2; número de marcha [COD] |
 | E04 | Ratazanas / Nanobots (grupo de 6) | 8×8 | 4 | `idle` 2, `walk` 2; 6 instâncias |
-| E05 | Monge Encapuzado / Hacker de Gangue | 16×24 | 10 | `idle` 2, `walk` 4, `cast` 3 (escudo), `telegraph` 1; **linha de luz** entre inimigos 3f ➕ |
+| E05 | Monge Encapuzado / Hacker de Gangue | 16×24 | 10 | `idle` 2, `walk` 4, `cast` 3 (escudo), `telegraph` 1; **linha de luz** entre inimigos 3f [NOVO] |
 | E06 | Alquimista Louco / Drone Kamikaze | 16×16 | 8 | `walk` 4, `fuse` 4 (pavio); círculo 40 px [COD]; explosão FX08 |
 | EL1 | Cavaleiro Negro / Mecha Executor (elite) | 32×32 | 16 | `idle` 2, `walk` 4, `combo` 6 (3 golpes), `spin` 4 (giratório, raio 56 px); armadura frontal visível |
 | EL2 | Lobisomem / Polímero T-Líquido (elite) | 32×32 | 20 | 2 formas × (`idle` 2, `walk`/`dash` 2); `morph` 4 (silhueta pisca branco); `shoot` na forma A |
@@ -230,17 +230,17 @@ Estados comuns a todos (exceto onde diz outro): `idle`, `walk`, `attack` e `tele
 | F1 O Rei | `idle` | 4 |
 | | `walk` | 4 |
 | | `golpe` (3 espadadas em arco, telégrafo 0,5 s) | 6 |
-| | `investida` até o trono + rastro | ➕ 3 + rastro [COD] |
+| | `investida` até o trono + rastro | [NOVO] 3 + rastro [COD] |
 | F2 A Corte | `trono` (sentado, invulnerável) | 4 |
-| | Estandartes ×2 (BO05): idle 2 + destruído 3 | ➕ 5 cada |
-| | correntes em cruz (BO05) | ➕ 4 em loop |
-| | invocação das ondas de E01 | ➕ 3 |
+| | Estandartes ×2 (BO05): idle 2 + destruído 3 | [NOVO] 5 cada |
+| | correntes em cruz (BO05) | [NOVO] 4 em loop |
+| | invocação das ondas de E01 | [NOVO] 3 |
 | F3 O Espectro | `espectro` (idle + golpes) | 12 |
-| | teleporte (some / aparece) | ➕ 4 + 4 |
-| | poça de sombra (4 dano/0,5 s, 6 s) | ➕ 4 em loop |
-| | coroa caindo (transição F2→F3) | ➕ 4 |
+| | teleporte (some / aparece) | [NOVO] 4 + 4 |
+| | poça de sombra (4 dano/0,5 s, 6 s) | [NOVO] 4 em loop |
+| | coroa caindo (transição F2→F3) | [NOVO] 4 |
 | Todas | `morte` | 6 |
-| | stinger de fase (1,2 s de invulnerabilidade): flash/aura | ➕ 4 |
+| | stinger de fase (1,2 s de invulnerabilidade): flash/aura | [NOVO] 4 |
 
 ### 5.2 BO02 — A Diretora Nula (Futuro, 64×64, ≈34 quadros GDD)
 
@@ -250,10 +250,10 @@ Estados comuns a todos (exceto onde diz outro): `idle`, `walk`, `attack` e `tele
 | | `leque` (5 projéteis) | 4 |
 | | `pisao` (telégrafo 0,7 s, raio 64 px) | 4 + anel [COD] |
 | F2 2ª Marcha | `idle` e `attack` por marcha | 3 + 4 |
-| | investida em "L" + **rastro elétrico** (4 s) | ➕ 3 + 4 em loop |
-| | invocar 2 Drones Vigia | ➕ 3 |
+| | investida em "L" + **rastro elétrico** (4 s) | [NOVO] 3 + 4 em loop |
+| | invocar 2 Drones Vigia | [NOVO] 3 |
 | F3 3ª Marcha | `idle` e `attack` | 3 + 4 |
-| | **lasers de varredura** (2) girando | ➕ feixe 4 em loop [AS] + rotação [COD] |
+| | **lasers de varredura** (2) girando | [NOVO] feixe 4 em loop [AS] + rotação [COD] |
 | | `superaquecer` (vapor, alarme, ×2 dano, 3 s) | 4 em loop |
 | Todas | número da marcha sobre a chefe | [COD] |
 | | `morte` | 6 |
@@ -265,14 +265,14 @@ Estados comuns a todos (exceto onde diz outro): `idle`, `walk`, `attack` e `tele
 | F1 Passado | `idle` | 4 |
 | | `varrida` (faixa horizontal; contorno de giz 1 s) | 6 + contorno [COD] |
 | | `invocar` 4 Borrões | 4 |
-| F2 Futuro | varridas vertical e diagonal | ➕ reaproveita `varrida` com rotação; +2 de variação |
+| F2 Futuro | varridas vertical e diagonal | [NOVO] reaproveita `varrida` com rotação; +2 de variação |
 | | Borrões-drone que atiram | ver BO04 |
 | | glitch da arena a cada 8 s | [COD] shader |
 | F3 Red/Blue | `vulneravel` (brilho do lado ativo) | 4 em loop |
-| | metade quente / metade fria, troca a cada 6 s | [COD] + overlay ➕ 4 |
+| | metade quente / metade fria, troca a cada 6 s | [COD] + overlay [NOVO] 4 |
 | F4 A Lousa | `fase_lousa` | 6 |
-| | ladrilhos apagados (arena encolhe 1 anel / 8 s) | ➕ 4 por tipo de tile |
-| | bolinhas de papel dos alunos | ➕ 2 (projétil) |
+| | ladrilhos apagados (arena encolhe 1 anel / 8 s) | [NOVO] 4 por tipo de tile |
+| | bolinhas de papel dos alunos | [NOVO] 2 (projétil) |
 | Todas | `morte` | 6 |
 | BO04 | **Borrões** (16×16): idle 2, walk 4, atacar 3; silhueta de giz do E01 e versão drone | 6 (GDD) |
 
@@ -287,8 +287,8 @@ Troca de Turno do Final Verdadeiro e ilustrações dos Finais A/B: **pós-1.0** 
 | TS01 / TS02 | Terreno e paredes Medieval | [AS] | estático | — |
 | TS03 | Terreno Cyberpunk | [AS] | 4 tiles animados: poça neon | 3 cada |
 | TS04 | Paredes Cyberpunk | [AS] | estático | — |
-| PR01 | Props Medieval | [AS] ou [BL→AS] (versão das duas eras) | tocha 4, baú 3 (abrindo), barril quebrando 3, alavanca 2 ➕, cantina (idle) 2 ➕ | — |
-| PR02 | Props Cyberpunk | idem | letreiro 4, terminal 2, cofre 3 (abrindo), máquina de venda (idle) 2 ➕ | — |
+| PR01 | Props Medieval | [AS] ou [BL→AS] (versão das duas eras) | tocha 4, baú 3 (abrindo), barril quebrando 3, alavanca 2 [NOVO], cantina (idle) 2 [NOVO] | — |
+| PR02 | Props Cyberpunk | idem | letreiro 4, terminal 2, cofre 3 (abrindo), máquina de venda (idle) 2 [NOVO] | — |
 | PR03 | Perigos | [AS] | espinhos / piso elétrico; fogueira / laser | 4 cada |
 | PR04 | Portas de sala | [AS] | aberta, fechando, fechada | 4 por era |
 | CL01 | Sala de aula (fundo) | [BL] + [KR] | 3 variações de janela (luz) | 1 + 3 |
@@ -314,9 +314,9 @@ Troca de Turno do Final Verdadeiro e ilustrações dos Finais A/B: **pós-1.0** 
 | UI09 | Ícones: 5 tags, 25 buffs, 5 categorias de Moral | — | — | 16×16 estáticos |
 | UI10 | Caixa de diálogo / opções narrativas | sublinhado animado | 3 | |
 | UI11 | Keycaps (LShift, RShift, E, T, WASD, mouse) | pressionado | 2 | |
-| UI12 | Menus: título, pausa, opções, rebind, resultado, Boletim, Sala dos Professores, Diário | botões 3 estados | 3 | Diário: entradas "????" ➕ |
+| UI12 | Menus: título, pausa, opções, rebind, resultado, Boletim, Sala dos Professores, Diário | botões 3 estados | 3 | Diário: entradas "????" [NOVO] |
 | UI14 | Logotipo "SHIFT: Turno da Noite" | brilho | 4 | polimento |
-| ➕ | Painéis de Loja, Evento e Recreio; 5 ícones de item da loja | — | — | 16×16 |
+| [NOVO] | Painéis de Loja, Evento e Recreio; 5 ícones de item da loja | — | — | 16×16 |
 
 ---
 
@@ -326,9 +326,9 @@ Troca de Turno do Final Verdadeiro e ilustrações dos Finais A/B: **pós-1.0** 
 |---|---|---|---|
 | Saída 1 "Freio": dessaturação, aberração leve, zoom 1,0→1,08 | [COD] | 0 a 300 ms | HUD some com fade |
 | Saída 2 "Giz": contornos viram traço, cena entra na lousa | [COD] (FX02 no polimento) | 300 a 600 ms | |
-| Retorno 1: a lousa "rasga" do centro e a cor volta | [COD] máscara + ➕ sprite de rasgo opcional [AS] 6f | 0 a 350 ms | |
+| Retorno 1: a lousa "rasga" do centro e a cor volta | [COD] máscara + [NOVO] sprite de rasgo opcional [AS] 6f | 0 a 350 ms | |
 | Retorno 2: party "desenhada" que se colore | [COD] shader de revelação | 350 a 700 ms | |
-| Salvo pelo Sinal: tela trincada de giz ➕ | [AS] overlay 6f + [COD] | ~1 s | |
+| Salvo pelo Sinal: tela trincada de giz [NOVO] | [AS] overlay 6f + [COD] | ~1 s | |
 | Shift forçado do Apagador: rasgo de lousa | [COD] | 400 ms | |
 | Modo "Reduzir flashes" | [COD] | 300 ms | fade simples, sem aberração |
 
@@ -339,18 +339,18 @@ Troca de Turno do Final Verdadeiro e ilustrações dos Finais A/B: **pós-1.0** 
 | Categoria | Quadros / peças (aprox.) | Origem do número |
 |---|---|---|
 | Alunos-heróis (35 quadros × 16 versões) | 560 | GDD |
-| Extras de herói (dash, skill_hold, skill_throw) ➕ | ~110 | proposta |
-| Estados visuais de herói, torreta, clone etc. ➕ | ~75 | proposta |
+| Extras de herói (dash, skill_hold, skill_throw) [NOVO] | ~110 | proposta |
+| Estados visuais de herói, torreta, clone etc. [NOVO] | ~75 | proposta |
 | Alunos na sala e Professor | ~120 | GDD |
 | VFX (sprites base) | ~110 | GDD |
-| Status sobre inimigos ➕ | ~35 | proposta |
-| Sinergias ➕ | ~100 | proposta |
+| Status sobre inimigos [NOVO] | ~35 | proposta |
+| Sinergias [NOVO] | ~100 | proposta |
 | Inimigos e elites (16 versões) | ~190 | GDD |
-| Chefes e props de chefe (3 + extras ➕) | ~190 | GDD + proposta |
+| Chefes e props de chefe (3 + extras [NOVO]) | ~190 | GDD + proposta |
 | Props, tilesets e portas | ~110 | GDD |
 | UI e menus | ~60 peças + ~60 quadros | GDD |
 
-Os números marcados ➕ são estimativas desta lista e devem ser conferidos no spike B-02 e no primeiro playtest.
+Os números marcados [NOVO] são estimativas desta lista e devem ser conferidos no spike B-02 e no primeiro playtest.
 
 ---
 

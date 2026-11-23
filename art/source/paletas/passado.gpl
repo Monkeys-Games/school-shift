@@ -1,0 +1,23 @@
+GIMP Palette
+Name: SHIFT Passado (GDD 11.2 + extensoes)
+Columns: 5
+#
+ 43  29  20	#2B1D14 contorno (GDD)
+ 92  58  33	#5C3A21 marrom escuro (GDD)
+140  90  43	#8C5A2B marrom (GDD)
+201 139  58	#C98B3A ouro (GDD)
+242 196 109	#F2C46D ouro claro (GDD)
+122  46  46	#7A2E2E vermelho escuro (GDD)
+184  74  58	#B84A3A vermelho (GDD)
+ 62  94  43	#3E5E2B verde escuro (GDD)
+110 139  61	#6E8B3D verde (GDD)
+232 220 192	#E8DCC0 creme (GDD)
+200 138 101	#C88A65 pele sombra (nova)
+232 180 143	#E8B48F pele (nova)
+ 94  90  87	#5E5A57 aco escuro (nova)
+142 135 128	#8E8780 aco (nova)
+196 189 178	#C4BDB2 aco claro (nova)
+237 232 224	#EDE8E0 cabelo/pele de manto claro (nova, 64x64)
+154  95  69	#9A5F45 pele vinco/sombra funda (nova, 64x64)
+ 42  63  31	#2A3F1F verde muito escuro (nova, 64x64)
+201 185 148	#C9B994 creme sombra (nova, 64x64)
