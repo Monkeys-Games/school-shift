@@ -92,7 +92,7 @@ export class WorldScene extends Phaser.Scene {
     }
 
     this.physics.world.setBounds(BOUNDS.x, BOUNDS.y, BOUNDS.width, BOUNDS.height);
-    this.hero = new Hero(this, 40, 136, hero(activeHeroId(run)));
+    this.hero = new Hero(this, 40, 136, hero(activeHeroId(run)), this.era);
     this.arena = new Arena(this, this.hero, this.hooks());
     this.s.buffs.attach(this.buffWorld(), () => this.buffContexto());
     this.buildRoomFor(this.node); // sala de entrada vazia no início do capítulo
@@ -391,7 +391,8 @@ export class WorldScene extends Phaser.Scene {
     run.era = era;
     bus.emit('era:changed', { era });
     this.room?.paint(era);
-    for (const e of this.arena.ativos()) if (e.def.comportamento !== 'static') e.setTexture(`enemy-${era}`);
+    this.hero.setEra(era);
+    for (const e of this.arena.ativos()) e.setEra(era);
   }
 
   /** O Apagador, fase 4: a lousa encolhe. */
@@ -458,7 +459,7 @@ export class WorldScene extends Phaser.Scene {
       this.idleEmitido = false;
       dir.normalize();
       if (!this.hero.bloqueando(now)) this.hero.facing.copy(dir); // o escudo fica para onde foi erguido
-      this.hero.setFlipX(dir.x < 0);
+      this.hero.facePlaceholder(dir.x < 0);
     }
     const carregando = this.hero.carregandoDesde !== null ? 0.5 : 1;
     const vel = this.hero.def.velocidade * this.s.buffs.mul('velocidade') * this.tempMult('velocidade') * carregando;
@@ -523,6 +524,7 @@ export class WorldScene extends Phaser.Scene {
     const c = this.ctx(pontoMouse);
     if (!this.hero.bloqueando(now)) this.hero.facing.copy(c.mira);
     KITS[this.hero.def.id].ataque(c);
+    this.hero.playAction('attack');
   }
 
   private skill(pontoMouse: Phaser.Math.Vector2 | null): void {
@@ -541,6 +543,7 @@ export class WorldScene extends Phaser.Scene {
     if (KITS[id].habilidade(this.ctx(pontoMouse))) {
       dados.habilidadeProntaEm = now + this.hero.def.habilidade.cdS * 1000;
       bus.emit('player:skill');
+      this.hero.playAction('skill');
       this.arena.floatText(this.hero.x, this.hero.y - 20, this.hero.def.habilidade.nome, INK.azul, 8);
     }
   }
@@ -578,6 +581,7 @@ export class WorldScene extends Phaser.Scene {
     const vel = distancia / (ms / 1000);
     this.hero.setVelocity(d.x * vel, d.y * vel);
     this.dashingUntil = now + ms;
+    this.hero.playAction('dash');
     bus.emit('player:dash');
     this.invulUntil = Math.max(this.invulUntil, now + Math.max(ms, BALANCE.dash.invulMs));
     this.s.party.bloquear('dash');
@@ -612,6 +616,7 @@ export class WorldScene extends Phaser.Scene {
     const now = this.time.now;
     this.poof(this.hero.x, this.hero.y);
     this.hero.setDef(hero(heroId));
+    this.hero.playAction('entry');
     this.hero.flash(0xffffff, BALANCE.partySwap.animMs);
     this.invulUntil = Math.max(this.invulUntil, now + BALANCE.partySwap.invulMs);
 
@@ -696,6 +701,7 @@ export class WorldScene extends Phaser.Scene {
     if (this.voltandoDoPresente && run.capitulo === 3 && run.era) this.setEra(run.era === 'PASSADO' ? 'FUTURO' : 'PASSADO');
     this.voltandoDoPresente = false;
     this.room?.paint(this.era);
+    this.hero.setEra(this.era);
     this.hero.setDef(hero(activeHeroId(run)));
     if (this.scene.isSleeping(SCENE_KEYS.hud)) this.scene.wake(SCENE_KEYS.hud);
 

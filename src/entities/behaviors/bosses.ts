@@ -50,6 +50,7 @@ abstract class Chefe implements EnemyBehavior {
   protected mudarFase(e: Enemy, a: Arena, now: number, i: number): void {
     this.sairFase(e, a, this.fase);
     this.fase = i;
+    e.setBossPhase(i);
     this.transicaoAte = now + TRANSICAO_MS;
     e.invulneravel = true;
     e.setVelocity(0, 0);

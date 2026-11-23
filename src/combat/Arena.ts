@@ -170,7 +170,7 @@ export class Arena {
   }
 
   enemiesInRadius(x: number, y: number, r: number): Enemy[] {
-    return this.ativos().filter((e) => Phaser.Math.Distance.Between(x, y, e.x, e.y) <= r + e.displayWidth / 2);
+    return this.ativos().filter((e) => Phaser.Math.Distance.Between(x, y, e.x, e.y) <= r + e.hitRadius);
   }
 
   /** Inimigos num cone à frente de (x, y). */
@@ -178,7 +178,7 @@ export class Arena {
     const cos = Math.cos(meiaAberturaRad);
     return this.ativos().filter((e) => {
       const to = new Phaser.Math.Vector2(e.x - x, e.y - y);
-      if (to.length() > r + e.displayWidth / 2) return false;
+      if (to.length() > r + e.hitRadius) return false;
       return to.lengthSq() < 1 || to.normalize().dot(dir) >= cos;
     });
   }

@@ -23,7 +23,7 @@ export class Perseguidor implements EnemyBehavior {
       e.setVelocity(0, 0);
       return;
     }
-    if (dist(e, alvo) < 20 + e.displayWidth / 2) {
+    if (dist(e, alvo) < 20 + e.hitRadius) {
       olharPara(e, alvo.x, alvo.y);
       this.combo.iniciar(e, now);
     } else {

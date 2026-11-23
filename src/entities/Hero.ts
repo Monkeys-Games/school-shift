@@ -1,5 +1,8 @@
 import Phaser from 'phaser';
+import type { Era } from '@/config/constants';
+import { heroAnimPrefix, type AnimAction } from '@/core/animations';
 import type { HeroDef } from '@/data/types';
+import { SpriteAnimator } from './SpriteAnimator';
 import { chalkText } from '@/ui/text';
 
 /**
@@ -8,11 +11,19 @@ import { chalkText } from '@/ui/text';
  * Estados temporários de habilidade (bloqueio, invisibilidade, carga) são do aluno em campo e
  * zeram na troca.
  */
+const HERO_HITBOX = { width: 10, height: 10, anchor: 'feet' } as const;
+
+function heroPlaceholderKey(heroId: string): string {
+  return `hero-${heroId}`;
+}
+
 export class Hero extends Phaser.Physics.Arcade.Sprite {
   def: HeroDef;
+  era: Era;
   readonly facing = new Phaser.Math.Vector2(1, 0);
   private label: Phaser.GameObjects.Text;
   private escudoGfx: Phaser.GameObjects.Graphics;
+  private animator: SpriteAnimator;
 
   /** Guardiã — Bloqueio: escudo frontal até este instante. */
   bloqueandoAte = 0;
@@ -27,14 +38,15 @@ export class Hero extends Phaser.Physics.Arcade.Sprite {
   /** Escudo de pontos (Escudo de Giz, B18). */
   escudo = 0;
 
-  constructor(scene: Phaser.Scene, x: number, y: number, def: HeroDef) {
+  constructor(scene: Phaser.Scene, x: number, y: number, def: HeroDef, era: Era) {
     super(scene, x, y, `hero-${def.id}`);
     this.def = def;
+    this.era = era;
     scene.add.existing(this);
     scene.physics.add.existing(this);
     this.setCollideWorldBounds(true);
     this.setDepth(10);
-    (this.body as Phaser.Physics.Arcade.Body).setSize(10, 10).setOffset(1, 6);
+    this.animator = new SpriteAnimator(this, heroPlaceholderKey(def.id), 1, HERO_HITBOX);
     this.label = chalkText(scene, x, y - 14, '', { size: 7, align: 'center' }).setOrigin(0.5, 1).setDepth(11);
     this.escudoGfx = scene.add.graphics().setDepth(12);
     this.setDef(def);
@@ -42,9 +54,33 @@ export class Hero extends Phaser.Physics.Arcade.Sprite {
 
   setDef(def: HeroDef): void {
     this.def = def;
-    this.setTexture(`hero-${def.id}`);
+    this.animator.setSource(heroAnimPrefix(def.id, this.era), heroPlaceholderKey(def.id));
     this.label.setText(def.nome);
     this.resetEstados();
+  }
+
+  setEra(era: Era): void {
+    this.era = era;
+    this.animator.setSource(heroAnimPrefix(this.def.id, era), heroPlaceholderKey(this.def.id));
+  }
+
+  facePlaceholder(facingLeft: boolean): void {
+    if (!this.animator.hasArt()) this.setFlipX(facingLeft);
+  }
+
+  playAction(action: AnimAction): boolean {
+    return this.animator.play(action, this.facing.x, this.facing.y);
+  }
+
+  protected override preUpdate(time: number, delta: number): void {
+    super.preUpdate(time, delta);
+    const body = this.body as Phaser.Physics.Arcade.Body | null;
+    const moving = !!body && !this.scene.physics.world.isPaused && body.velocity.lengthSq() > 1;
+    this.animator.update(moving, this.facing.x, this.facing.y, this.isHoldingSkill(time) ? 'skill_hold' : undefined);
+  }
+
+  private isHoldingSkill(now: number): boolean {
+    return this.bloqueando(now) || this.carregandoDesde !== null;
   }
 
   resetEstados(): void {
