@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { Era } from '@/config/constants';
-import { enemyAnimPrefix, type AnimAction } from '@/core/animations';
+import { bossAnimPrefix, enemyAnimPrefix, type AnimAction } from '@/core/animations';
 import type { EnemyDef } from '@/data/types';
 import type { EnemyBehavior } from './behaviors/types';
 import { SpriteAnimator } from './SpriteAnimator';
@@ -69,6 +69,8 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   extras: Phaser.GameObjects.GameObject[] = [];
   private baseTint: number | null = null;
   private animator: SpriteAnimator;
+  private era: Era = 'PASSADO';
+  private bossPhase = 0;
 
   constructor(scene: Phaser.Scene, x: number, y: number, def: EnemyDef, era: Era, mods: EnemyMods = { hp: 1, dano: 1, vel: 1 }) {
     super(scene, x, y, def.comportamento === 'static' ? 'banner' : `enemy-${era}`);
@@ -87,7 +89,8 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     const placeholder = this.placeholderKey(era);
     const frame = scene.textures.getFrame(placeholder);
     this.animator = new SpriteAnimator(this, placeholder, scale, { width: frame.realWidth, height: frame.realHeight, anchor: 'center' });
-    this.animator.setSource(enemyAnimPrefix(def.id, era), placeholder);
+    this.era = era;
+    this.animator.setSource(this.animPrefix(), placeholder);
     this.animator.setPlaceholderScale(scale);
     if (def.comportamento === 'boss') this.setBaseTint(0xb0a0ff);
     if (def.comportamento === 'static') (this.body as Phaser.Physics.Arcade.Body).setImmovable(true);
@@ -98,7 +101,17 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   }
 
   setEra(era: Era): void {
-    this.animator.setSource(enemyAnimPrefix(this.def.id, era), this.placeholderKey(era));
+    this.era = era;
+    this.animator.setSource(this.animPrefix(), this.placeholderKey(era));
+  }
+
+  setBossPhase(phaseIndex: number): void {
+    this.bossPhase = phaseIndex;
+    this.animator.setSource(this.animPrefix(), this.placeholderKey(this.era));
+  }
+
+  private animPrefix(): string {
+    return this.isBoss ? bossAnimPrefix(this.def.id, this.bossPhase) : enemyAnimPrefix(this.def.id, this.era);
   }
 
   setPlaceholderScale(scale: number): void {

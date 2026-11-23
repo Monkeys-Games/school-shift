@@ -581,6 +581,7 @@ export class WorldScene extends Phaser.Scene {
     const vel = distancia / (ms / 1000);
     this.hero.setVelocity(d.x * vel, d.y * vel);
     this.dashingUntil = now + ms;
+    this.hero.playAction('dash');
     bus.emit('player:dash');
     this.invulUntil = Math.max(this.invulUntil, now + Math.max(ms, BALANCE.dash.invulMs));
     this.s.party.bloquear('dash');
@@ -615,7 +616,7 @@ export class WorldScene extends Phaser.Scene {
     const now = this.time.now;
     this.poof(this.hero.x, this.hero.y);
     this.hero.setDef(hero(heroId));
-    this.hero.playAction('swap');
+    this.hero.playAction('entry');
     this.hero.flash(0xffffff, BALANCE.partySwap.animMs);
     this.invulUntil = Math.max(this.invulUntil, now + BALANCE.partySwap.invulMs);
 

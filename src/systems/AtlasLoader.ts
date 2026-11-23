@@ -4,6 +4,12 @@ import { buildAnimTable, DEFAULT_FRAME_RATE, isLoopingAnimKey, type AsepriteFram
 
 const ATLAS_DIR = 'assets/atlases';
 
+const registeredKeys = new Set<string>();
+
+export function atlasAnimationKeys(): ReadonlySet<string> {
+  return registeredKeys;
+}
+
 interface AtlasCustomData {
   meta?: { frameTags?: AsepriteFrameTag[] };
 }
@@ -49,6 +55,7 @@ function createAnimationsFromTexture(scene: Phaser.Scene, textureKey: string): s
       frameRate: DEFAULT_FRAME_RATE,
       repeat: isLoopingAnimKey(key) ? -1 : 0,
     });
+    registeredKeys.add(key);
     created.push(key);
   }
   return created;

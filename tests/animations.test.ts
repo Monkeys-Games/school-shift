@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   animKey,
+  availableActions,
+  baseActionOrder,
+  bossAnimPrefix,
   buildAnimTable,
   directionFromVector,
   enemyAnimPrefix,
@@ -19,10 +22,49 @@ describe('animation keys', () => {
     expect(animKey('aluno_cida_passado', 'death')).toBe('aluno_cida_passado_death');
   });
 
-  it('loops idle, walk and stunned only', () => {
+  it('builds boss prefixes per phase following chefe_<id>_<phase>', () => {
+    expect(bossAnimPrefix('B1', 0)).toBe('chefe_b1_f1');
+    expect(bossAnimPrefix('B3', 3)).toBe('chefe_b3_f4');
+  });
+
+  it('loops base, held and boss state animations but not one-shot actions', () => {
     expect(isLoopingAnimKey('aluno_cida_passado_walk_side')).toBe(true);
     expect(isLoopingAnimKey('inimigo_e03_futuro_stunned')).toBe(true);
+    expect(isLoopingAnimKey('aluno_kenji_futuro_skill_hold')).toBe(true);
+    expect(isLoopingAnimKey('chefe_b1_f2_trono')).toBe(true);
     expect(isLoopingAnimKey('aluno_cida_passado_attack_side')).toBe(false);
+    expect(isLoopingAnimKey('aluno_cida_passado_dash_down')).toBe(false);
+    expect(isLoopingAnimKey('chefe_b1_f1_golpe')).toBe(false);
+  });
+});
+
+describe('availableActions', () => {
+  it('lists the actions of one prefix without directions', () => {
+    const keys = [
+      'aluno_kenji_passado_idle_down',
+      'aluno_kenji_passado_idle_side',
+      'aluno_kenji_passado_skill_hold',
+      'aluno_kenji_passado_entry',
+      'aluno_kenji_futuro_idle_down',
+      'aluno_kenjiro_passado_idle_down',
+    ];
+    expect([...availableActions(keys, 'aluno_kenji_passado')].sort()).toEqual(['entry', 'idle', 'skill_hold']);
+  });
+});
+
+describe('baseActionOrder', () => {
+  it('prefers walk while moving and idle while standing', () => {
+    const actions = new Set(['idle', 'walk', 'attack']);
+    expect(baseActionOrder(actions, true)).toEqual(['walk', 'idle']);
+    expect(baseActionOrder(actions, false)).toEqual(['idle', 'walk']);
+  });
+
+  it('falls back to another looping state when a boss phase has no idle', () => {
+    expect(baseActionOrder(new Set(['trono', 'investida']), false)).toEqual(['trono']);
+  });
+
+  it('never uses stunned or skill_hold as the resting animation', () => {
+    expect(baseActionOrder(new Set(['stunned', 'skill_hold', 'attack']), false)).toEqual([]);
   });
 });
 

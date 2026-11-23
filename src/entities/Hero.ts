@@ -76,7 +76,11 @@ export class Hero extends Phaser.Physics.Arcade.Sprite {
     super.preUpdate(time, delta);
     const body = this.body as Phaser.Physics.Arcade.Body | null;
     const moving = !!body && !this.scene.physics.world.isPaused && body.velocity.lengthSq() > 1;
-    this.animator.update(moving, this.facing.x, this.facing.y);
+    this.animator.update(moving, this.facing.x, this.facing.y, this.isHoldingSkill(time) ? 'skill_hold' : undefined);
+  }
+
+  private isHoldingSkill(now: number): boolean {
+    return this.bloqueando(now) || this.carregandoDesde !== null;
   }
 
   resetEstados(): void {

@@ -1,9 +1,20 @@
 export const DIRECTIONS = ['down', 'up', 'side', 'left', 'right'] as const;
 export type Direction = (typeof DIRECTIONS)[number];
 
-export type AnimAction = 'idle' | 'walk' | 'attack' | 'skill' | 'swap' | 'death' | 'telegraph' | 'stunned';
+export type AnimAction = string;
 
-export const LOOPING_ACTIONS: ReadonlySet<string> = new Set(['idle', 'walk', 'stunned']);
+export const LOOPING_ACTIONS: ReadonlySet<string> = new Set([
+  'idle',
+  'walk',
+  'stunned',
+  'skill_hold',
+  'trono',
+  'espectro',
+  'superaquecer',
+  'vulneravel',
+]);
+
+const NON_BASE_LOOPS: ReadonlySet<string> = new Set(['stunned', 'skill_hold']);
 
 export const DEFAULT_FRAME_RATE = 10;
 
@@ -38,12 +49,38 @@ export function enemyAnimPrefix(enemyId: string, era: string): string {
   return `inimigo_${enemyId}_${era}`.toLowerCase();
 }
 
+export function bossAnimPrefix(bossId: string, phaseIndex: number): string {
+  return `chefe_${bossId}_f${phaseIndex + 1}`.toLowerCase();
+}
+
 export function animKey(prefix: string, action: AnimAction, direction?: Direction): string {
   return direction ? `${prefix}_${action}_${direction}` : `${prefix}_${action}`;
 }
 
 export function isLoopingAnimKey(key: string): boolean {
-  return key.split('_').some((part) => LOOPING_ACTIONS.has(part));
+  const withoutDirection = stripDirection(key);
+  return [...LOOPING_ACTIONS].some((action) => withoutDirection.endsWith(`_${action}`));
+}
+
+export function availableActions(animKeys: Iterable<string>, prefix: string): Set<AnimAction> {
+  const actions = new Set<AnimAction>();
+  const start = `${prefix}_`;
+  for (const key of animKeys) {
+    if (!key.startsWith(start)) continue;
+    actions.add(stripDirection(key.slice(start.length)));
+  }
+  return actions;
+}
+
+export function baseActionOrder(actions: ReadonlySet<AnimAction>, moving: boolean): AnimAction[] {
+  const primary = moving ? ['walk', 'idle'] : ['idle', 'walk'];
+  const otherLoops = [...actions].filter((a) => LOOPING_ACTIONS.has(a) && !NON_BASE_LOOPS.has(a) && !primary.includes(a)).sort();
+  return [...primary.filter((a) => actions.has(a)), ...otherLoops];
+}
+
+function stripDirection(actionWithDirection: string): AnimAction {
+  const direction = DIRECTIONS.find((d) => actionWithDirection.endsWith(`_${d}`));
+  return direction ? actionWithDirection.slice(0, -(direction.length + 1)) : actionWithDirection;
 }
 
 export function directionFromVector(x: number, y: number): { direction: Direction; facingLeft: boolean } {

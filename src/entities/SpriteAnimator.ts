@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { LOOPING_ACTIONS, resolveAnim, type AnimAction, type ResolvedAnim } from '@/core/animations';
+import { availableActions, baseActionOrder, LOOPING_ACTIONS, resolveAnim, type AnimAction, type ResolvedAnim } from '@/core/animations';
+import { atlasAnimationKeys } from '@/systems/AtlasLoader';
 
 export interface HitboxSpec {
   width: number;
@@ -10,6 +11,7 @@ export interface HitboxSpec {
 export class SpriteAnimator {
   private prefix = '';
   private art = false;
+  private actions: ReadonlySet<AnimAction> = new Set();
   private oneShotKey: string | null = null;
   private lastFrameWidth = -1;
   private lastFrameHeight = -1;
@@ -35,7 +37,8 @@ export class SpriteAnimator {
     this.prefix = prefix;
     this.placeholderKey = placeholderKey;
     this.oneShotKey = null;
-    this.art = this.resolve('idle', 0, 1) !== null || this.resolve('walk', 0, 1) !== null;
+    this.actions = availableActions(atlasAnimationKeys(), prefix);
+    this.art = baseActionOrder(this.actions, false).length > 0;
     this.sprite.anims.stop();
     if (!this.art) this.showPlaceholder();
   }
@@ -55,16 +58,23 @@ export class SpriteAnimator {
     return true;
   }
 
-  update(moving: boolean, facingX: number, facingY: number): void {
+  update(moving: boolean, facingX: number, facingY: number, holdAction?: AnimAction): void {
     if (!this.art || this.isPlayingOneShot()) {
       this.syncHitbox();
       return;
     }
     this.oneShotKey = null;
-    const preferred: AnimAction = moving ? 'walk' : 'idle';
-    const fallback: AnimAction = moving ? 'idle' : 'walk';
-    const resolved = this.resolve(preferred, facingX, facingY) ?? this.resolve(fallback, facingX, facingY);
+    const held = holdAction ? this.resolve(holdAction, facingX, facingY) : null;
+    const resolved = held ?? this.resolveBase(moving, facingX, facingY);
     if (resolved) this.apply(resolved);
+  }
+
+  private resolveBase(moving: boolean, facingX: number, facingY: number): ResolvedAnim | null {
+    for (const action of baseActionOrder(this.actions, moving)) {
+      const resolved = this.resolve(action, facingX, facingY);
+      if (resolved) return resolved;
+    }
+    return null;
   }
 
   private isPlayingOneShot(): boolean {
