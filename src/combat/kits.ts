@@ -178,7 +178,7 @@ export const KITS: Record<HeroId, Kit> = {
       const fim = new Phaser.Math.Vector2(hero.x + c.mira.x * 96, hero.y + c.mira.y * 96);
       const linha = new Phaser.Geom.Line(hero.x, hero.y, fim.x, fim.y);
       for (const e of arena.ativos()) {
-        if (!Phaser.Geom.Intersects.LineToCircle(linha, new Phaser.Geom.Circle(e.x, e.y, 8 + e.displayWidth / 2))) continue;
+        if (!Phaser.Geom.Intersects.LineToCircle(linha, new Phaser.Geom.Circle(e.x, e.y, 8 + e.hitRadius))) continue;
         const { dano, crit } = c.dano(20, 'habilidade', e);
         arena.damageEnemy(e, dano, { doJogador: true, crit, origem: new Phaser.Math.Vector2(hero.x, hero.y) });
         if (e.active) e.adicionarDot({ tipo: 'sangramento', dano: 3, intervaloMs: 1000, ate: c.now + 4000 }, c.now);

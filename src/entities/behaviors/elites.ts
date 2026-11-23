@@ -89,7 +89,7 @@ export class Metamorfo implements EnemyBehavior {
       e.vulneravelAte = now + 500;
       e.vulneravelMult = 1.5;
       e.setBaseTint(this.forma === 'B' ? 0xff7a7a : null);
-      e.setScale(this.forma === 'B' ? 2.1 : 1.8);
+      e.setPlaceholderScale(this.forma === 'B' ? 2.1 : 1.8);
       a.floatText(e.x, e.y - 18, 'vulnerável!', INK.dourado);
       this.inv.cancelar();
       this.mirandoAte = 0;
