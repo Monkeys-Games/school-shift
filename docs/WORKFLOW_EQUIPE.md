@@ -10,8 +10,8 @@
 
 | Pessoa | Papéis do GDD | Dono de | Ferramentas |
 |---|---|---|---|
-| **A — Programação** | R1 Tech Lead + R2 Sistemas | Código do jogo, menu de opções/resolução, integração de assets, shaders de VFX, AudioDirector, build e deploy | VS Code, Claude Code, Phaser 3, Vitest |
-| **B — Arte** | R3 Personagens + R4 Mundo/UI/VFX | Sprites e animações (alunos, inimigos, chefes), tilesets, sala de aula, HUD final, sprites de VFX | Blender + MCP do Blender, Aseprite + MCP `diivi/aseprite-mcp`, Tiled, free-tex-packer |
+| **A — Programação** (Lucas Vieira e Henrique Dias) | R1 Tech Lead + R2 Sistemas | Código do jogo, menu de opções/resolução, integração de assets, shaders de VFX, AudioDirector, build e deploy | VS Code, Claude Code, Phaser 3, Vitest |
+| **B — Arte** (Lucas Nery) | R3 Personagens + R4 Mundo/UI/VFX | Sprites e animações (alunos, inimigos, chefes), tilesets, sala de aula, HUD final, sprites de VFX | Blender + MCP do Blender, Aseprite + MCP `diivi/aseprite-mcp`, Tiled, free-tex-packer |
 | **C — Áudio, UX e QA** | R5 Narrativa/UX + R6 Áudio/QA | Música (M01–M15), SFX, textos, layout dos menus, playtests, checklist de compatibilidade | Reaper ou LMMS + Surge XT, ZzFX, Figma |
 
 **Regras de handoff**
@@ -70,6 +70,7 @@ Os dias seguem o GDD (D1–D15). Se a jam já começou, mantenha a **ordem** das
 | B-06 | Sprites de VFX do MVP: FX03 poof de giz, FX05 faíscas, FX06 smear, FX07 projéteis, FX08 explosão | B | Exportados no atlas `fx` |
 | A-08 | **FX01 transição de tempo:** dessaturação + aberração cromática + hue-shift (PostFX do Phaser 3) no Left Shift | A | 600/700 ms sem queda de FPS |
 | A-09 | **Juice de combate:** hit-stop (40–80 ms), screen shake, números de dano, partículas de impacto | A | Golpes "pesam" no playtest |
+| A-18 | **Sinergias: Pares e Coringas** (GDD 3.3.5 e 5.3): `SinergiaSystem`, 6 Pares nomeados, Coringas Bené e Rafa, garantia de 1 Par por run | A | Trocar Lívia → Duda dispara Gelo Quebrado; qualquer party com Bené ou Rafa tem Par |
 | A-10 | Integrar FX03–FX08 e FX11 (telégrafos) nos eventos de combate | A | Todo ataque e troca tem efeito visual |
 | C-03 | **M01, M02, M03** sincronizados, OGG com o mesmo nº de amostras | C | Loop sem estalo por 5 min |
 | A-11 | **AudioDirector ao vivo:** carrega stems, crossfade de 250 ms no Left Shift, suspende ao ocultar a aba | A | Troca de era muda a música no tempo certo |
@@ -87,6 +88,7 @@ Os dias seguem o GDD (D1–D15). Se a jam já começou, mantenha a **ordem** das
 | B-09 | Tilesets TS03/TS04 (Futuro), props PR01–PR03, inimigos E04–E06 e elites | B | Futuro sem placeholder |
 | B-10 | Chefes: Rei Sem Rosto, Diretora Nula, Apagador | B | Fases dos chefes com animação própria |
 | B-11 | HUD final, roleta, cartas e ícones de buff | B | UI sem placeholder |
+| A-19 | **Sinergias: Trios, Quartetos e Diário** (GDD 5.3 e 8.2): 5 Trios, 2 Quartetos, 2 Extras de Coringa, hierarquia, registro de descoberta e estrelas | A | A party do tutorial dispara o Ciclo Completo e a descoberta fica salva |
 | A-12 | FX10 aura de buff inimigo, FX12 escrita a giz, FX14 balão de Moral | A | Visíveis no jogo |
 | A-13 | Camadas de combate (M04/M05) entrando e saindo com a sala | A | Música reage ao combate |
 | A-14 | Acessibilidade no menu: reduzir flashes/shake, filtros de daltonismo, rebind de teclas | A | Cada opção ajusta o efeito |
