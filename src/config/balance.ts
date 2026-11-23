@@ -21,6 +21,14 @@ export const BALANCE = {
     retornoMs: 700,
     reduzirFlashesMs: 300,
     feedbackBloqueioIntervaloMs: 2000,
+    transitionFx: {
+      exitBrakeFraction: 0.5,
+      returnColorFraction: 0.5,
+      exitAberration: 0.006,
+      returnAberration: 0.016,
+      returnHueDegrees: 40,
+      eraFlipHueDegrees: 180,
+    },
   },
 
   /** Right Shift — Troca de Personagem (GDD 3.3.1). */

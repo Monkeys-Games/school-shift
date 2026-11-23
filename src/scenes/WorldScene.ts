@@ -19,6 +19,8 @@ import { multiplicadores, planRoom, type SpawnPlan } from '@/systems/SpawnDirect
 import { chalkText, INK } from '@/ui/text';
 import { baseZoom } from '@/ui/display';
 import { MenuList } from '@/ui/menu';
+import { TimeTransitionFx } from '@/systems/TimeTransitionFx';
+import { returnHueStartDegrees } from '@/core/timeTransitionFx';
 import { openOptions } from '@/scenes/OptionsScene';
 
 const ENXAME_TAMANHO = 6;
@@ -49,7 +51,7 @@ export class WorldScene extends Phaser.Scene {
   private boss?: Enemy;
   private bossBar?: Phaser.GameObjects.Container;
   private moldura?: Phaser.GameObjects.Graphics;
-  private colorFx?: Phaser.FX.ColorMatrix;
+  private transitionFx!: TimeTransitionFx;
   private pauseText!: Phaser.GameObjects.Text;
   private pauseMenu!: MenuList;
   private pauseBg!: Phaser.GameObjects.Rectangle;
@@ -97,7 +99,7 @@ export class WorldScene extends Phaser.Scene {
     this.s.buffs.attach(this.buffWorld(), () => this.buffContexto());
     this.buildRoomFor(this.node); // sala de entrada vazia no início do capítulo
 
-    if (this.game.renderer.type === Phaser.WEBGL) this.colorFx = this.cameras.main.postFX.addColorMatrix();
+    this.transitionFx = new TimeTransitionFx(this, this.cameras.main);
     this.pauseBg = this.add.rectangle(GAME_WIDTH / 2, 135, GAME_WIDTH, 270, COLORS.noite, 0.65).setDepth(99).setVisible(false);
     this.pauseText = chalkText(this, GAME_WIDTH / 2, 96, 'PAUSA', { size: 14, align: 'center' })
       .setOrigin(0.5)
@@ -680,7 +682,7 @@ export class WorldScene extends Phaser.Scene {
     const reduzir = save.data.opcoes.reduzirFlashes;
     const ms = reduzir ? BALANCE.timeShift.reduzirFlashesMs : BALANCE.timeShift.saidaMs;
     if (!reduzir) this.tweenZoom(1.08, ms / 2);
-    this.tweenGray(0, 1, ms);
+    this.transitionFx.play({ direction: 'exit', durationMs: ms, reduceFlashes: reduzir, hueStartDegrees: 0 });
 
     this.time.delayedCall(ms, () => {
       this.s.time.send('congelamentoConcluido');
@@ -698,7 +700,8 @@ export class WorldScene extends Phaser.Scene {
     bus.emit('time:returnStart');
 
     // Convergência (Cap. 3): cada retorno do Presente inverte a era (GDD 3.4).
-    if (this.voltandoDoPresente && run.capitulo === 3 && run.era) this.setEra(run.era === 'PASSADO' ? 'FUTURO' : 'PASSADO');
+    const eraFlipped = this.voltandoDoPresente && run.capitulo === 3 && run.era !== null;
+    if (eraFlipped) this.setEra(this.era === 'PASSADO' ? 'FUTURO' : 'PASSADO');
     this.voltandoDoPresente = false;
     this.room?.paint(this.era);
     this.hero.setEra(this.era);
@@ -708,7 +711,8 @@ export class WorldScene extends Phaser.Scene {
     const reduzir = save.data.opcoes.reduzirFlashes;
     const ms = reduzir ? BALANCE.timeShift.reduzirFlashesMs : BALANCE.timeShift.retornoMs;
     this.tweenZoom(1, ms);
-    this.tweenGray(this.colorFx ? 1 : 0, 0, ms);
+    const hueStartDegrees = returnHueStartDegrees(this.era, eraFlipped);
+    this.transitionFx.play({ direction: 'return', durationMs: ms, reduceFlashes: reduzir, hueStartDegrees });
 
     this.time.delayedCall(ms, () => {
       const now = this.time.now;
@@ -720,21 +724,6 @@ export class WorldScene extends Phaser.Scene {
       for (const e of this.arena.ativos()) e.atordoadoAte = Math.max(e.atordoadoAte, now + BALANCE.timeShift.atordoamentoInimigosMs);
       bus.emit('time:returnEnd');
       if (!this.node) this.openMap(); // início do capítulo: escolher o primeiro nó
-    });
-  }
-
-  private tweenGray(from: number, to: number, ms: number): void {
-    const fx = this.colorFx;
-    if (!fx) return;
-    const proxy = { v: from };
-    this.tweens.add({
-      targets: proxy,
-      v: to,
-      duration: ms,
-      onUpdate: () => {
-        fx.reset();
-        if (proxy.v > 0) fx.grayscale(proxy.v);
-      },
     });
   }
 
@@ -922,7 +911,6 @@ export class WorldScene extends Phaser.Scene {
     this.attackReadyAt = this.dashReadyAt = this.dashingUntil = this.invulUntil = this.avisoRecargaEm = 0;
     this.salaAtiva = this.salaComDano = this.pausado = this.emTransicao = this.saindo = this.virada = false;
     this.voltandoDoPresente = false;
-    this.colorFx = undefined;
     this.room = undefined;
     this.node = undefined;
     this.plan = undefined;
