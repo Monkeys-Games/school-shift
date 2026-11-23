@@ -24,7 +24,7 @@ export class Hero extends Phaser.Physics.Arcade.Sprite {
   /** Combos (Ladino 3 golpes, Lutador 2 socos). */
   combo = 0;
   comboAte = 0;
-  /** Escudo de pontos (Mão Amiga, B18). */
+  /** Escudo de pontos (Escudo de Giz, B18). */
   escudo = 0;
 
   constructor(scene: Phaser.Scene, x: number, y: number, def: HeroDef) {

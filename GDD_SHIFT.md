@@ -143,6 +143,8 @@ Classificação: **Core** (o jogo não existe sem) · **Secundário** (reforça,
 | **Turma** | Os 8 alunos jogáveis. Os 4 que não estão na party ficam **na carteira** (fora de cena) e reagem à narração. |
 | **Dupla** | Os 2 alunos chamados pela opção narrativa para entrar na história. |
 | **Protagonista** | Aluno em campo no momento do Left Shift; permanece na party no retorno. |
+| **Traço** | O efeito de combate que cada aluno "deixa no ar" ao sair da troca; é a peça das Sinergias (5.3). |
+| **Sinergia** | Bônus de combate disparado por uma sequência de trocas de Right Shift: **Par** (2 alunos), **Trio** (3) ou **Quarteto** (4). Não tem relação com a narração (3.3.5, 5.3). |
 | **Giz** | Recurso (0–100) que habilita o Left Shift voluntário. |
 | **Tag** | Uma das 5 "matérias" que classificam buffs: ⚔️ Bravura, ⚙️ Engenho, 🌀 Astúcia, ❤️ Coração, 💀 Caos. |
 | **Exagero** | 0–2. Nível de "lorota" da opção narrativa; sobe a raridade de todos os ponteiros. |
@@ -344,6 +346,7 @@ Se o último herói vivo cair **com Giz em 100**, o sinal da escola toca, o mund
 | Invulnerabilidade | 250 ms a partir do input |
 | Habilidade de Entrada | Dispara ao entrar se o CD de entrada **daquele herói** (6 s) estiver zerado |
 | **Troca Perfeita** | Se o herói que sai acertou um golpe nos últimos **0,4 s**, a Entrada ganha **+50%** de efeito + flash dourado + som "ding" |
+| **Sinergia** | Se a troca encadeia os Traços certos dentro da janela, dispara um bônus de Par, Trio ou Quarteto. Regras completas em **3.3.5**; catálogo em **5.3** |
 | Herdado pelo herói que entra | Posição, velocidade atual (momentum) e direção |
 | Buffer de input | 150 ms (aperto durante ataque é executado ao fim do ataque) |
 | Bloqueado quando | Só 1 herói vivo · atordoado/derrubado · durante dash · durante qualquer transição de tempo · no Presente |
@@ -366,7 +369,7 @@ stateDiagram-v2
     TROCA_FORCADA --> [*] : ninguém vivo, delega ao estado global de tempo
 ```
 
-**Eventos:** `party:swapRequested`, `party:swapDenied(reason)`, `party:swapOut(heroId)`, `party:swapIn(heroId, perfect)`, `party:entryFired(heroId)`, `party:heroDown(heroId)`, `party:wiped`.
+**Eventos:** `party:swapRequested`, `party:swapDenied(reason)`, `party:swapOut(heroId)`, `party:swapIn(heroId, perfect)`, `party:entryFired(heroId)`, `party:synergy(id, nivel)`, `party:heroDown(heroId)`, `party:wiped`.
 
 #### 3.3.3 Feedback
 
@@ -385,11 +388,31 @@ stateDiagram-v2
 | Spam para disparar Entradas sem parar | CD **por herói** de 6 s nas Entradas. |
 | Teclas de Aderência (5× Shift) no Windows | Alternativa `E` ativa por padrão; detecção de ≥4 toques em Shift em 3 s mostra dica; auto-pausa no `blur`. (Seção 15.4) |
 
+#### 3.3.5 Sinergias (efeito de combate)
+
+> ⚠️ DECISÃO ASSUMIDA (DA-31): as Sinergias são **core do combate** e têm prioridade alta de produção. Cada aluno tem um **Traço**; trocar de um aluno para outro, na ordem certa e no tempo certo, dispara um bônus. É só efeito de combate: não aparece na narração nem na história.
+
+| Item | Regra |
+|---|---|
+| Gatilho do **Par** | Troca do aluno A para o aluno B em até **2 s** depois de A usar a **Habilidade** ou de a **Entrada** de A disparar |
+| **Corrente** (Trio e Quarteto) | Cada nova troca precisa acontecer em até **2 s** da troca anterior, e o aluno que sai precisa ter usado Habilidade ou Entrada **depois de entrar**. A Entrada dispara ao entrar, então encadear trocas só pelas Entradas já cumpre isso |
+| Ordem importa | A sequência é **A → B → C**. A mesma trinca em outra ordem não dispara o Trio (só os Pares que existirem) |
+| **Hierarquia** | **Par** (2 alunos) < **Trio** (3) < **Quarteto** (4). Quando uma troca completa um nível mais alto, disparam **todos os níveis da corrente**, na ordem Par → Trio → Quarteto, e os bônus se somam. Uma Sinergia nomeada dispara no máximo 1× por corrente |
+| **Coringas** | **Seu Bené** e **Rafa** formam Par com **qualquer** outro aluno (5.3). Bené dá **+30% de dano na próxima Habilidade** de quem entra (6 s) e Rafa dá **+25% de velocidade de ataque** a quem entra (5 s). Uma troca que passa por um Coringa **não quebra** a corrente de Pares nomeados: ela não conta como elo, e a corrente segue entre os outros alunos. Se a corrente completa um Trio nomeado depois de passar por um Coringa, dispara o **Extra do Coringa** (nível Quarteto, 5.3). Garantem ao menos 1 Par a qualquer party que os tenha |
+| Recarga | Cada Sinergia nomeada tem **4 s** de recarga própria. Somada à recarga de 6 s das Entradas, impede spam |
+| Bloqueios | Os mesmos da troca (3.3.1). Troca durante dash, transição ou Presente cancela a corrente |
+| Troca Perfeita | Independente: pode ocorrer na mesma troca e os bônus se somam |
+| **Garantia mínima** | A party tem de ter, no mínimo, **1 Par possível** em toda a run (ver 5.3). A party inicial do tutorial é o **Ciclo Completo**, o Quarteto que ensina a mecânica |
+| Sorte do roguelike | Quem entra na party depois de cada Presente continua vindo da narração (3.1), por isso o conjunto de Sinergias possíveis muda a cada visita. Quarteto só sai quando a sorte entrega os 4 alunos certos |
+| Feedback | Elo de luz entre os retratos da party; texto de giz com o nome da Sinergia sobre o herói; anel na cor da Sinergia (Par: branco, Trio: azul, Quarteto: dourado); SFX crescente por nível; no modo "Reduzir flashes" o anel vira um ícone fixo |
+| Diário | Cada Sinergia aparece como **"????"** até ser acionada pela 1ª vez; depois o Diário mostra nome, alunos, ordem e efeito (8.2) |
+
 ### 3.4 Shifts secundários
 
 | Shift | Regra | Estado/Eventos | Feedback |
 |---|---|---|---|
 | **Troca Perfeita** | Ver 3.3.1 | `party:swapIn(perfect=true)` | Anel dourado, "ding", hit-stop |
+| **Sinergia (Par, Trio, Quarteto)** | Ver 3.3.5 e 5.3 | `party:synergy(id, nivel)` | Elo entre retratos, anel por nível, nome em giz |
 | **Salvo pelo Sinal** | Ver 3.2.5 | `time:emergencyShift` | Sinal escolar + tela trincada de giz |
 | **Virada de era na Convergência (Cap. 3)** | Cada retorno do Presente inverte `era`; as salas seguintes usam o tileset da nova era (layout igual) | `era:changed` | Transição de retorno usa hue-shift completo vermelho↔azul |
 | **Shift forçado do chefe final** | Fases 1→2→3 do Apagador trocam a arena de era sem passar pelo Presente | `boss:phaseShift(era)` | 400 ms de "rasgo" de lousa; música troca de arranjo sem parar |
@@ -505,22 +528,76 @@ Os heróis **são os alunos**: o professor os usa como exemplo e cada um vira **
 
 **Stats comuns:** dash 64 px em 0,15 s com 0,2 s de invulnerabilidade, CD 0,9 s. Crítico base 5% (Ladino 15%), dano crítico ×1,75.
 
-### 5.3 Sinergias de troca ("Duplas")
+### 5.3 Sinergias
 
-Bônus extra quando a troca acontece **de A para B** em até 2 s após A usar sua Habilidade ou Entrada:
+Cada aluno carrega um **Traço**: o efeito que ele deixa no ar ao sair da troca e que o aluno seguinte aproveita. Encadeados pelo Right Shift, os Traços formam **Sinergias** de 3 níveis. As regras de disparo estão em **3.3.5**; aqui fica o catálogo. É efeito de combate, sem relação com a narração.
 
-| Dupla (sai → entra) | Nome | Efeito |
+#### Traços (um por aluno)
+
+| Aluno | Traço (o que deixa ao sair) | Alimenta |
 |---|---|---|
-| Feiticeira → Ladino (Lívia → Duda) | **Gelo Quebrado** | Inimigos congelados/lentos recebem +50% de dano crítico do Ladino por 3 s |
-| Guardiã → Atirador (Cida → Kenji) | **Alvo Marcado** | Inimigos provocados recebem +25% de dano de projéteis por 3 s |
-| Ladino → Guardiã (Duda → Cida) | **Cobertura** | A Investida da Guardiã ganha +100% de empurrão e atordoa 0,5 s |
-| Atirador → Feiticeira (Kenji → Lívia) | **Campo Minado** | O Congelar também aplica 10 dano em inimigos com projéteis cravados |
-| Clérigo → qualquer (Bené → …) | **Mão Amiga** | O aluno que entra recebe escudo de 20 por 4 s |
-| Bardo → qualquer (Rafa → …) | **Bis** | A Entrada do aluno que entra dispara 2× (a segunda com 50% de efeito) |
-| Alquimista → Lutador (Tati → Jonas) | **Coquetel no Ringue** | Inimigos envenenados arremessados pelo Agarrão explodem (20 dano, raio 32 px) |
-| Lutador → Atirador (Jonas → Kenji) | **Alvo Parado** | Inimigos atordoados recebem +30% de dano de projéteis por 3 s |
+| Lívia | Inimigos lentos ou congelados | Duda |
+| Cida | Inimigos provocados | Kenji |
+| Duda | Inimigos desprotegidos e sangrando | Cida |
+| Kenji | Projéteis cravados nos inimigos | Lívia |
+| Seu Bené | **Coringa**: Reforço (próxima Habilidade com mais dano) | Qualquer aluno |
+| Rafa | **Coringa**: Compasso (mais velocidade de ataque) | Qualquer aluno |
+| Tati | Inimigos envenenados | Jonas |
+| Jonas | Inimigos atordoados | Kenji |
 
-As Duplas aparecem no **Diário de Classe** quando acionadas pela primeira vez (descoberta, como as Morais).
+#### Nível 1: Pares (8)
+
+Troca de A para B em até 2 s depois de A usar Habilidade ou Entrada.
+
+| Par (sai → entra) | Nome | Efeito |
+|---|---|---|
+| Lívia → Duda | **Gelo Quebrado** | Inimigos congelados/lentos recebem +50% de dano crítico do Ladino por 3 s |
+| Cida → Kenji | **Alvo Marcado** | Inimigos provocados recebem +25% de dano de projéteis por 3 s |
+| Duda → Cida | **Cobertura** | A Investida da Guardiã ganha +100% de empurrão e atordoa 0,5 s |
+| Kenji → Lívia | **Campo Minado** | O Congelar também aplica 10 dano em inimigos com projéteis cravados |
+| Bené → qualquer | **Reforço** | A próxima Habilidade do aluno que entra causa +30% de dano (vale por 6 s) |
+| Rafa → qualquer | **Compasso** | O aluno que entra ataca +25% mais rápido por 5 s |
+| Tati → Jonas | **Coquetel no Ringue** | Inimigos envenenados arremessados pelo Agarrão explodem (20 dano, raio 32 px) |
+| Jonas → Kenji | **Alvo Parado** | Inimigos atordoados recebem +30% de dano de projéteis por 3 s |
+
+#### Nível 2: Trios (5)
+
+Corrente de dois Pares seguidos (A → B → C). O bônus do Trio soma-se aos dois Pares.
+
+| Corrente | Nome | Bônus do Trio |
+|---|---|---|
+| Lívia → Duda → Cida | **Muralha de Gelo** | A Investida da Guardiã congela por 1 s os inimigos já lentos ou congelados e causa +20 de dano neles |
+| Duda → Cida → Kenji | **Cerco Fechado** | Alvo Marcado sobe para +40% por 4 s e a Rajada aplica Sangramento (3 dano/s por 3 s) |
+| Cida → Kenji → Lívia | **Zona de Abate** | Os projéteis cravados explodem quando o Congelar os atinge (25 dano, raio 40 px) |
+| Kenji → Lívia → Duda | **Estilhaço** | Inimigo congelado atingido por crítico do Ladino estilhaça: 30 dano em raio 32 px e deixa os vizinhos lentos |
+| Tati → Jonas → Kenji | **Linha de Montagem** | Inimigos envenenados e atordoados explodem ao morrer (20 dano, raio 32 px) e recebem o bônus de Alvo Parado |
+
+#### Nível 3: Quartetos (2 nomeados + 2 Extras de Coringa)
+
+Corrente de três Pares seguidos (A → B → C → D). O bônus do Quarteto soma-se aos Trios e Pares.
+
+| Corrente | Nome | Bônus do Quarteto |
+|---|---|---|
+| Lívia → Duda → Cida → Kenji | **Ciclo Completo** | Por 6 s a party causa +25% de dano e as Entradas dispensam o CD global. É a party do tutorial |
+| Tati → Jonas → Kenji → Lívia | **Reação em Cadeia** | Por 6 s explosões e áreas têm +50% de dano e +50% de raio; o Congelar também envenena |
+
+#### Extras de Coringa (nível Quarteto)
+
+Só existem 2 Quartetos nomeados e eles usam 4 alunos com Traço, então nenhuma party com Coringa os alcançaria. Por isso cada Coringa tem um **Traço extra**: quando a corrente de um **Trio nomeado** é completada e a corrente **passou por um Coringa** da party (3 alunos nomeados + 1 Coringa = 4 integrantes), dispara o Extra daquele Coringa. Ele tem nível de Quarteto na hierarquia e soma-se ao Trio e aos Pares.
+
+| Coringa | Nome | Extra (somado ao Trio completado) |
+|---|---|---|
+| Seu Bené | **Reforço Total** | A próxima Habilidade de **cada** aluno da party causa +30% de dano (vale por 6 s) e o bônus do Trio dura o dobro |
+| Rafa | **Compasso Total** | Toda a party ataca +25% mais rápido por 6 s e o bônus do Trio ganha +50% de raio ou alcance |
+
+> ⚠️ Números a validar nos playtests. Se os dois Coringas estiverem na party, só os 2 alunos nomeados restantes formam a corrente e não há Trio; os Pares dos Coringas se acumulam normalmente.
+
+#### Hierarquia e raridade na run
+
+- Toda Sinergia de nível maior contém as de nível menor: o Ciclo Completo contém os Trios Muralha de Gelo, Cerco Fechado e Zona de Abate e os Pares Gelo Quebrado, Cobertura, Alvo Marcado e Campo Minado.
+- **Coringas (Bené e Rafa):** cada um forma Par com qualquer outro aluno. Se os dois caírem na mesma party, os Pares se acumulam: Bené → Rafa → aluno X dá a X o Reforço e o Compasso juntos (sem Sinergia nomeada extra). Se só um cair, ele é o único que dá bônus; os outros 3 podem não ter Sinergia entre si, e mesmo assim a party tem Par. Os Coringas ocupam vaga na party de 4: com um Coringa sobram 3 vagas, então a Sinergia **nomeada** máxima é um Trio, mas o Trio completado com o Coringa na corrente dispara o **Extra do Coringa**, de nível Quarteto (ver acima). Os 2 Quartetos nomeados exigem 4 alunos com Traço nomeado.
+- **Garantia mínima:** a party da run sempre tem pelo menos 1 Par possível. O NarrationSystem descarta, na hora de montar as opções, qualquer dupla que deixaria a party sem Par.
+- Se o tempo apertar, o recorte (16.5) é: Quartetos → Trios, nessa ordem. Os 8 Pares nunca saem.
 
 ### 5.4 O Professor
 
@@ -857,7 +934,7 @@ Meta de balanceamento: o jogador **sente-se mais forte** ao longo da run (curva 
 | Chefe de capítulo | 15 |
 | O Apagador | 40 |
 | Moral descoberta pela 1ª vez (todas as runs) | 5 |
-| Dupla descoberta pela 1ª vez | 3 |
+| Sinergia descoberta pela 1ª vez | Par 3 · Trio 5 · Quarteto 10 |
 
 Run fracassada típica: 30–50 ⭐. Run vencida: 120–160 ⭐.
 
@@ -878,7 +955,7 @@ Run fracassada típica: 30–50 ⭐. Run vencida: 120–160 ⭐.
 | U11 | Aluno Novo (transferido) | 120 | 9º aluno com arquétipo novo | Polimento |
 | U12 | Modo Seed do Dia | grátis após 1ª vitória | Seed diária compartilhável | Polimento |
 
-**Diário de Classe** (códex): Morais, Duplas, buffs vistos, inimigos e cenas — preenchido ao descobrir. Mostra o progresso rumo ao Final Verdadeiro.
+**Diário de Classe** (códex): Morais, Sinergias, buffs vistos, inimigos e cenas — preenchido ao descobrir. Cada Sinergia aparece como **"????"** (só o nível: Par, Trio ou Quarteto) até ser acionada pela 1ª vez; depois mostra nome, alunos, ordem da corrente e efeito. Mostra o progresso rumo ao Final Verdadeiro.
 
 ### 8.3 Curva de dificuldade
 
@@ -1468,7 +1545,7 @@ Regra de ouro: **nenhuma ação exige segurar Shift**; toda ação em Shift tem 
 ┌──────────────────────── SALA DOS PROFESSORES ───── ⭐ 126 ─────────────────┐
 │  MURAL (desbloqueios)                          │  DIÁRIO DE CLASSE         │
 │  [✓] Caixa de Giz Nova ........ 40⭐            │  Morais     5/12 ▓▓▓▓░░░  │
-│  [ ] Recuperação ............... 60⭐  [COMPRAR] │  Duplas     2/8           │
+│  [ ] Recuperação ............... 60⭐  [COMPRAR] │  Sinergias  2/17          │
 │  [ ] Apagador de Bolso ......... 50⭐  [COMPRAR] │  Buffs     17/25          │
 │  [ ] Quarta Opção ............. 100⭐  [COMPRAR] │  Inimigos   9/16          │
 │  [🔒] Prova Surpresa (vença 1×)                 │  Final Verdadeiro: 2/5    │
@@ -1553,6 +1630,7 @@ shift/
 │  │  └─ Telemetry.ts            (log local de playtest)
 │  ├─ systems/
 │  │  ├─ PartySystem.ts          (troca, entradas, recomposição)
+│  │  ├─ SinergiaSystem.ts       (traços, correntes, hierarquia Par/Trio/Quarteto)
 │  │  ├─ BuffSystem.ts           (modificadores + gatilhos data-driven)
 │  │  ├─ GizMeter.ts
 │  │  ├─ NarrationSystem.ts      (seleção de cenas, escolha das duplas, {a}/{b})
@@ -1673,7 +1751,7 @@ O resultado da roleta é **sorteado pelo stream `roleta` no início do giro**; o
 **Save:** ⚠️ DECISÃO ASSUMIDA (DA-18) — **só meta-progressão e opções** em `localStorage` (chave `shift.save.v1`, JSON < 20 KB, com campo `version` e migração). Sem salvar run no meio (runs de 15–20 min). IndexedDB desnecessário. Se o `localStorage` estiver bloqueado (aba anônima/política), cai para memória e avisa "progresso não será salvo".
 
 ```json
-{ "version": 1, "estrelas": 126, "desbloqueios": ["U03"], "diario": { "morais": ["M01","M03"], "duplas": [], "buffs": ["B01"], "inimigos": ["E01"] },
+{ "version": 1, "estrelas": 126, "desbloqueios": ["U03"], "diario": { "morais": ["M01","M03"], "sinergias": [], "buffs": ["B01"], "inimigos": ["E01"] },
   "opcoes": { "binds": { "timeShift": ["ShiftLeft","KeyT"], "partySwap": ["ShiftRight","KeyE"] }, "reduzirFlashes": false, "volume": { "musica": 0.8, "sfx": 1 } },
   "stats": { "aulas": 7, "vitorias": 0 } }
 ```
@@ -1806,7 +1884,8 @@ export class AudioDirector {
 | Feature | MVP (D6) — "prova o shift" | Entrega (D15) | Polimento / Pós-jam |
 |---|---|---|---|
 | Left Shift + Presente + pausa do mundo | ✅ (transição simples) | ✅ transição completa | Cena congelada a giz na lousa |
-| Right Shift + Entradas | ✅ party de 4 | ✅ + Troca Perfeita + Duplas | — |
+| Right Shift + Entradas | ✅ party de 4 | ✅ + Troca Perfeita | — |
+| **Sinergias (3.3.5, 5.3)** | ✅ Pares | ✅ 8 Pares + 5 Trios + 2 Quartetos + 2 Extras de Coringa + Diário "????" | Mais Trios e Quartetos |
 | Narração → Roleta (híbrido) | ✅ 2 opções, 6 cenas | ✅ 3 opções, 20 cenas | 28+ cenas |
 | Morais ocultas | ✅ 6 | ✅ 12 | Final secreto |
 | Recomposição da party narrada com nomes | ✅ turma de 6 (1 dupla possível) | ✅ turma de 8 | 9º aluno |
@@ -1849,13 +1928,13 @@ export class AudioDirector {
 | D2 | Protótipo | Movimento, ataque, dash, 4 alunos em caixas coloridas, Right Shift com Entradas | Dona Cida (Passado) completa pelo pipeline escolhido; tiles placeholder | 6 cenas MVP (rascunho); SFX sintetizados (ZzFX) | — |
 | D3 | Protótipo | TimeStateMachine + ClassroomScene cinza + roleta funcional | Kenji, Lívia (base) | M01 (Presente) rascunho | **Protótipo de Shift**: os 2 Shifts funcionando |
 | D4 | MVP | Inimigos E01–E03, sala com ondas, Giz, BuffSystem com 15 buffs | Duda, Seu Bené; TS01/TS02 | Textos de buffs; M02 | — |
-| D5 | MVP | Recomposição de party, Morais, mapa linear, Rei (2 fases) | Inimigos E01–E03 (Passado); sala de aula (fundo) | M03 + sincronia; tutorial (roteiro) | — |
+| D5 | MVP | Recomposição de party, Morais, **Sinergias (Pares)**, mapa linear, Rei (2 fases) | Inimigos E01–E03 (Passado); sala de aula (fundo) | M03 + sincronia; tutorial (roteiro) | — |
 | D6 | MVP | Integração e correções | Rafa; repasse Cyberpunk de 3 alunos | **Playtest interno #1** (todos jogam, métricas 17.1) | **MVP jogável** ✅ |
 | D7 | Conteúdo | Mapa em grafo + tipos de nó; loja/recreio/sala de aula | Repasse Cyberpunk restante; TS03/TS04 | Cenas 7–14; reações dos alunos | — |
-| D8 | Conteúdo | E04–E06, EL1; escalonamento 8.3 | Inimigos Futuro; HUD final | Cenas 15–20; M06 | — |
+| D8 | Conteúdo | E04–E06, EL1; escalonamento 8.3; **Sinergias: Trios e Quartetos** | Inimigos Futuro; HUD final | Cenas 15–20; M06 | — |
 | D9 | Conteúdo | Diretora Nula; Convergência (Cap. 3) | Rei Sem Rosto; props | Eventos de sala; SFX gravados (giz, vozes) | **Alpha** (tudo existe, mesmo feio) |
 | D10 | Conteúdo | Apagador (4 fases); meta-progressão + save | Diretora; roleta e cartas finais | **Playtest externo #1** (3–5 pessoas de fora) | — |
-| D11 | Conteúdo | Tati, Jonas, Duplas; Telemetria | Tati/Jonas; Apagador | Finais A e B (texto); M07, M12–M14 | — |
+| D11 | Conteúdo | Tati, Jonas (Pares e Trio deles); Telemetria | Tati/Jonas; Apagador | Finais A e B (texto); M07, M12–M14 | — |
 | D12 | Fechamento | Balanceamento com dados dos playtests; acessibilidade | VFX finais; ícones restantes | Checklist de compatibilidade; **Playtest externo #2** | **Content lock / Beta** |
 | D13 | Polimento | Só correção de bugs + juice (hit-stop, shake) | Polimento de animações; logotipo | Mixagem; textos revisados | — |
 | D14 | Polimento | Build de release; itch.io (página, capturas, GIF) | Capturas e capa | Checklist completo de novo | **Release Candidate** |
@@ -1891,14 +1970,13 @@ Probabilidade (P) e Impacto (I) de 1 a 5; Severidade = P × I.
 3. Camadas de combate da música (M04/M05) e arranjos do Apagador (M08–M10) → usar M06/M07.
 4. Vozes individuais dos alunos → só reações da turma.
 5. Elite Metamorfo (EL2).
-6. Duplas de sinergia (manter a Troca Perfeita).
-7. Apagador com 4 fases → 2 fases (Passado/Futuro).
-8. Tati e Jonas → turma de 6 (só 1 dupla possível por visita; a escolha fica na tag, Exagero e Moral).
-9. Capítulo 3 (Convergência) → run de 2 capítulos com o Apagador como chefe do Cap. 2.
-10. Morais: 12 → 6 (**não cortar todas**: são o *narrative shift*).
-11. Diretora Nula → chefe do Futuro reaproveita o código do Rei com nova pele.
+6. Apagador com 4 fases → 2 fases (Passado/Futuro).
+7. Tati e Jonas → turma de 6 (só 1 dupla possível por visita; a escolha fica na tag, Exagero e Moral). Saem também os Pares deles, o Trio Linha de Montagem e o Quarteto Reação em Cadeia.
+8. Capítulo 3 (Convergência) → run de 2 capítulos com o Apagador como chefe do Cap. 2.
+9. Morais: 12 → 6 (**não cortar todas**: são o *narrative shift*).
+10. Diretora Nula → chefe do Futuro reaproveita o código do Rei com nova pele.
 
-**Nunca cortar:** Left Shift + Presente, Right Shift + Entradas, roleta híbrida, as duas eras, a sala de aula com os alunos-heróis chamados pelo nome.
+**Nunca cortar:** Left Shift + Presente, Right Shift + Entradas, **Sinergias (ao menos os 8 Pares)**, roleta híbrida, as duas eras, a sala de aula com os alunos-heróis chamados pelo nome.
 
 ---
 
@@ -1994,6 +2072,7 @@ Escala 1–5 quando aplicável; perguntas abertas no fim.
 | DA-27 | Pipeline 3D → pixel no Blender, condicionado ao spike do D1–D2 | 11.10 | Pixel art à mão |
 | DA-29 | Jogador escolhe os 4 voluntários iniciais (fixos no tutorial) | 3.1, 7.6 | Party inicial sorteada |
 | DA-30 | Twist: a etiqueta da caixa de giz foi escrita pelo próprio Teodoro (laço no tempo) | 10.4 | Sem twist; só o mistério do Esquecimento |
+| DA-31 | Sinergias são core: 8 Traços (1 por aluno), níveis Par/Trio/Quarteto, Coringas (Bené e Rafa) e garantia de 1 Par por run; só efeito de combate, fora da narração | 3.3.5, 5.3 | Só os 8 Pares |
 
 (DA-13 foi substituída pela confirmação C-03; o número DA-28 não é usado.)
 
@@ -2093,3 +2172,13 @@ Efeitos colaterais dessas mudanças, já aplicados: 2 arquétipos novos (Alquimi
 3. **Spike do Blender (D1–D2):** só depois dele o pipeline de personagens está definido.
 4. **Balanceamento:** todos os números (HP, dano, Giz, XP, preços) são estimativas de papel; validar nos playtests do D6, D10 e D12.
 5. As **28 decisões assumidas** da Seção 18.1 continuam aguardando validação do time.
+
+### 20.4 Revisão v1.2 — Sinergias
+
+| Mudança | Como entrou no GDD | Seções |
+|---|---|---|
+| "Duplas de sinergia" viraram **Sinergias** (Par, Trio, Quarteto), cada aluno com um Traço | Novo catálogo (8 Pares, 5 Trios, 2 Quartetos e 2 Extras de Coringa), regras de corrente e hierarquia, Coringas e garantia de 1 Par por run | 3.3.5, 5.3 |
+| "Dupla" passa a significar só os 2 alunos que a narração chama | A Sinergia é puro efeito de combate e não é citada na história | 3.0, 5.3 |
+| Sinergias saíram da lista de cortes e viraram core | Removidas de 16.5 e incluídas em "Nunca cortar"; agendadas em D5 e D8 | 16.1, 16.3, 16.5 |
+| Diário de Classe mostra Sinergias como "????" até a 1ª descoberta | Estrelas por nível: Par 3, Trio 5, Quarteto 10 | 8.2 |
+| Save: `diario.duplas` vira `diario.sinergias` | Ajuste de nomenclatura | 15.3 |
