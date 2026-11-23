@@ -37,6 +37,13 @@ export const BALANCE = {
     morteInvulMs: 1000,
   },
 
+  synergy: {
+    chainWindowMs: 2000,
+    cooldownMs: 4000,
+    reinforcedSkillWindowMs: 3000,
+    statusMarkMs: 3000,
+  },
+
   dash: { distancia: 64, duracaoMs: 150, invulMs: 200, cdMs: 900 },
   critico: { base: 0.05, mult: 1.75 },
 

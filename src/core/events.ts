@@ -1,7 +1,7 @@
 // Catálogo de eventos do EventBus (GDD 3.2.2 e 3.3.2). Adicione eventos novos aqui.
 import type { Action } from '@/config/binds';
 import type { Era, Raridade } from '@/config/constants';
-import type { HeroId } from '@/data/types';
+import type { HeroId, SynergyLevel } from '@/data/types';
 import type { TimeState } from './TimeStateMachine';
 
 export type ShiftDenyReason =
@@ -45,6 +45,7 @@ export type GameEvents = InputEvents & {
   'party:swapIn': { heroId: HeroId; perfect: boolean; forced: boolean };
   'party:entryFired': { heroId: HeroId; perfect: boolean };
   'party:heroDown': { heroId: HeroId };
+  'party:synergy': { id: string; level: SynergyLevel; heroes: HeroId[] };
   'party:wiped': void;
 
   // Recursos e combate

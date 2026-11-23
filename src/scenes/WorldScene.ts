@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { BALANCE } from '@/config/balance';
 import { COLORS, GAME_WIDTH, SCENE_KEYS, type Era } from '@/config/constants';
 import { Arena, type ArenaHooks } from '@/combat/Arena';
-import { KITS, tiroPerfurante, type AbilityCtx } from '@/combat/kits';
+import { KITS, tiroPerfurante, type AbilityCtx, type DamageSource } from '@/combat/kits';
 import { Subscriptions } from '@/core/EventBus';
 import type { PresentMotivo } from '@/core/events';
 import { shuffle } from '@/core/Rng';
@@ -16,6 +16,7 @@ import { Hero } from '@/entities/Hero';
 import { findNode, generateMap, type MapNode } from '@/systems/MapGenerator';
 import { TILE, ROOM_ROWS, buildRoom, type BuiltRoom } from '@/systems/RoomBuilder';
 import { multiplicadores, planRoom, type SpawnPlan } from '@/systems/SpawnDirector';
+import { critMultiplierBonus, projectileDamageMultiplier } from '@/systems/SynergyEffects';
 import { chalkText, INK } from '@/ui/text';
 import { baseZoom } from '@/ui/display';
 import { MenuList } from '@/ui/menu';
@@ -30,6 +31,12 @@ interface TempMod {
   valor: number;
   ate: number;
 }
+
+const SYNERGY_LABEL_OFFSET_Y = 28;
+const SYNERGY_LABEL_SIZE = 9;
+const SYNERGY_RING_RADIUS = 8;
+const SYNERGY_RING_SCALE = 3;
+const SYNERGY_RING_MS = 300;
 
 /**
  * Mundo de ação (GDD 4.1). Cuida do FLUXO: mapa → sala → ondas → porta → mapa; Left/Right Shift;
@@ -95,6 +102,7 @@ export class WorldScene extends Phaser.Scene {
     this.hero = new Hero(this, 40, 136, hero(activeHeroId(run)), this.era);
     this.arena = new Arena(this, this.hero, this.hooks());
     this.s.buffs.attach(this.buffWorld(), () => this.buffContexto());
+    this.s.synergies.useClock(() => this.time.now);
     this.buildRoomFor(this.node); // sala de entrada vazia no início do capítulo
 
     if (this.game.renderer.type === Phaser.WEBGL) this.colorFx = this.cameras.main.postFX.addColorMatrix();
@@ -434,6 +442,7 @@ export class WorldScene extends Phaser.Scene {
 
     this.subs.add(bus.on('party:swapIn', (e) => this.onSwapIn(e.heroId, e.perfect, e.forced)));
     this.subs.add(bus.on('party:entryFired', (e) => this.onEntry(e.perfect)));
+    this.subs.add(bus.on('party:synergy', (e) => this.onSynergy(e.id)));
     this.subs.add(bus.on('party:wiped', () => this.onWipe()));
 
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
@@ -497,7 +506,7 @@ export class WorldScene extends Phaser.Scene {
         const d = Math.min(alcance, Phaser.Math.Distance.Between(h.x, h.y, ponto.x, ponto.y) || alcance);
         return new Phaser.Math.Vector2(h.x + mira.x * d, h.y + mira.y * d);
       },
-      dano: (base, tipo, alvo) => this.rollDamage(base, tipo, alvo),
+      dano: (base, tipo, alvo, source) => this.rollDamage(base, tipo, alvo, source),
       addTempMod: (stat, valor, ms) => this.tempMods.push({ stat, valor, ate: this.time.now + ms }),
       dash: (dir, distancia, ms) => this.doDash(dir, distancia, ms),
     };
@@ -519,7 +528,7 @@ export class WorldScene extends Phaser.Scene {
   private attack(pontoMouse: Phaser.Math.Vector2 | null): void {
     const now = this.time.now;
     if (now < this.attackReadyAt || this.emTransicao || this.hero.carregandoDesde !== null) return;
-    this.attackReadyAt = now + this.hero.def.ataque.cadencia * 1000;
+    this.attackReadyAt = now + (this.hero.def.ataque.cadencia * 1000) / this.s.synergies.attackSpeedMultiplier(now);
     this.miraMouse = pontoMouse;
     const c = this.ctx(pontoMouse);
     if (!this.hero.bloqueando(now)) this.hero.facing.copy(c.mira);
@@ -540,15 +549,28 @@ export class WorldScene extends Phaser.Scene {
       return;
     }
     this.miraMouse = pontoMouse;
-    if (KITS[id].habilidade(this.ctx(pontoMouse))) {
-      dados.habilidadeProntaEm = now + this.hero.def.habilidade.cdS * 1000;
-      bus.emit('player:skill');
-      this.hero.playAction('skill');
-      this.arena.floatText(this.hero.x, this.hero.y - 20, this.hero.def.habilidade.nome, INK.azul, 8);
+    const reinforced = this.s.synergies.beginSkill(now, id);
+    if (!KITS[id].habilidade(this.ctx(pontoMouse))) {
+      this.s.synergies.refundSkill(reinforced);
+      return;
     }
+    dados.habilidadeProntaEm = now + this.hero.def.habilidade.cdS * 1000;
+    bus.emit('player:skill');
+    this.hero.playAction('skill');
+    this.arena.floatText(this.hero.x, this.hero.y - 20, this.hero.def.habilidade.nome, INK.azul, 8);
   }
 
-  private rollDamage(base: number, tipo: 'melee' | 'projetil' | 'habilidade', alvo?: Enemy): { dano: number; crit: boolean } {
+  private onSynergy(id: string): void {
+    if (!this.scene.isActive()) return;
+    const synergy = this.s.synergies.definition(id);
+    if (!synergy) return;
+    this.arena.floatText(this.hero.x, this.hero.y - SYNERGY_LABEL_OFFSET_Y, synergy.nome, INK.giz, SYNERGY_LABEL_SIZE);
+    if (save.data.opcoes.reduzirFlashes) return;
+    const ring = this.add.circle(this.hero.x, this.hero.y, SYNERGY_RING_RADIUS).setStrokeStyle(2, COLORS.giz).setDepth(12);
+    this.tweens.add({ targets: ring, scale: SYNERGY_RING_SCALE, alpha: 0, duration: SYNERGY_RING_MS, onComplete: () => ring.destroy() });
+  }
+
+  private rollDamage(base: number, tipo: 'melee' | 'projetil' | 'habilidade', alvo?: Enemy, source: DamageSource = {}): { dano: number; crit: boolean } {
     const { buffs } = this.s;
     const q = { alvo: alvo ? { ref: alvo, controlado: alvo.controlado(this.time.now) } : undefined, real: true };
     const critBase = this.hero.def.id === 'duda' ? 0.15 : BALANCE.critico.base;
@@ -559,8 +581,18 @@ export class WorldScene extends Phaser.Scene {
     }
     const porTipo = tipo === 'melee' ? buffs.mul('danoMelee') : tipo === 'projetil' ? buffs.mul('danoProjetil') : 1;
     const virada = this.virada ? 1 + BALANCE.salas.viradaBonus : 1;
-    const dano = Math.round(base * buffs.mul('dano', q) * porTipo * this.tempMult('dano') * virada * (crit ? BALANCE.critico.mult : 1));
+    const dano = Math.round(base * buffs.mul('dano', q) * porTipo * this.tempMult('dano') * virada * this.synergyDamageMultiplier(tipo, alvo, source, crit));
     return { dano, crit };
+  }
+
+  private synergyDamageMultiplier(tipo: 'melee' | 'projetil' | 'habilidade', target: Enemy | undefined, source: DamageSource, crit: boolean): number {
+    const now = this.time.now;
+    const synergies = this.s.synergies;
+    const critMultiplier = crit ? BALANCE.critico.mult + critMultiplierBonus(synergies, this.hero.def.id, target, now) : 1;
+    const isProjectile = source.projectile === true || tipo === 'projetil';
+    const projectileMultiplier = isProjectile ? projectileDamageMultiplier(synergies, target, now) : 1;
+    const skillMultiplier = tipo === 'habilidade' ? synergies.skillDamageMultiplier(now, this.hero.def.id) : 1;
+    return critMultiplier * projectileMultiplier * skillMultiplier;
   }
 
   private tempMult(stat: TempMod['stat']): number {

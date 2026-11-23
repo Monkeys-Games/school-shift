@@ -12,6 +12,29 @@ export interface Recomposition {
   fica: HeroId[];
 }
 
+const HEROES_LEAVING_ON_RECOMPOSE = 2;
+
+export interface RecompositionPlan {
+  protagonist: HeroId;
+  staying: HeroId[];
+  leaving: HeroId[];
+  party: HeroId[];
+}
+
+export function planRecomposition(run: RunState, incoming: readonly [HeroId, HeroId]): RecompositionPlan {
+  const protagonist = activeHeroId(run);
+  const waiting = run.party.filter((id) => id !== protagonist);
+  const byLeavingOrder = [...waiting].sort((a, b) => {
+    const heroA = run.heroes[a];
+    const heroB = run.heroes[b];
+    if (heroA.entrouEm !== heroB.entrouEm) return heroA.entrouEm - heroB.entrouEm;
+    return heroA.hp / heroA.hpMax - heroB.hp / heroB.hpMax;
+  });
+  const leaving = byLeavingOrder.slice(0, HEROES_LEAVING_ON_RECOMPOSE);
+  const staying = byLeavingOrder.slice(HEROES_LEAVING_ON_RECOMPOSE);
+  return { protagonist, staying, leaving, party: [protagonist, ...staying, ...incoming] };
+}
+
 export class PartySystem {
   private cdGlobalAte = 0;
   /** Refrão do Bardo: próximas N trocas sem CD global. */
@@ -137,24 +160,15 @@ export class PartySystem {
     }
     if (dupla[0] === dupla[1]) throw new Error('A dupla precisa de 2 alunos diferentes');
 
-    const protagonista = this.activeId;
-    const espera = this.run.party.filter((id) => id !== protagonista);
-    const ordenados = [...espera].sort((a, b) => {
-      const ha = this.run.heroes[a];
-      const hb = this.run.heroes[b];
-      if (ha.entrouEm !== hb.entrouEm) return ha.entrouEm - hb.entrouEm; // mais antigo primeiro
-      return ha.hp / ha.hpMax - hb.hp / hb.hpMax; // empate: menor % de HP sai
-    });
-    const saem = ordenados.slice(0, 2);
-    const fica = ordenados.slice(2);
+    const plan = planRecomposition(this.run, dupla);
 
     for (const id of dupla) this.entrarNaHistoria(id);
-    this.run.party = [protagonista, ...fica, ...dupla];
+    this.run.party = plan.party;
     this.run.ativo = 0;
     this.cdGlobalAte = 0;
 
-    this.bus.emit('party:recomposed', { entram: [...dupla], saem });
-    return { entram: [...dupla], saem, fica: [protagonista, ...fica] };
+    this.bus.emit('party:recomposed', { entram: [...dupla], saem: plan.leaving });
+    return { entram: [...dupla], saem: plan.leaving, fica: [plan.protagonist, ...plan.staying] };
   }
 
   /**
