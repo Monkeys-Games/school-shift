@@ -197,8 +197,42 @@ def build_bow(coll, hand_coll):
         ellipsoid(f'bow_tip_{label}', (-15.3, -1, z), (1.3, 1.3, 1.4), coll, 'gold', segments=12)
     for label, z in (('top', 36.5), ('bottom', 23.5)):
         ellipsoid(f'bow_band_{label}', (-22.6, -1, z), (1.3, 1.3, 0.9), coll, 'gold', segments=12)
-    capsule_between('bow_string', (-13.5, -1, 57), (-13.5, -1, 5), 0.5, coll, 'string')
+    build_string(coll)
+    build_arrow(coll)
     ellipsoid('glove', (-21.8, -1.6, 29.5), (2.8, 2.6, 2.6), hand_coll, 'leather')
+
+
+STRING_X = -13.5
+STRING_TOP = (STRING_X, -1, 57)
+STRING_MIDDLE = (STRING_X, -1, 31)
+STRING_BOTTOM = (STRING_X, -1, 5)
+DRAW_PULL = 6
+NOCK = (STRING_X + DRAW_PULL, -1, 31)
+TOGGLED_PARTS = ['arrow_shaft', 'arrow_head', 'arrow_fletch', 'release_smear']
+
+
+def build_string(coll):
+    curve = bpy.data.curves.new('bow_string', 'CURVE')
+    curve.dimensions = '3D'
+    curve.bevel_depth = 0.5
+    curve.bevel_resolution = 1
+    spline = curve.splines.new('POLY')
+    spline.points.add(2)
+    for point, co in zip(spline.points, (STRING_TOP, STRING_MIDDLE, STRING_BOTTOM)):
+        point.co = (*co, 1)
+    string = bpy.data.objects.new('bow_string', curve)
+    coll.objects.link(string)
+    string.data.materials.append(bpy.data.materials['string'])
+
+
+def build_arrow(coll):
+    tip_x = -31
+    capsule_between('arrow_shaft', NOCK, (tip_x + 2, -1, 31), 0.5, coll, 'shaft')
+    capsule_between('arrow_head', (tip_x + 2.5, -1, 31), (tip_x, -1, 31), 1.2, coll, 'clip', radius_end=0.2)
+    capsule_between('arrow_fletch', (NOCK[0] - 0.5, -1, 31), (NOCK[0] - 3.5, -1, 31), 1.1, coll, 'fletch')
+    capsule_between('release_smear', (-27, -1, 31), (-36, -1, 31), 0.7, coll, 'string')
+    for name in TOGGLED_PARTS:
+        bpy.data.objects[name].hide_render = True
 
 
 def build_quiver(coll):

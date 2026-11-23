@@ -57,12 +57,18 @@ def build_rig(pivots, anchors):
     return rig, rest_local
 
 
+def as_euler(degrees):
+    if isinstance(degrees, (int, float)):
+        return (degrees, 0, 0)
+    return degrees
+
+
 def apply_pose(rig, rest_local, pose):
     for name, empty in rig.items():
         empty.location = rest_local[name]
         empty.rotation_euler = (0, 0, 0)
     for name, degrees in pose.get('rotate', {}).items():
-        rig[name].rotation_euler = (math.radians(degrees), 0, 0)
+        rig[name].rotation_euler = [math.radians(v) for v in as_euler(degrees)]
     for name, offset in pose.get('offset', {}).items():
         rig[name].location = rest_local[name] + Vector(offset)
 
@@ -91,14 +97,26 @@ def key_pose(rig, frame):
         empty.keyframe_insert('rotation_euler', frame=frame)
 
 
-def key_all(rig, rest_local, feet, poses):
+def key_visibility(toggled, shown, frame):
+    for name in toggled:
+        obj = bpy.data.objects[name]
+        obj.hide_render = name not in shown
+        obj.keyframe_insert('hide_render', frame=frame)
+
+
+def key_all(rig, rest_local, feet, poses, toggled=(), extras=None):
     prefs = bpy.context.preferences.edit
     previous = prefs.keyframe_new_interpolation_type
     prefs.keyframe_new_interpolation_type = 'CONSTANT'
     for frame, pose in poses:
         apply_pose(rig, rest_local, pose)
+        if extras:
+            extras.pose(rig, pose)
         ground(rig, rest_local, feet)
         key_pose(rig, frame)
+        key_visibility(toggled, pose.get('show', ()), frame)
+        if extras:
+            extras.key(frame)
     prefs.keyframe_new_interpolation_type = previous
 
 
@@ -153,16 +171,16 @@ def view_group(view_name):
     return 'side' if view_name == 'side' else 'front'
 
 
-def show_view_objects(view_name):
+def show_group(group):
     for obj in bpy.data.objects:
-        group = obj.get('view_group')
-        if group:
-            obj.hide_render = group != view_group(view_name)
+        tag = obj.get('view_group')
+        if tag:
+            obj.hide_render = tag != group
 
 
-def isolate(layer, view_name):
+def isolate(layer, hidden_layers):
     for child in bpy.context.view_layer.layer_collection.children:
-        child.exclude = child.name not in (layer, 'corpo') or child.name in HIDDEN_LAYERS[view_name]
+        child.exclude = child.name not in (layer, 'corpo') or child.name in hidden_layers
         child.holdout = child.name == 'corpo' and layer != 'corpo'
 
 
@@ -170,7 +188,7 @@ def restore_layers():
     for child in bpy.context.view_layer.layer_collection.children:
         child.exclude = False
         child.holdout = False
-    show_view_objects('down')
+    show_group('front')
 
 
 def anchor_pixels(scene, cam, names):
@@ -183,9 +201,9 @@ def anchor_pixels(scene, cam, names):
     return pixels
 
 
-def render_layers(scene, view_name, frame_dir):
+def render_layers(scene, hidden_layers, frame_dir):
     for layer in LAYERS:
-        isolate(layer, view_name)
+        isolate(layer, hidden_layers)
         scene.render.filepath = os.path.join(frame_dir, f'{layer}.png')
         bpy.ops.render.render(write_still=True)
 
@@ -204,9 +222,12 @@ def render_animations(out_dir, animations, rest_frame, anchor_names):
     for anim_name, anim in animations.items():
         for view_name in VIEWS:
             aim(cam, sun, view_name)
-            show_view_objects(view_name)
+            uses_side_variant = anim.get('side_variant', True)
+            show_group(view_group(view_name) if uses_side_variant else 'front')
+            hidden_layers = HIDDEN_LAYERS[view_name] if uses_side_variant else ()
+            view_frames = anim['frames'][view_name] if isinstance(anim['frames'], dict) else anim['frames']
             first = len(frames) + 1
-            for frame, duration in zip(anim['frames'], anim['durations']):
+            for frame, duration in zip(view_frames, anim['durations']):
                 scene.frame_set(frame)
                 pixels = anchor_pixels(scene, cam, anchor_names)
                 offsets = {
@@ -214,7 +235,7 @@ def render_animations(out_dir, animations, rest_frame, anchor_names):
                     for name in anchor_names
                 }
                 index = len(frames) + 1
-                render_layers(scene, view_name, os.path.join(out_dir, f'f{index:02d}'))
+                render_layers(scene, hidden_layers, os.path.join(out_dir, f'f{index:02d}'))
                 frames.append({'index': index, 'view': view_name, 'duration': duration, 'offsets': offsets})
             tags.append([anim['tag'].format(view=view_name), first, len(frames), anim['direction']])
     restore_layers()
