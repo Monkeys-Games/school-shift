@@ -20,8 +20,8 @@
 - **Taxa:** 8 a 12 fps, interpolação constante (como pixel art à mão). Efeitos curtos podem rodar a 12 a 16 fps.
 - **Direções do herói (GDD 11.3):** baixo, cima e lado; o lado é espelhado (3 direções). O spike B-02 testa 4 direções; se o spike aprovar 4, os quadros de idle, andar e atacar passam de ×3 para ×4.
 - **Dano:** tint branco por código (0 quadros).
-- **Nomes de tag (Aseprite):** `aluno_<id>_<era>_<acao>_<dir>` (padrão do workflow) e `inimigo_<id>_<era>_<acao>_<dir>` (aprovado pelo time; ex.: `inimigo_e01_passado_walk_side`). Tudo em minúsculas. Ações sem direção omitem o `_<dir>` (ex.: `aluno_cida_passado_death`). Para o resto: `chefe_<id>_<fase>_<acao>`, `fx_<nome>`, `ui_<nome>`, `prop_<nome>`.
-- **Vocabulário do carregador (A-07):** o código hoje reconhece as ações `idle`, `walk`, `attack`, `skill`, `swap`, `death`, `telegraph` e `stunned`, e as direções `down`, `up`, `side` (esquerda espelhada), `left` e `right`. Ações novas desta lista (`dash`, `skill_hold`, `skill_throw`, `charge`, `fuse`, `cast`, `combo`, `spin`, `shoot`, `morph`) entram no atlas sem erro, mas só tocam no jogo depois que a Pessoa A adicioná-las ao código.
+- **Nomes de tag (Aseprite):** `aluno_<id>_<era>_<acao>_<dir>` (padrão do workflow) e `inimigo_<id>_<era>_<acao>_<dir>` (aprovado pelo time; ex.: `inimigo_e01_passado_walk_side`). Tudo em minúsculas. Ações sem direção omitem o `_<dir>` (ex.: `aluno_cida_passado_death`). Chefes: `chefe_<id>_f<fase>_<acao>`, com o id do código e a fase a partir de 1 (ex.: `chefe_b1_f2_trono`). Para o resto: `fx_<nome>`, `ui_<nome>`, `prop_<nome>`.
+- **Vocabulário do carregador (A-07, já na `develop`):** qualquer nome de ação vale e entra no jogo sem mexer em código. Heróis usam `idle`, `walk`, `attack`, `skill`, `entry`, `death`, `dash` e `skill_hold`. Repetem em loop: `idle`, `walk`, `stunned`, `skill_hold`, `trono`, `espectro`, `superaquecer` e `vulneravel`; as demais tocam uma vez. Se a fase de um chefe não tiver `idle`, o jogo usa a animação em loop da fase. Direções: `down`, `up` e `side` (olhando para a direita; a esquerda é espelhada), ou `left` e `right` próprios; ações sem direção também são espelhadas para a esquerda. Fonte: `docs/WORKFLOW_EQUIPE.md`, seção 1.
 - **Duas eras:** quando o asset existe nas duas eras, a base é Passado e o Futuro é repasse (recolor + overlays, DA-20) salvo indicação.
 
 ---
@@ -38,7 +38,7 @@
 | `walk` | 4 | 3 | 12 | |
 | `attack` | 3 | 3 | 9 | ataque básico do arquétipo (1.3) |
 | `skill` | 3 | 1 | 3 | pose da Habilidade (1.3) |
-| `swap` | 2 | 1 | 2 | aparição "desenhada" ao entrar pela troca (contorno branco 100 ms) |
+| `entry` | 2 | 1 | 2 | aparição "desenhada" ao entrar pela troca (contorno branco 100 ms) |
 | `death` | 3 | 1 | 3 | |
 | **Total (GDD)** | | | **35** | × 8 alunos × 2 eras = 560 |
 
