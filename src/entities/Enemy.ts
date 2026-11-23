@@ -1,7 +1,9 @@
 import Phaser from 'phaser';
 import type { Era } from '@/config/constants';
+import { enemyAnimPrefix, type AnimAction } from '@/core/animations';
 import type { EnemyDef } from '@/data/types';
 import type { EnemyBehavior } from './behaviors/types';
+import { SpriteAnimator } from './SpriteAnimator';
 
 export interface EnemyMods {
   hp: number;
@@ -28,6 +30,17 @@ export interface Dot {
  * aqui ficam só atributos e status (atordoado, congelado, lento, enfraquecido, DoTs, escudo).
  * Cada inimigo é UM comportamento com DUAS skins (Passado/Futuro) — GDD 6.1.
  */
+const BOSS_PLACEHOLDER_SCALE = 3;
+const ELITE_PLACEHOLDER_SCALE = 1.8;
+const SWARM_PLACEHOLDER_SCALE = 0.6;
+
+function placeholderScaleFor(def: EnemyDef): number {
+  if (def.comportamento === 'boss') return BOSS_PLACEHOLDER_SCALE;
+  if (def.elite) return ELITE_PLACEHOLDER_SCALE;
+  if (def.comportamento === 'swarm') return SWARM_PLACEHOLDER_SCALE;
+  return 1;
+}
+
 export class Enemy extends Phaser.Physics.Arcade.Sprite {
   def: EnemyDef;
   behavior!: EnemyBehavior;
@@ -55,6 +68,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   /** Objetos extras (rótulos, auras) destruídos junto com o inimigo. */
   extras: Phaser.GameObjects.GameObject[] = [];
   private baseTint: number | null = null;
+  private animator: SpriteAnimator;
 
   constructor(scene: Phaser.Scene, x: number, y: number, def: EnemyDef, era: Era, mods: EnemyMods = { hp: 1, dano: 1, vel: 1 }) {
     super(scene, x, y, def.comportamento === 'static' ? 'banner' : `enemy-${era}`);
@@ -69,12 +83,46 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     scene.physics.add.existing(this);
     this.setCollideWorldBounds(true);
     this.setDepth(5);
-    if (def.comportamento === 'boss') {
-      this.setScale(3);
-      this.setBaseTint(0xb0a0ff);
-    } else if (def.elite) this.setScale(1.8);
-    else if (def.comportamento === 'swarm') this.setScale(0.6);
+    const scale = placeholderScaleFor(def);
+    const placeholder = this.placeholderKey(era);
+    const frame = scene.textures.getFrame(placeholder);
+    this.animator = new SpriteAnimator(this, placeholder, scale, { width: frame.realWidth, height: frame.realHeight, anchor: 'center' });
+    this.animator.setSource(enemyAnimPrefix(def.id, era), placeholder);
+    this.animator.setPlaceholderScale(scale);
+    if (def.comportamento === 'boss') this.setBaseTint(0xb0a0ff);
     if (def.comportamento === 'static') (this.body as Phaser.Physics.Arcade.Body).setImmovable(true);
+  }
+
+  private placeholderKey(era: Era): string {
+    return this.def.comportamento === 'static' ? 'banner' : `enemy-${era}`;
+  }
+
+  setEra(era: Era): void {
+    this.animator.setSource(enemyAnimPrefix(this.def.id, era), this.placeholderKey(era));
+  }
+
+  setPlaceholderScale(scale: number): void {
+    this.animator.setPlaceholderScale(scale);
+  }
+
+  facePlaceholder(): void {
+    if (!this.animator.hasArt()) this.setFlipX(this.facing.x < 0);
+  }
+
+  playAction(action: AnimAction): boolean {
+    return this.animator.play(action, this.facing.x, this.facing.y);
+  }
+
+  protected override preUpdate(time: number, delta: number): void {
+    super.preUpdate(time, delta);
+    const body = this.body as Phaser.Physics.Arcade.Body | null;
+    const moving = !!body && !this.scene.physics.world.isPaused && body.velocity.lengthSq() > 1;
+    this.animator.update(moving, this.facing.x, this.facing.y);
+  }
+
+  get hitRadius(): number {
+    const body = this.body as Phaser.Physics.Arcade.Body | null;
+    return body ? body.width / 2 : this.displayWidth / 2;
   }
 
   get isBoss(): boolean {
@@ -139,7 +187,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     }
     dir.normalize();
     this.facing.copy(dir);
-    this.setFlipX(dir.x < 0);
+    this.facePlaceholder();
     dir.scale(vel * this.velMult(now));
     this.setVelocity(dir.x, dir.y);
   }

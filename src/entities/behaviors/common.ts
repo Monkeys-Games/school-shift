@@ -13,7 +13,7 @@ export function dist(e: Enemy, alvo: Phaser.Math.Vector2): number {
 export function olharPara(e: Enemy, x: number, y: number): void {
   const d = new Phaser.Math.Vector2(x - e.x, y - e.y);
   if (d.lengthSq() > 0) e.facing.copy(d.normalize());
-  e.setFlipX(e.facing.x < 0);
+  e.facePlaceholder();
 }
 
 /** Afasta-se de um ponto. */
@@ -129,7 +129,7 @@ export class Investida {
     if (this.estado !== 'correndo') return this.estado;
 
     e.setVelocity(this.dir.x * o.vel, this.dir.y * o.vel);
-    if (!this.acertou && Phaser.Math.Distance.Between(e.x, e.y, a.hero.x, a.hero.y) < 10 + e.displayWidth / 2) {
+    if (!this.acertou && Phaser.Math.Distance.Between(e.x, e.y, a.hero.x, a.hero.y) < 10 + e.hitRadius) {
       this.acertou = true;
       a.hooks.hitHero(o.dano, new Phaser.Math.Vector2(e.x - this.dir.x * 10, e.y - this.dir.y * 10), e);
     }

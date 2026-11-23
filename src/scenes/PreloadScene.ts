@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH, SCENE_KEYS } from '@/config/constants';
 import { save } from '@/core/services';
 import { HEROES } from '@/data/content';
+import { queueAtlases, registerAtlasAnimations } from '@/systems/AtlasLoader';
 import { chalkText, hexToNumber, INK } from '@/ui/text';
 
 /**
@@ -14,13 +15,13 @@ export class PreloadScene extends Phaser.Scene {
   }
 
   preload(): void {
-    // Quando a arte chegar:
-    // this.load.atlas('heroes', 'assets/atlases/heroes.png', 'assets/atlases/heroes.json');
+    queueAtlases(this);
     // this.load.audio('tema-presente', 'assets/audio/music/tema-presente.ogg');
   }
 
   create(): void {
     this.makePlaceholderTextures();
+    registerAtlasAnimations(this);
 
     const cx = GAME_WIDTH / 2;
     chalkText(this, cx, GAME_HEIGHT / 2 - 10, 'Clique para começar a aula', { size: 12, align: 'center' }).setOrigin(0.5);
