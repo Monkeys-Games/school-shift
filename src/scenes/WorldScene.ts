@@ -688,6 +688,7 @@ export class WorldScene extends Phaser.Scene {
       this.s.time.send('congelamentoConcluido');
       bus.emit('time:presentEnter', { motivo });
       this.scene.launch(SCENE_KEYS.classroom, { motivo });
+      this.scene.bringToTop(SCENE_KEYS.classroom);
       this.scene.pause();
     });
   }
