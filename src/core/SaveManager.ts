@@ -1,7 +1,9 @@
 // GDD 15.3 (DA-18) — só meta-progressão e opções em localStorage, versionado.
 // Se o localStorage estiver bloqueado (aba anônima/política), cai para memória e avisa.
-import { DEFAULT_BINDS, type Binds } from '@/config/binds';
+import type { Binds } from '@/config/binds';
 import { SAVE_KEY } from '@/config/constants';
+import { isColorFilter, type ColorFilter } from './colorFilters';
+import { defaultBinds, sanitizeBinds } from './keyBindings';
 import type { ModoEscala, QualidadeRender } from './displayLayout';
 
 export const SAVE_VERSION = 2;
@@ -16,10 +18,14 @@ export interface SaveData {
     reduzirFlashes: boolean;
     /** Tremor de câmera em golpes e explosões (acessibilidade). */
     tremorTela: boolean;
+    daltonismo: ColorFilter;
+    umaMao: boolean;
+    dicasTutorial: boolean;
     video: { escala: ModoEscala; render: QualidadeRender; mostrarFps: boolean };
     volume: { geral: number; musica: number; sfx: number };
   };
   stats: { aulas: number; vitorias: number };
+  tutorial: string[];
 }
 
 export function defaultSave(): SaveData {
@@ -29,13 +35,17 @@ export function defaultSave(): SaveData {
     desbloqueios: [],
     diario: { morais: [], sinergias: [], buffs: [], inimigos: [] },
     opcoes: {
-      binds: structuredClone(DEFAULT_BINDS),
+      binds: defaultBinds(),
       reduzirFlashes: false,
       tremorTela: true,
+      daltonismo: 'nenhum',
+      umaMao: false,
+      dicasTutorial: true,
       video: { escala: 'preencher', render: 'alta', mostrarFps: false },
       volume: { geral: 1, musica: 0.8, sfx: 1 },
     },
     stats: { aulas: 0, vitorias: 0 },
+    tutorial: [],
   };
 }
 
@@ -113,10 +123,12 @@ export function migrate(raw: SavedData): SaveData {
     opcoes: {
       ...base.opcoes,
       ...raw.opcoes,
-      binds: { ...base.opcoes.binds, ...raw.opcoes?.binds },
+      daltonismo: isColorFilter(raw.opcoes?.daltonismo) ? raw.opcoes.daltonismo : base.opcoes.daltonismo,
+      binds: sanitizeBinds(raw.opcoes?.binds),
       video: { ...base.opcoes.video, ...raw.opcoes?.video },
       volume: { ...base.opcoes.volume, ...raw.opcoes?.volume },
     },
     stats: { ...base.stats, ...raw.stats },
+    tutorial: stringList(raw.tutorial),
   };
 }

@@ -2,6 +2,7 @@
 import type { Action } from '@/config/binds';
 import type { Era, Raridade } from '@/config/constants';
 import type { HeroId, SynergyLevel } from '@/data/types';
+import type { LearnableHint, OnboardingHint } from './onboarding';
 import type { TimeState } from './TimeStateMachine';
 
 export type ShiftDenyReason =
@@ -70,5 +71,8 @@ export type GameEvents = InputEvents & {
 
   // UI / plataforma
   'ui:hintStickyKeys': void;
+  'onboarding:hint': { hint: OnboardingHint };
+  'onboarding:learned': { hint: LearnableHint };
+  'settings:bindsChanged': void;
   'game:autoPause': void;
 };

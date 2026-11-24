@@ -56,6 +56,9 @@ export const ONE_HAND_OVERRIDES: Partial<Binds> = {
   timeShift: ['KeyQ'],
   partySwap: ['KeyE'],
   skill: ['KeyR'],
+  dash: ['Space'],
+  attack: ['KeyF'],
+  interact: ['KeyG'],
 };
 
 /** Ações que, ao serem disparadas por um Shift, contam para a detecção de Teclas de Aderência. */

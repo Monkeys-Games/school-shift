@@ -3,12 +3,14 @@ import { COLORS, GAME_HEIGHT, GAME_WIDTH, RARIDADES, RARIDADE_INFO, SCENE_KEYS, 
 import { Subscriptions } from '@/core/EventBus';
 import type { PresentMotivo } from '@/core/events';
 import { carteira } from '@/core/RunState';
-import { bus, save, session, type Session } from '@/core/services';
+import { hintContent } from '@/core/onboardingHints';
+import { activeBinds, bus, save, session, type Session } from '@/core/services';
 import { BUFFS, ENEMY_BUFFS, hero, moral } from '@/data/content';
 import type { HeroId, MoralDef } from '@/data/types';
 import type { BuiltOption, BuiltScene } from '@/systems/NarrationSystem';
 import { spinWheel, type WheelResult } from '@/systems/RouletteSystem';
 import { relogio } from '@/ui/clock';
+import { drawKeycapHint } from '@/ui/keycapHint';
 import { chalkText, INK } from '@/ui/text';
 
 type Step = 'ERA' | 'NARRACAO' | 'ROLETA' | 'REVELACAO' | 'RECOMPOSICAO';
@@ -22,6 +24,7 @@ const BOLHA: Record<HeroId, string> = { cida: '❤', kenji: '💡', livia: '👀
 const RABISCO: Record<MoralDef['icone'], string> = { espada: '⚔ espada', escudo: '🛡 escudo', coracao: '♥ coração', moeda: '¤ moeda', relogio: '◷ relógio' }; // evita que o mesmo clique/tecla avance duas etapas
 const WHEEL_SPEED = 600; // graus/s enquanto gira livre
 const AUTO_BRAKE_MS = 3500;
+const BRAKE_HINT = { x: GAME_WIDTH / 2 + 60, y: 182 };
 
 /**
  * Presente (GDD 3.1 Q2, 9.6, 14.2): narração → roleta → revelação → recomposição.
@@ -44,6 +47,7 @@ export class ClassroomScene extends Phaser.Scene {
   private spinning = false;
   private braking = false;
   private autoBrakeAt = 0;
+  private brakeHint?: Phaser.GameObjects.Container;
 
   constructor() {
     super(SCENE_KEYS.classroom);
@@ -86,6 +90,8 @@ export class ClassroomScene extends Phaser.Scene {
     this.subs.add(bus.on('input:option3', when(() => this.onOption(2))));
     this.subs.add(bus.on('input:brake', when(() => this.brake())));
     this.subs.add(bus.on('input:confirm', when(() => this.onConfirm())));
+    this.subs.add(bus.on('onboarding:hint', ({ hint }) => hint === 'brake' && this.showBrakeHint()));
+    this.subs.add(bus.on('onboarding:learned', ({ hint }) => hint === 'brake' && this.hideBrakeHint()));
     this.input.on('pointerdown', when(() => this.onConfirm()));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.subs.dispose());
 
@@ -105,6 +111,7 @@ export class ClassroomScene extends Phaser.Scene {
   private setStep(step: Step): void {
     this.step = step;
     this.stepAt = performance.now();
+    this.hideBrakeHint();
     this.layer.removeAll(true);
   }
 
@@ -183,9 +190,24 @@ export class ClassroomScene extends Phaser.Scene {
     bus.emit('roulette:spinStart');
   }
 
+  private showBrakeHint(): void {
+    if (!this.scene.isActive()) return;
+    this.hideBrakeHint();
+    this.brakeHint = drawKeycapHint(this, BRAKE_HINT.x, BRAKE_HINT.y, hintContent('brake', activeBinds()), save.data.opcoes.reduzirFlashes);
+    this.layer.add(this.brakeHint);
+  }
+
+  private hideBrakeHint(): void {
+    if (!this.brakeHint) return;
+    this.tweens.killTweensOf(this.brakeHint.list);
+    this.brakeHint.destroy();
+    this.brakeHint = undefined;
+  }
+
   private brake(): void {
     if (this.step !== 'ROLETA' || !this.spinning || this.braking || !this.wheel || !this.wheelGfx) return;
     this.braking = true;
+    this.hideBrakeHint();
     const fatia = 360 / this.wheel.fatias.length;
     const alvo = -(this.wheel.offset * fatia + fatia / 2); // centro da fatia `offset` sob o ponteiro do topo
     const falta = (((alvo - this.wheelAngle) % 360) + 360) % 360;

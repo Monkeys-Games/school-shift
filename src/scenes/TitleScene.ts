@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH, SCENE_KEYS } from '@/config/constants';
-import { startRun } from '@/core/services';
+import { titleControls } from '@/core/controlsSummary';
+import { activeBinds, startRun } from '@/core/services';
 import { openOptions } from '@/scenes/OptionsScene';
 import { MenuList } from '@/ui/menu';
 import { chalkText, INK } from '@/ui/text';
@@ -17,13 +18,8 @@ export class TitleScene extends Phaser.Scene {
     chalkText(this, cx, 52, 'SHIFT', { size: 32, align: 'center' }).setOrigin(0.5);
     chalkText(this, cx, 80, 'Turno da Noite', { size: 12, color: INK.dourado, align: 'center' }).setOrigin(0.5);
 
-    const controles = [
-      'WASD mover · Clique/J atacar · Clique dir./K habilidade · Espaço/L dash',
-      'L-SHIFT / T  →  ir para a aula (precisa de Giz cheio)',
-      'R-SHIFT / E / roda / 1–4  →  trocar de aluno',
-      'P / Esc  →  pausa',
-    ];
-    const ajuda = chalkText(this, cx, 214, controles.join('\n'), { size: 7, color: INK.apagado, align: 'center' }).setOrigin(0.5);
+    const controlsText = () => titleControls(activeBinds()).join('\n');
+    const ajuda = chalkText(this, cx, 214, controlsText(), { size: 7, color: INK.apagado, align: 'center' }).setOrigin(0.5);
 
     const creditos = chalkText(this, cx, 214, 'SHIFT: Turno da Noite — Monkeys Games\nCréditos completos em breve.', {
       size: 8,
@@ -58,7 +54,10 @@ export class TitleScene extends Phaser.Scene {
       ],
       { size: 11, spacing: 18, width: 160 },
     );
-    this.events.on('options:closed', () => (menu.enabled = true));
+    this.events.on('options:closed', () => {
+      menu.enabled = true;
+      ajuda.setText(controlsText());
+    });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off('options:closed'));
   }
 }
