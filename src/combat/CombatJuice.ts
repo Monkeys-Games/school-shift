@@ -1,13 +1,22 @@
 import Phaser from 'phaser';
 import { BALANCE } from '@/config/balance';
 import { COLORS } from '@/config/constants';
-import { hitImpact, sparkAngles, type AngleRange, type HitImpact, type HitReport, type ShakeSpec } from '@/core/combatJuice';
+import {
+  heroHurtHitStopMs,
+  hitImpact,
+  sparkAngles,
+  type AngleRange,
+  type HitImpact,
+  type HitReport,
+  type JuiceOptions,
+  type ShakeSpec,
+} from '@/core/combatJuice';
 import { chalkText, INK } from '@/ui/text';
 
 export interface JuiceHost {
   hitStop(ms: number): void;
   shake(spec: ShakeSpec): void;
-  screenShakeEnabled(): boolean;
+  options(): JuiceOptions;
 }
 
 export interface PlayerHitFeedback extends HitReport {
@@ -48,7 +57,7 @@ export class CombatJuice {
   }
 
   playerHit(hit: PlayerHitFeedback): void {
-    const impact = hitImpact(hit, { screenShake: this.host.screenShakeEnabled() });
+    const impact = hitImpact(hit, this.host.options());
     this.burst(hit, impact);
     this.damageNumber(hit, impact);
     this.host.hitStop(impact.hitStopMs);
@@ -56,7 +65,7 @@ export class CombatJuice {
   }
 
   heroHurt(): void {
-    this.host.hitStop(BALANCE.combatJuice.hitStopMs.heroHurt);
+    this.host.hitStop(heroHurtHitStopMs(this.host.options()));
   }
 
   private burst(hit: PlayerHitFeedback, impact: HitImpact): void {

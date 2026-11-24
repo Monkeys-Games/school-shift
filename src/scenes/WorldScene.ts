@@ -119,7 +119,7 @@ export class WorldScene extends Phaser.Scene {
     this.juice = new CombatJuice(this, {
       hitStop: (ms) => this.hitStop.request(ms),
       shake: (spec) => this.shake(spec.durationMs, shakeIntensity(spec, GAME_WIDTH)),
-      screenShakeEnabled: () => save.data.opcoes.tremorTela,
+      options: () => ({ screenShake: save.data.opcoes.tremorTela, hitStop: save.data.opcoes.hitStop }),
     });
     this.arena = new Arena(this, this.hero, this.hooks(), this.juice);
     this.s.buffs.attach(this.buffWorld(), () => this.buffContexto());

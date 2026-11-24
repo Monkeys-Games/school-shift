@@ -53,7 +53,17 @@ describe('SaveManager accessibility options', () => {
     expect(opcoes.daltonismo).toBe('nenhum');
     expect(opcoes.umaMao).toBe(false);
     expect(opcoes.dicasTutorial).toBe(true);
+    expect(opcoes.hitStop).toBe(true);
     expect(tutorial).toEqual([]);
+  });
+
+  it('turns hit-stop on for an older save and keeps a saved choice', () => {
+    expect(migrate({ version: 1, opcoes: {} as never }).opcoes.hitStop).toBe(true);
+    expect(migrate({ version: SAVE_VERSION, opcoes: { hitStop: false } as never }).opcoes.hitStop).toBe(false);
+  });
+
+  it('drops a hit-stop value that is not true or false', () => {
+    expect(migrate({ version: SAVE_VERSION, opcoes: { hitStop: 'no' } as never }).opcoes.hitStop).toBe(true);
   });
 
   it('fills the new options in an older save and keeps its key changes', () => {

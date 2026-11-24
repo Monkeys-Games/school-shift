@@ -41,6 +41,7 @@ giro) e Metamorfo (2 formas, janela vulnerável). Chefes: **Rei Sem Rosto** (Rei
 crítico, 70 ms no abate e 80 ms no abate de elite/chefe; 50 ms quando o aluno toma dano), solta faíscas de giz para o lado
 oposto ao golpe (douradas no crítico) e mostra o número de dano acima do inimigo com um "pulo" (maior no crítico, com `!`).
 Crítico e abate tremem a tela (desligável em "Tremor de tela"); golpe comum não treme, para o tiro rápido continuar legível.
+O congelamento pode ser desligado em "Congelar no golpe" (aba Acessibilidade).
 Vários acertos no mesmo quadro (explosão em grupo) dão um congelamento só.
 
 **Buffs e Morais (GDD 7, 15.3):** o `BuffSystem` interpreta os JSONs — passivos, condições de estado (HP < 30%, alunos vivos,
@@ -72,6 +73,7 @@ Controles e Acessibilidade. Nova opção é uma linha em `src/config/options.ts`
   G interage). As teclas travadas por ele aparecem apagadas na aba Controles.
 - **Filtro de daltonismo** (Protanopia, Deuteranopia, Tritanopia): shader que corrige as cores da tela inteira.
 - **Reduzir flashes** e **Tremor de tela**, já respeitados pela transição, sinergias e câmera.
+- **Congelar no golpe:** desliga o hit-stop dos golpes e do dano no aluno; números, faíscas e tremor continuam.
 - **Dicas do tutorial** (desligáveis): "WASD move · J ataca" ao entrar na sala, a tecla de trocar perto dos retratos depois da 1ª
   morte de inimigo, "Giz cheio! Volte para a aula." e "freia a roleta" na sala de aula. Cada dica some quando o jogador faz a ação e o
   aprendizado fica no save. Trocar de aluno com o Giz cheio e a sala limpa lembra que Shift da esquerda é tempo e o da direita é turma.

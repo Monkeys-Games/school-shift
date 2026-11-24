@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '@/config/balance';
-import { HitStopClock, hitImpact, hitWeight, shakeIntensity, sparkAngles } from '@/core/combatJuice';
+import { HitStopClock, heroHurtHitStopMs, hitImpact, hitWeight, shakeIntensity, sparkAngles } from '@/core/combatJuice';
 
 const JUICE = BALANCE.combatJuice;
-const SHAKE_ON = { screenShake: true };
+const ALL_ON = { screenShake: true, hitStop: true };
+const HIT_STOP_OFF = { screenShake: true, hitStop: false };
 
 describe('combat juice', () => {
   describe('hit weight', () => {
@@ -27,20 +28,33 @@ describe('combat juice', () => {
     });
 
     it('grows hit-stop, sparks and number size with the weight of the blow', () => {
-      const light = hitImpact({ crit: false, killed: false, eliteOrBoss: false }, SHAKE_ON);
-      const heavy = hitImpact({ crit: false, killed: true, eliteOrBoss: true }, SHAKE_ON);
+      const light = hitImpact({ crit: false, killed: false, eliteOrBoss: false }, ALL_ON);
+      const heavy = hitImpact({ crit: false, killed: true, eliteOrBoss: true }, ALL_ON);
       expect(heavy.hitStopMs).toBeGreaterThan(light.hitStopMs);
       expect(heavy.sparks).toBeGreaterThan(light.sparks);
       expect(heavy.numberSize).toBeGreaterThan(light.numberSize);
     });
 
     it('does not shake on light hits so rapid fire stays readable', () => {
-      expect(hitImpact({ crit: false, killed: false, eliteOrBoss: false }, SHAKE_ON).shake).toBeNull();
-      expect(hitImpact({ crit: true, killed: false, eliteOrBoss: false }, SHAKE_ON).shake).not.toBeNull();
+      expect(hitImpact({ crit: false, killed: false, eliteOrBoss: false }, ALL_ON).shake).toBeNull();
+      expect(hitImpact({ crit: true, killed: false, eliteOrBoss: false }, ALL_ON).shake).not.toBeNull();
     });
 
     it('never shakes when the player turned screen shake off', () => {
-      expect(hitImpact({ crit: true, killed: true, eliteOrBoss: true }, { screenShake: false }).shake).toBeNull();
+      expect(hitImpact({ crit: true, killed: true, eliteOrBoss: true }, { screenShake: false, hitStop: true }).shake).toBeNull();
+    });
+
+    it('never freezes when the player turned hit-stop off, but keeps sparks, numbers and shake', () => {
+      const impact = hitImpact({ crit: true, killed: true, eliteOrBoss: true }, HIT_STOP_OFF);
+      expect(impact.hitStopMs).toBe(0);
+      expect(impact.sparks).toBe(JUICE.sparks.heavyKill);
+      expect(impact.numberSize).toBe(JUICE.damageNumber.size.heavyKill);
+      expect(impact.shake).toEqual(JUICE.shake.heavyKill);
+    });
+
+    it('freezes when the hero is hurt only while hit-stop is on', () => {
+      expect(heroHurtHitStopMs(ALL_ON)).toBe(JUICE.hitStopMs.heroHurt);
+      expect(heroHurtHitStopMs(HIT_STOP_OFF)).toBe(0);
     });
 
     it('converts shake pixels into a camera fraction', () => {

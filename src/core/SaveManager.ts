@@ -18,6 +18,7 @@ export interface SaveData {
     reduzirFlashes: boolean;
     /** Tremor de câmera em golpes e explosões (acessibilidade). */
     tremorTela: boolean;
+    hitStop: boolean;
     daltonismo: ColorFilter;
     umaMao: boolean;
     dicasTutorial: boolean;
@@ -38,6 +39,7 @@ export function defaultSave(): SaveData {
       binds: defaultBinds(),
       reduzirFlashes: false,
       tremorTela: true,
+      hitStop: true,
       daltonismo: 'nenhum',
       umaMao: false,
       dicasTutorial: true,
@@ -123,6 +125,7 @@ export function migrate(raw: SavedData): SaveData {
     opcoes: {
       ...base.opcoes,
       ...raw.opcoes,
+      hitStop: typeof raw.opcoes?.hitStop === 'boolean' ? raw.opcoes.hitStop : base.opcoes.hitStop,
       daltonismo: isColorFilter(raw.opcoes?.daltonismo) ? raw.opcoes.daltonismo : base.opcoes.daltonismo,
       binds: sanitizeBinds(raw.opcoes?.binds),
       video: { ...base.opcoes.video, ...raw.opcoes?.video },

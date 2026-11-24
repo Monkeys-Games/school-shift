@@ -205,6 +205,16 @@ export const OPTIONS: OptionDef[] = [
     set: (o, v) => (o.tremorTela = v),
   },
   {
+    id: 'acess.hitStop',
+    tab: 'acessibilidade',
+    label: 'Congelar no golpe',
+    kind: 'toggle',
+    efeito: 'nenhum',
+    dica: 'A ação para por um instante a cada golpe e quando o aluno toma dano.',
+    get: (o) => o.hitStop,
+    set: (o, v) => (o.hitStop = v),
+  },
+  {
     id: 'acess.daltonismo',
     tab: 'acessibilidade',
     label: 'Filtro de daltonismo',
