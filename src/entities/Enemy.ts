@@ -74,6 +74,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements SynergyTarget
   private era: Era = 'PASSADO';
   private bossPhase = 0;
   private readonly marks = new Map<EnemyMark, number>();
+  private stunnedUntil = 0;
 
   mark(mark: EnemyMark, now: number, durationMs = BALANCE.synergy.statusMarkMs): void {
     this.marks.set(mark, Math.max(this.marks.get(mark) ?? 0, now + durationMs));
@@ -84,7 +85,15 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements SynergyTarget
   }
 
   isStunned(now: number): boolean {
-    return now < this.atordoadoAte;
+    return now < this.stunnedUntil;
+  }
+
+  isFrozen(now: number): boolean {
+    return now < this.congeladoAte;
+  }
+
+  thaw(now: number): void {
+    this.congeladoAte = Math.min(this.congeladoAte, now);
   }
 
   constructor(scene: Phaser.Scene, x: number, y: number, def: EnemyDef, era: Era, mods: EnemyMods = { hp: 1, dano: 1, vel: 1 }) {
@@ -193,6 +202,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements SynergyTarget
 
   atordoar(ms: number, now: number): void {
     this.atordoadoAte = Math.max(this.atordoadoAte, now + (this.isBoss ? ms * 0.3 : ms));
+    this.stunnedUntil = Math.max(this.stunnedUntil, this.atordoadoAte);
     this.setVelocity(0, 0);
   }
 

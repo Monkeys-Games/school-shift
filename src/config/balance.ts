@@ -50,6 +50,7 @@ export const BALANCE = {
     cooldownMs: 4000,
     reinforcedSkillWindowMs: 3000,
     statusMarkMs: 3000,
+    discoveryStars: { par: 3, trio: 5, quarteto: 10 },
   },
 
   dash: { distancia: 64, duracaoMs: 150, invulMs: 200, cdMs: 900 },
