@@ -9,6 +9,7 @@ import type { Hero } from '@/entities/Hero';
 import type { CombatJuice } from '@/combat/CombatJuice';
 import { behaviorFor } from '@/entities/behaviors';
 import type { EnemyBuffMods } from '@/systems/EnemyBuffs';
+import { NO_AREA_BONUS, type AreaBonus } from '@/systems/SynergyEffects';
 import { chalkText, INK } from '@/ui/text';
 
 export interface ArenaHooks {
@@ -30,6 +31,7 @@ export interface ArenaHooks {
   ricochetes(): number;
   temMoral(id: string): boolean;
   revelarMoral(id: string): void;
+  playerAreaBonus(): AreaBonus;
 }
 
 export interface DamageOpts {
@@ -433,6 +435,9 @@ export class Arena {
     dano: number,
     o: { feriHeroi: boolean; feriInimigos: boolean; doJogador?: boolean; semGatilho?: boolean; cor?: number; multInimigos?: number },
   ): void {
+    const bonus = o.doJogador ? this.hooks.playerAreaBonus() : NO_AREA_BONUS;
+    r *= bonus.radiusMultiplier;
+    dano *= bonus.damageMultiplier;
     const flash = this.scene.add.circle(x, y, r, o.cor ?? 0xffb04a, 0.45).setDepth(9);
     this.scene.tweens.add({ targets: flash, alpha: 0, scale: 1.15, duration: 220, onComplete: () => flash.destroy() });
     const origem = new Phaser.Math.Vector2(x, y);

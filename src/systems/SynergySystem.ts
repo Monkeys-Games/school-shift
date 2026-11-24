@@ -2,7 +2,7 @@ import { BALANCE } from '@/config/balance';
 import type { EventBus } from '@/core/EventBus';
 import type { GameEvents } from '@/core/events';
 import { activeHeroId, type RunState } from '@/core/RunState';
-import { ANY_HERO, type HeroId, type SynergyDef } from '@/data/types';
+import { ANY_HERO, type HeroId, type SynergyDef, type SynergyLevel } from '@/data/types';
 
 export const SYNERGY_IDS = {
   brokenIce: 'S01',
@@ -13,19 +13,47 @@ export const SYNERGY_IDS = {
   tempo: 'S06',
   ringCocktail: 'S07',
   stillTarget: 'S08',
+  iceWall: 'S09',
+  closedSiege: 'S10',
+  killZone: 'S11',
+  shatter: 'S12',
+  assemblyLine: 'S13',
+  fullCycle: 'S14',
+  chainReaction: 'S15',
+  totalReinforcement: 'S16',
+  totalTempo: 'S17',
 } as const;
 
 export type Clock = () => number;
 
+const NAMED_LEVEL_ORDER: readonly SynergyLevel[] = ['par', 'trio', 'quarteto'];
+
 interface Chain {
   heroes: HeroId[];
+  wildcards: HeroId[];
   fired: Set<string>;
 }
 
-interface ReinforcedSkill {
-  heroId: HeroId;
+interface Reinforcement {
   until: number;
-  previousExpiry: number;
+  value: number;
+}
+
+interface ReinforcedSkill extends Reinforcement {
+  heroId: HeroId;
+  previous: Reinforcement;
+}
+
+export function isWildcardPair(synergy: SynergyDef): boolean {
+  return synergy.nivel === 'par' && synergy.corrente[1] === ANY_HERO;
+}
+
+export function isWildcardExtra(synergy: SynergyDef): boolean {
+  return synergy.nivel !== 'par' && synergy.corrente[0] !== ANY_HERO && synergy.corrente.slice(1).every((heroId) => heroId === ANY_HERO);
+}
+
+function isNamed(synergy: SynergyDef): boolean {
+  return !synergy.corrente.includes(ANY_HERO);
 }
 
 export function partyHasPair(party: readonly HeroId[], catalog: readonly SynergyDef[]): boolean {
@@ -40,7 +68,11 @@ function isPairPossible(synergy: SynergyDef, party: readonly HeroId[]): boolean 
 }
 
 function emptyChain(): Chain {
-  return { heroes: [], fired: new Set() };
+  return { heroes: [], wildcards: [], fired: new Set() };
+}
+
+function byWildcard(synergies: SynergyDef[]): Map<HeroId, SynergyDef> {
+  return new Map(synergies.map((synergy) => [synergy.corrente[0] as HeroId, synergy]));
 }
 
 export class SynergySystem {
@@ -50,8 +82,12 @@ export class SynergySystem {
   private readonly cooldownUntil = new Map<string, number>();
   private readonly activeUntil = new Map<string, number>();
   private readonly bonusOwners = new Map<string, HeroId>();
-  private readonly pairs: SynergyDef[];
-  private readonly wildcards: Map<HeroId, SynergyDef>;
+  private readonly reinforcements = new Map<HeroId, Reinforcement>();
+  private readonly trioRangeMultipliers = new Map<string, number>();
+  private readonly catalog: readonly SynergyDef[];
+  private readonly namedByLevel: Map<SynergyLevel, SynergyDef[]>;
+  private readonly wildcardPairs: Map<HeroId, SynergyDef>;
+  private readonly wildcardExtras: Map<HeroId, SynergyDef>;
   private readonly unsubscribers: (() => void)[] = [];
   private chain: Chain = emptyChain();
   private lastLinkAt = Number.NEGATIVE_INFINITY;
@@ -63,10 +99,11 @@ export class SynergySystem {
     private readonly bus: EventBus<GameEvents>,
     catalog: readonly SynergyDef[],
   ) {
-    this.pairs = catalog.filter((synergy) => synergy.nivel === 'par');
-    this.wildcards = new Map(
-      this.pairs.filter((synergy) => synergy.corrente[1] === ANY_HERO).map((synergy) => [synergy.corrente[0] as HeroId, synergy]),
-    );
+    this.catalog = catalog;
+    const named = catalog.filter(isNamed);
+    this.namedByLevel = new Map(NAMED_LEVEL_ORDER.map((level) => [level, named.filter((synergy) => synergy.nivel === level)]));
+    this.wildcardPairs = byWildcard(catalog.filter(isWildcardPair));
+    this.wildcardExtras = byWildcard(catalog.filter(isWildcardExtra));
     this.subscribe();
   }
 
@@ -83,34 +120,44 @@ export class SynergySystem {
   }
 
   definition(id: string): SynergyDef | undefined {
-    return this.pairs.find((synergy) => synergy.id === id);
+    return this.catalog.find((synergy) => synergy.id === id);
+  }
+
+  rangeMultiplier(id: string, now: number): number {
+    if (!this.isActive(id, now)) return 1;
+    return this.trioRangeMultipliers.get(id) ?? 1;
+  }
+
+  swapCooldownWaived(): boolean {
+    return this.isActive(SYNERGY_IDS.fullCycle, this.clock());
+  }
+
+  isReinforced(heroId: HeroId, now: number): boolean {
+    return now < (this.reinforcements.get(heroId)?.until ?? Number.NEGATIVE_INFINITY);
   }
 
   beginSkill(now: number, heroId: HeroId): boolean {
-    const expiry = this.activeUntil.get(SYNERGY_IDS.reinforcement);
-    if (expiry === undefined || now >= expiry) return false;
-    if (this.bonusOwners.get(SYNERGY_IDS.reinforcement) !== heroId) return false;
-    this.activeUntil.delete(SYNERGY_IDS.reinforcement);
-    this.reinforcedSkill = { heroId, until: now + BALANCE.synergy.reinforcedSkillWindowMs, previousExpiry: expiry };
+    const reinforcement = this.reinforcements.get(heroId);
+    if (!reinforcement || now >= reinforcement.until) return false;
+    this.reinforcements.delete(heroId);
+    this.reinforcedSkill = { heroId, until: now + BALANCE.synergy.reinforcedSkillWindowMs, value: reinforcement.value, previous: reinforcement };
     return true;
   }
 
   refundSkill(reinforced: boolean): void {
     if (!reinforced || !this.reinforcedSkill) return;
-    this.activeUntil.set(SYNERGY_IDS.reinforcement, this.reinforcedSkill.previousExpiry);
+    this.reinforcements.set(this.reinforcedSkill.heroId, this.reinforcedSkill.previous);
     this.reinforcedSkill = null;
   }
 
   skillDamageMultiplier(now: number, heroId: HeroId): number {
     const skill = this.reinforcedSkill;
     if (!skill || skill.heroId !== heroId || now >= skill.until) return 1;
-    return 1 + (this.definition(SYNERGY_IDS.reinforcement)?.valor ?? 0);
+    return 1 + skill.value;
   }
 
   attackSpeedMultiplier(now: number, heroId: HeroId): number {
-    if (!this.isActive(SYNERGY_IDS.tempo, now)) return 1;
-    if (this.bonusOwners.get(SYNERGY_IDS.tempo) !== heroId) return 1;
-    return 1 + (this.definition(SYNERGY_IDS.tempo)?.valor ?? 0);
+    return 1 + this.ownedBonus(SYNERGY_IDS.tempo, heroId, now) + this.partyBonus(SYNERGY_IDS.totalTempo, now);
   }
 
   bonusOwner(id: string): HeroId | undefined {
@@ -120,6 +167,16 @@ export class SynergySystem {
   cancelChain(): void {
     this.resetChain();
     this.lastActionAt.clear();
+  }
+
+  private ownedBonus(id: string, heroId: HeroId, now: number): number {
+    if (this.bonusOwners.get(id) !== heroId) return 0;
+    return this.partyBonus(id, now);
+  }
+
+  private partyBonus(id: string, now: number): number {
+    if (!this.isActive(id, now)) return 0;
+    return this.definition(id)?.valor ?? 0;
   }
 
   private resetChain(): void {
@@ -148,10 +205,15 @@ export class SynergySystem {
   }
 
   private passBonusesThroughWildcard(outgoing: HeroId, incoming: HeroId): void {
-    if (!this.wildcards.has(outgoing)) return;
+    if (!this.wildcardPairs.has(outgoing)) return;
     for (const [id, owner] of this.bonusOwners) {
       if (owner === outgoing) this.bonusOwners.set(id, incoming);
     }
+    const carried = this.reinforcements.get(outgoing);
+    if (!carried) return;
+    this.reinforcements.delete(outgoing);
+    const current = this.reinforcements.get(incoming);
+    if (!current || current.until < carried.until) this.reinforcements.set(incoming, carried);
   }
 
   private onSwap(incoming: HeroId, forced: boolean): void {
@@ -177,34 +239,70 @@ export class SynergySystem {
   }
 
   private link(outgoing: HeroId, incoming: HeroId, now: number): void {
-    const wildcard = this.wildcards.get(outgoing);
-    if (wildcard) this.fire(wildcard, [outgoing, incoming], now);
-    if (this.wildcards.has(incoming)) {
-      if (!wildcard) this.extendChain(outgoing);
-      return;
+    const wildcardPair = this.wildcardPairs.get(outgoing);
+    if (wildcardPair) {
+      this.passThroughWildcard(outgoing);
+      this.fire(wildcardPair, [outgoing, incoming], now);
+    } else {
+      this.extendChain(outgoing);
     }
-    if (!wildcard) this.extendChain(outgoing);
-    const previous = this.chain.heroes.at(-1);
-    if (previous) this.firePair(previous, incoming, now);
+    if (this.wildcardPairs.has(incoming)) return;
     this.chain.heroes.push(incoming);
+    this.fireCompletedChains(now);
+  }
+
+  private passThroughWildcard(heroId: HeroId): void {
+    if (!this.chain.wildcards.includes(heroId)) this.chain.wildcards.push(heroId);
   }
 
   private extendChain(heroId: HeroId): void {
     if (this.chain.heroes.at(-1) !== heroId) this.chain.heroes.push(heroId);
   }
 
-  private firePair(from: HeroId, to: HeroId, now: number): void {
-    const synergy = this.pairs.find((candidate) => candidate.corrente[0] === from && candidate.corrente[1] === to);
-    if (synergy) this.fire(synergy, [from, to], now);
+  private fireCompletedChains(now: number): void {
+    for (const level of NAMED_LEVEL_ORDER) {
+      for (const synergy of this.namedByLevel.get(level) ?? []) {
+        if (!this.chainEndsWith(synergy.corrente as HeroId[])) continue;
+        if (this.fire(synergy, synergy.corrente as HeroId[], now) && level === 'trio') this.fireWildcardExtras(synergy, now);
+      }
+    }
   }
 
-  private fire(synergy: SynergyDef, heroes: HeroId[], now: number): void {
-    if (this.chain.fired.has(synergy.id)) return;
-    if (now < (this.cooldownUntil.get(synergy.id) ?? Number.NEGATIVE_INFINITY)) return;
+  private chainEndsWith(sequence: readonly HeroId[]): boolean {
+    const tail = this.chain.heroes.slice(-sequence.length);
+    return tail.length === sequence.length && tail.every((heroId, index) => heroId === sequence[index]);
+  }
+
+  private fireWildcardExtras(trio: SynergyDef, now: number): void {
+    for (const wildcard of this.chain.wildcards) {
+      const extra = this.wildcardExtras.get(wildcard);
+      if (!extra) continue;
+      if (!this.fire(extra, [wildcard, ...(trio.corrente as HeroId[])], now)) continue;
+      this.boostTrio(trio, extra, now);
+    }
+  }
+
+  private boostTrio(trio: SynergyDef, extra: SynergyDef, now: number): void {
+    if (extra.multDuracaoTrio) this.activeUntil.set(trio.id, now + trio.duracaoMs * extra.multDuracaoTrio);
+    if (extra.multRaioTrio) this.trioRangeMultipliers.set(trio.id, extra.multRaioTrio);
+  }
+
+  private fire(synergy: SynergyDef, heroes: HeroId[], now: number): boolean {
+    if (this.chain.fired.has(synergy.id)) return false;
+    if (now < (this.cooldownUntil.get(synergy.id) ?? Number.NEGATIVE_INFINITY)) return false;
     this.chain.fired.add(synergy.id);
     this.cooldownUntil.set(synergy.id, now + BALANCE.synergy.cooldownMs);
     this.activeUntil.set(synergy.id, now + synergy.duracaoMs);
-    if (synergy.corrente.at(-1) === ANY_HERO) this.bonusOwners.set(synergy.id, heroes[heroes.length - 1]);
+    this.trioRangeMultipliers.delete(synergy.id);
+    const owner = heroes[heroes.length - 1];
+    if (isWildcardPair(synergy)) this.bonusOwners.set(synergy.id, owner);
+    if (synergy.id === SYNERGY_IDS.reinforcement) this.reinforce([owner], synergy, now);
+    if (synergy.id === SYNERGY_IDS.totalReinforcement) this.reinforce(this.run.party, synergy, now);
     this.bus.emit('party:synergy', { id: synergy.id, level: synergy.nivel, heroes });
+    return true;
+  }
+
+  private reinforce(heroes: readonly HeroId[], synergy: SynergyDef, now: number): void {
+    for (const heroId of heroes) this.reinforcements.set(heroId, { until: now + synergy.duracaoMs, value: synergy.valor });
   }
 }

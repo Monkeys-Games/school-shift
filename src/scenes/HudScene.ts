@@ -5,8 +5,16 @@ import { Subscriptions } from '@/core/EventBus';
 import type { ShiftDenyReason } from '@/core/events';
 import { bus, session, type Session } from '@/core/services';
 import { ENEMY_BUFFS, hero } from '@/data/content';
+import type { HeroId, SynergyLevel } from '@/data/types';
+import { discoveryToastText, highestDiscoveryLevel, type SynergyDiscovery } from '@/core/synergyJournal';
 import { relogio } from '@/ui/clock';
+import { SYNERGY_LEVEL_STYLE } from '@/ui/synergyFeedback';
 import { chalkText, hexToNumber, INK } from '@/ui/text';
+
+const SYNERGY_LINK_LIFT_Y = 18;
+const SYNERGY_LINK_HOLD_MS = 500;
+const SYNERGY_LINK_FADE_MS = 400;
+const SYNERGY_LINK_WIDTH: Record<SynergyLevel, number> = { par: 1, trio: 2, quarteto: 2 };
 
 const DENY_TEXT: Partial<Record<ShiftDenyReason, string>> = {
   gizInsuficiente: 'Giz insuficiente',
@@ -38,6 +46,7 @@ export class HudScene extends Phaser.Scene {
   /** Buffs temporários ativos (Grito de Guerra, Canção…; Morais ocultas como "???"). */
   private temporarios!: Phaser.GameObjects.Text;
   private lastDenyAt = -Infinity;
+  private pendingDiscoveries: SynergyDiscovery[] = [];
 
   constructor() {
     super(SCENE_KEYS.hud);
@@ -46,6 +55,7 @@ export class HudScene extends Phaser.Scene {
   create(): void {
     this.s = session();
     this.portraits = [];
+    this.pendingDiscoveries = [];
 
     // Esquerda: tempo
     chalkText(this, 8, GAME_HEIGHT - 26, 'L-SHIFT / T  · aula', { size: 7, color: INK.apagado });
@@ -76,6 +86,8 @@ export class HudScene extends Phaser.Scene {
 
     this.subs.add(bus.on('time:shiftDenied', ({ reason }) => this.onDenied(reason)));
     this.subs.add(bus.on('ui:hintStickyKeys', () => this.showToast('Muitos Shifts seguidos? Use E para trocar e T para a aula.')));
+    this.subs.add(bus.on('party:synergy', ({ heroes, level }) => this.linkPortraits(heroes, level)));
+    this.subs.add(bus.on('synergy:discovered', ({ id, stars }) => this.onSynergyDiscovered(id, stars)));
     this.subs.add(bus.on('giz:changed', ({ desperdicio }) => desperdicio > 0 && this.showToast(`Giz esfarelou (+${desperdicio} perdido)`, INK.apagado)));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.subs.dispose());
   }
@@ -126,6 +138,38 @@ export class HudScene extends Phaser.Scene {
     const recentes = run.enemyBuffs.slice(-4).map((b) => ENEMY_BUFFS.find((e) => e.id === b.id)?.nome ?? b.id);
     const extra = run.enemyBuffs.length > 4 ? `\n+${run.enemyBuffs.length - 4}` : '';
     this.vilao.setText(recentes.length ? `Ficha do Vilão\n${recentes.join('\n')}${extra}` : '');
+  }
+
+  private linkPortraits(heroes: readonly HeroId[], level: SynergyLevel): void {
+    if (!this.scene.isActive()) return;
+    const points = heroes
+      .map((id) => this.portraits[this.s.run.party.indexOf(id)]?.box)
+      .filter((box): box is Phaser.GameObjects.Rectangle => box !== undefined)
+      .map((box) => new Phaser.Math.Vector2(box.x, box.y - box.height / 2));
+    if (points.length < 2) return;
+    const style = SYNERGY_LEVEL_STYLE[level];
+    const link = this.add.graphics().lineStyle(SYNERGY_LINK_WIDTH[level], style.color, 1);
+    for (let i = 1; i < points.length; i++) {
+      const from = points[i - 1];
+      const to = points[i];
+      const control = new Phaser.Math.Vector2((from.x + to.x) / 2, Math.min(from.y, to.y) - SYNERGY_LINK_LIFT_Y);
+      new Phaser.Curves.QuadraticBezier(from, control, to).draw(link);
+    }
+    this.tweens.add({ targets: link, alpha: 0, delay: SYNERGY_LINK_HOLD_MS, duration: SYNERGY_LINK_FADE_MS, onComplete: () => link.destroy() });
+  }
+
+  private onSynergyDiscovered(id: string, stars: number): void {
+    const synergy = this.s.synergies.definition(id);
+    if (!synergy || !this.scene.isActive()) return;
+    if (this.pendingDiscoveries.length === 0) this.time.delayedCall(0, () => this.flushDiscoveries());
+    this.pendingDiscoveries.push({ name: synergy.nome, level: synergy.nivel, stars });
+  }
+
+  private flushDiscoveries(): void {
+    const discoveries = this.pendingDiscoveries;
+    this.pendingDiscoveries = [];
+    if (!this.scene.isActive() || discoveries.length === 0) return;
+    this.showToast(discoveryToastText(discoveries), SYNERGY_LEVEL_STYLE[highestDiscoveryLevel(discoveries)].ink);
   }
 
   private onDenied(reason: ShiftDenyReason): void {

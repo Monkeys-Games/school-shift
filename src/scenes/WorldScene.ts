@@ -16,7 +16,17 @@ import { Hero } from '@/entities/Hero';
 import { findNode, generateMap, type MapNode } from '@/systems/MapGenerator';
 import { TILE, ROOM_ROWS, buildRoom, type BuiltRoom } from '@/systems/RoomBuilder';
 import { multiplicadores, planRoom, type SpawnPlan } from '@/systems/SpawnDirector';
-import { critMultiplierBonus, projectileDamageMultiplier } from '@/systems/SynergyEffects';
+import {
+  areaBonus,
+  assemblyLineExplosion,
+  critMultiplierBonus,
+  partyDamageMultiplier,
+  projectileDamageMultiplier,
+  shatterHit,
+} from '@/systems/SynergyEffects';
+import { playSynergyChime } from '@/systems/SynergySfx';
+import { showSynergyFeedback } from '@/ui/synergyFeedback';
+import type { SynergyLevel } from '@/data/types';
 import { chalkText, INK } from '@/ui/text';
 import { baseZoom } from '@/ui/display';
 import { MenuList } from '@/ui/menu';
@@ -37,11 +47,9 @@ interface TempMod {
   ate: number;
 }
 
-const SYNERGY_LABEL_OFFSET_Y = 28;
-const SYNERGY_LABEL_SIZE = 9;
-const SYNERGY_RING_RADIUS = 8;
-const SYNERGY_RING_SCALE = 3;
-const SYNERGY_RING_MS = 300;
+const ASSEMBLY_LINE_DELAY_MS = 120;
+const SHATTER_COLOR = 0x9fdcff;
+const ASSEMBLY_LINE_COLOR = 0x9ad94f;
 
 /**
  * Mundo de ação (GDD 4.1). Cuida do FLUXO: mapa → sala → ondas → porta → mapa; Left/Right Shift;
@@ -189,6 +197,8 @@ export class WorldScene extends Phaser.Scene {
       onEnemyGone: (e, recompensa) => this.onEnemyGone(e, recompensa),
       onPlayerHit: (e, crit, dano) => {
         this.s.party.registrarAcerto(this.time.now);
+        this.tryShatter(e, crit);
+        if (!e.active) return;
         const p = { alvo: e, dano, crit, x: e.x, y: e.y };
         bus.emit('player:hit', p);
         if (crit) bus.emit('player:crit', p);
@@ -201,7 +211,31 @@ export class WorldScene extends Phaser.Scene {
       ricochetes: () => this.s.buffs.add('ricochetes'),
       temMoral: (id) => this.s.buffs.temMoral(id),
       revelarMoral: (id) => this.s.buffs.revelar(id),
+      playerAreaBonus: () => areaBonus(this.s.synergies, this.time.now),
     };
+  }
+
+  private tryShatter(e: Enemy, crit: boolean): void {
+    const now = this.time.now;
+    const shatter = shatterHit(this.s.synergies, this.hero.def.id, e, crit, now);
+    if (!shatter) return;
+    const { x, y } = e;
+    e.thaw(now);
+    this.arena.explode(x, y, shatter.radius, shatter.damage, { feriHeroi: false, feriInimigos: true, doJogador: true, semGatilho: true, cor: SHATTER_COLOR });
+    for (const neighbor of this.arena.enemiesInRadius(x, y, shatter.radius)) {
+      if (!neighbor.active) continue;
+      neighbor.aplicarLento(shatter.slow, shatter.slowMs, now);
+    }
+  }
+
+  private scheduleAssemblyLine(e: Enemy): void {
+    const explosion = assemblyLineExplosion(this.s.synergies, e, this.time.now);
+    if (!explosion) return;
+    const { x, y } = e;
+    this.time.delayedCall(ASSEMBLY_LINE_DELAY_MS, () => {
+      if (!this.scene.isActive() || !this.salaAtiva) return;
+      this.arena.explode(x, y, explosion.radius, explosion.damage, { feriHeroi: false, feriInimigos: true, doJogador: true, semGatilho: true, cor: ASSEMBLY_LINE_COLOR });
+    });
   }
 
   private hitHero(dano: number, origem?: Phaser.Math.Vector2, atacante?: Enemy): boolean {
@@ -356,6 +390,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private onEnemyGone(e: Enemy, recompensa: boolean): void {
+    this.scheduleAssemblyLine(e);
     const { run, giz } = this.s;
     const { xp, notas } = BALANCE.recompensas;
     const contaAbate = !e.grupo || --e.grupo.restantes === 0; // Enxame: o grupo vale 1 abate
@@ -459,7 +494,7 @@ export class WorldScene extends Phaser.Scene {
 
     this.subs.add(bus.on('party:swapIn', (e) => this.onSwapIn(e.heroId, e.perfect, e.forced)));
     this.subs.add(bus.on('party:entryFired', (e) => this.onEntry(e.perfect)));
-    this.subs.add(bus.on('party:synergy', (e) => this.onSynergy(e.id)));
+    this.subs.add(bus.on('party:synergy', (e) => this.onSynergy(e.id, e.level)));
     this.subs.add(bus.on('party:wiped', () => this.onWipe()));
 
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
@@ -577,14 +612,13 @@ export class WorldScene extends Phaser.Scene {
     this.arena.floatText(this.hero.x, this.hero.y - 20, this.hero.def.habilidade.nome, INK.azul, 8);
   }
 
-  private onSynergy(id: string): void {
+  private onSynergy(id: string, level: SynergyLevel): void {
     if (!this.scene.isActive()) return;
     const synergy = this.s.synergies.definition(id);
     if (!synergy) return;
-    this.arena.floatText(this.hero.x, this.hero.y - SYNERGY_LABEL_OFFSET_Y, synergy.nome, INK.giz, SYNERGY_LABEL_SIZE);
-    if (save.data.opcoes.reduzirFlashes) return;
-    const ring = this.add.circle(this.hero.x, this.hero.y, SYNERGY_RING_RADIUS).setStrokeStyle(2, COLORS.giz).setDepth(12);
-    this.tweens.add({ targets: ring, scale: SYNERGY_RING_SCALE, alpha: 0, duration: SYNERGY_RING_MS, onComplete: () => ring.destroy() });
+    const floatText = (x: number, y: number, text: string, color: string, size: number) => this.arena.floatText(x, y, text, color, size);
+    showSynergyFeedback(this, floatText, this.hero, synergy, save.data.opcoes.reduzirFlashes);
+    playSynergyChime(this.sound, level, save.data.opcoes.volume.sfx);
   }
 
   private rollDamage(base: number, tipo: 'melee' | 'projetil' | 'habilidade', alvo?: Enemy, source: DamageSource = {}): { dano: number; crit: boolean } {
@@ -609,7 +643,7 @@ export class WorldScene extends Phaser.Scene {
     const isProjectile = source.projectile === true || tipo === 'projetil';
     const projectileMultiplier = isProjectile ? projectileDamageMultiplier(synergies, target, now) : 1;
     const skillMultiplier = tipo === 'habilidade' ? synergies.skillDamageMultiplier(now, this.hero.def.id) : 1;
-    return critMultiplier * projectileMultiplier * skillMultiplier;
+    return critMultiplier * projectileMultiplier * skillMultiplier * partyDamageMultiplier(synergies, now);
   }
 
   private tempMult(stat: TempMod['stat']): number {
