@@ -49,6 +49,12 @@ Explosivos e Maldição do Giz, com aura na cor da tag.
 **Par** com efeito no combate: Gelo Quebrado, Alvo Marcado, Cobertura, Campo Minado, Coquetel no Ringue e Alvo Parado. Os Coringas
 **Seu Bené** (Reforço) e **Rafa** (Compasso) formam Par com qualquer aluno, não quebram a corrente e se acumulam. Cada sinergia tem
 recarga de 4 s; ir ao Presente ou trocar por morte cancela a corrente. A narração nunca oferece uma dupla que deixaria a party sem Par.
+Encadeando trocas (cada uma em até 2 s da anterior, na ordem A → B → C) saem os 5 **Trios** (Muralha de Gelo, Cerco Fechado, Zona de
+Abate, Estilhaço, Linha de Montagem) e os 2 **Quartetos** (Ciclo Completo, que é a party do tutorial, e Reação em Cadeia); um Trio
+completado com um Coringa na corrente dispara o **Extra** dele (Reforço Total ou Compasso Total). Os níveis disparam em ordem
+Par → Trio → Quarteto e somam bônus, cada sinergia 1× por corrente. Feedback: nome a giz por nível, anel branco/azul/dourado (ícone
+fixo com "Reduzir flashes"), elo entre os retratos e acorde sintetizado que cresce com o nível. A 1ª descoberta de cada sinergia
+fica no save (`diario.sinergias`) e rende Estrelas (Par 3, Trio 5, Quarteto 10).
 
 **Menu de Opções** (Título e pausa): abas Vídeo (escala inteira ou preencher, resolução interna, tela cheia, FPS), Áudio (volumes),
 Controles e Acessibilidade. Nova opção é uma linha em `src/config/options.ts`.
@@ -69,7 +75,9 @@ src/
 │  ├─ RunState.ts          dados serializáveis da run
 │  ├─ Rng.ts               mulberry32 + FNV-1a, streams nomeados por seed
 │  ├─ InputManager.ts      Left/Right Shift por KeyboardEvent.code, sem repeat, Teclas de Aderência (GDD 15.4)
-│  ├─ SaveManager.ts       localStorage versionado com fallback em memória
+│  ├─ SaveManager.ts       localStorage versionado com fallback em memória (v2: `diario.duplas` virou `diario.sinergias`)
+│  ├─ synergyJournal.ts    registro de descoberta das sinergias e estrelas por nível
+│  ├─ synergyChime.ts      notas do acorde das sinergias por nível
 │  ├─ AudioDirector.ts     stems sincronizados + crossfade (aguardando as faixas)
 │  ├─ Telemetry.ts         log local de playtest (`shiftTelemetry.dump()` no console)
 │  ├─ animations.ts        nomes das animações do atlas e escolha por ação e direção
@@ -78,7 +86,8 @@ src/
 │  └─ services.ts          serviços globais + sessão da run
 ├─ systems/                PartySystem, GizMeter, RouletteSystem, NarrationSystem, BuffSystem (interpretador), EnemyBuffs,
 │                          MapGenerator (grafo 9.3), SpawnDirector (8.3/8.4), RoomBuilder (Phaser: monta a sala do template),
-│                          SynergySystem + SynergyEffects (sinergias e seus efeitos), AtlasLoader (atlas do Aseprite),
+│                          SynergySystem + SynergyEffects (sinergias e seus efeitos), SynergySfx (acorde em WebAudio),
+│                          AtlasLoader (atlas do Aseprite),
 │                          TimeTransitionFx (efeito da transição na câmera)
 ├─ combat/                 Arena (dano, status, projéteis, zonas, lasers, telégrafos) · kits.ts (os 8 kits do GDD 5.2)
 ├─ entities/               Hero (um corpo, troca o def no Right Shift), Enemy (atributos e status),
@@ -86,7 +95,7 @@ src/
 │  └─ behaviors/           um comportamento por inimigo: basic (E01–E06), elites (EL1, EL2), bosses (B1–B3)
 ├─ scenes/                 Boot, Preload, Title, Classroom (Presente), World (ação), Hud, Map, Boletim, RunEnd, Options
 ├─ shaders/                pipelines de WebGL (aberração cromática da transição)
-├─ ui/                     texto "a giz", relógio da aula (GDD 9.6), menus navegáveis, opções de vídeo
+├─ ui/                     texto "a giz", relógio da aula (GDD 9.6), menus navegáveis, opções de vídeo, synergyFeedback (anel e ícone)
 └─ data/                   heroes, buffs, morals, enemyBuffs, enemies, bosses, synergies (.json) + scenes/*.json (cenas narrativas)
                            + rooms/*.json (templates de sala 30×17 tiles: 6 de combate, arena, vazia)
 tests/                     Vitest
@@ -104,7 +113,7 @@ e capturam input. Novas cenas narrativas: basta soltar um `.json` em `src/data/s
 | Salas | trocar os templates JSON por `.tmj` do Tiled (`RoomBuilder` já separa colisão e pele); chegar a 12 layouts; perigos, coberturas destrutíveis e interativos por era; salas Pequena/Grande com câmera que segue | 9.4–9.5 |
 | Mapa | eventos reais (6 × 2 eras), itens restantes da loja (Página Arrancada, Apagador, Bilhete), escolha de 3 buffs após Elite, limite de elites por capítulo (6.4) | 7.5, 9.2 |
 | Inimigos | buffs do vilão agindo no mundo (aura, Blindagem, Explosivos…); animações de ataque e telégrafo ligadas aos comportamentos (A-10); pathfinding em volta de obstáculos; gamepad | 6, 7.4 |
-| Heróis | **Sinergias**: Trios, Quartetos, Extras de Coringa e registro no Diário (A-19); Nível da Lenda (8.1); números a calibrar no playtest | 5.3, 8.1 |
+| Heróis | tela do Diário com as sinergias como "????" (meta-progressão); Nível da Lenda (8.1); números das sinergias a calibrar no playtest | 5.3, 8.1, 8.2 |
 | Buffs | Apagador (consumível) e o resto da loja; Morais ainda sem efeito visual próprio além do balão; balancear valores | 7.4, 7.5 |
 | Presente | Atenção da turma, reações no hover, Diário de Classe, nível da Lenda (XP já é contado) | 5.5, 3.1 Q3, 8.1 |
 | Meta | Estrelas Douradas, Sala dos Professores, rebind de teclas e opções de acessibilidade (A-14) | 8.2, 14.1, 14.4 |
@@ -124,3 +133,11 @@ e capturam input. Novas cenas narrativas: basta soltar um `.json` em `src/data/s
 - **Sinergias (A-18), números que o GDD não define:** Coquetel no Ringue dura 3 s como os outros Pares; o Reforço vale por 3 s depois
   de usar a Habilidade (cobre o tiro carregado do Kenji) e não afeta áreas de dano direto; "envenenado" é uma marca de 3 s nos
   inimigos atingidos pela Tati (ela não aplica veneno); Alvo Parado conta qualquer atordoamento. Valores em `src/data/synergies.json`.
+- **Trios e Quartetos (A-19), leituras do GDD:** "atordoado" agora é só o atordoamento de golpe (Queda, Agarrão, Cobertura), não o
+  tranco de 90 ms do empurrão; Muralha de Gelo e Zona de Abate duram 1 s (valem para a Entrada que acontece na troca), Estilhaço e
+  Linha de Montagem 3 s; Cerco Fechado substitui o +25% do Alvo Marcado por +40% (não soma); Linha de Montagem explode inimigos
+  envenenados **ou** atordoados e dá a eles o bônus de Alvo Parado; o Estilhaço descongela o alvo para não repetir; "as Entradas
+  dispensam o CD global" do Ciclo Completo virou trocas sem CD global por 6 s; Reação em Cadeia vale para explosões e poças do
+  jogador (não para as ondas de impacto da Cida e do Jonas); Compasso Total soma com o Compasso de quem entrou (+50% para ele) e o
+  "+50% de raio ou alcance" vale para a onda da Cida (Muralha), o alcance da Rajada (Cerco) e as explosões dos outros Trios. O Extra
+  de Coringa conta se o Coringa passou pela corrente em qualquer ponto antes do Trio fechar.
