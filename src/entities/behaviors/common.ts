@@ -132,6 +132,10 @@ export class Investida {
     if (!this.acertou && Phaser.Math.Distance.Between(e.x, e.y, a.hero.x, a.hero.y) < 10 + e.hitRadius) {
       this.acertou = true;
       a.hooks.hitHero(o.dano, new Phaser.Math.Vector2(e.x - this.dir.x * 10, e.y - this.dir.y * 10), e);
+      if (!e.active) {
+        this.estado = 'parado';
+        return 'fim';
+      }
     }
     if (o.rastro && now - this.ultimoRastro > 70) {
       this.ultimoRastro = now;
