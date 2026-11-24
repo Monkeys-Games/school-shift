@@ -247,7 +247,8 @@ def render_animations(out_dir, animations, rest_frame, anchor_names):
             view_frames = anim['frames'][view_name] if isinstance(anim['frames'], dict) else anim['frames']
             first = len(frames) + 1
             turns = anim.get('face_turns', [0] * len(view_frames))
-            for frame, duration, face_turns in zip(view_frames, anim['durations'], turns):
+            stages = anim.get('stages', ['full'] * len(view_frames))
+            for frame, duration, face_turns, stage in zip(view_frames, anim['durations'], turns, stages):
                 scene.frame_set(frame)
                 pixels = anchor_pixels(scene, cam, anchor_names)
                 offsets = {
@@ -256,7 +257,7 @@ def render_animations(out_dir, animations, rest_frame, anchor_names):
                 }
                 index = len(frames) + 1
                 render_layers(scene, hidden_layers, os.path.join(out_dir, f'f{index:02d}'))
-                frames.append({'index': index, 'view': view_name, 'duration': duration, 'offsets': offsets, 'face_turns': face_turns})
+                frames.append({'index': index, 'view': view_name, 'duration': duration, 'offsets': offsets, 'face_turns': face_turns, 'stage': stage})
             tags.append([anim['tag'].format(view=view_name), first, len(frames), anim['direction']])
     restore_layers()
     with open(os.path.join(out_dir, 'meta.json'), 'w') as f:

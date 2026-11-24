@@ -40,14 +40,60 @@ def load_grid(path, cache):
     return g
 
 
+FLAT_TONES = {
+    'L': 'G', 'g': 'G', 'q': 'G',
+    'a': 'B', 'b': 'B', 'd': 'b',
+    'T': 'S', 's': 'S', 'k': 'S',
+    'e': 'i', 'I': 'i',
+    'Y': 'y', 'C': 'c', 'r': 'R',
+    'W': 'w', 'v': 'w',
+}
+OUTLINE = 'O'
+
+
+def family(ch):
+    return FLAT_TONES.get(ch, ch)
+
+
+def is_seam(g, x, y):
+    for nx, ny in ((x + 1, y), (x, y + 1)):
+        if nx >= len(g[0]) or ny >= len(g):
+            continue
+        neighbor = g[ny][nx]
+        if neighbor not in (None, OUTLINE) and family(neighbor) != family(g[y][x]):
+            return True
+    return False
+
+
+def outline_only(g):
+    seams = {(x, y) for y, row in enumerate(g) for x, ch in enumerate(row) if ch not in (None, OUTLINE) and is_seam(g, x, y)}
+    for y, row in enumerate(g):
+        for x, ch in enumerate(row):
+            if ch != OUTLINE:
+                row[x] = OUTLINE if (x, y) in seams else None
+
+
+def flat_colors(g):
+    for row in g:
+        for x, ch in enumerate(row):
+            if ch in FLAT_TONES:
+                row[x] = FLAT_TONES[ch]
+
+
+STAGES = {'outline': outline_only, 'flat': flat_colors}
+
+
 def finish_frame(frame, cache):
     name = f"f{frame['index']:02d}"
     layers = {layer: load_grid(os.path.join(RENDER_DIR, name, f'{layer}.png'), cache) for layer in LAYERS}
     add_details = DETAILS.get(frame['view'])
     if add_details:
         add_details(layers['corpo'], frame['offsets'], frame.get('face_turns', 0))
+    stage = STAGES.get(frame.get('stage', 'full'))
     for layer, g in layers.items():
         outline(g)
+        if stage:
+            stage(g)
         save(g, os.path.join(FRAMES_DIR, name), layer)
 
 

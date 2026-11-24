@@ -193,6 +193,8 @@ def walk_pose(i):
 
 
 CANVAS_CENTER_X = 1
+ENTRY_DURATIONS = [70, 70, 80]
+ENTRY_STAGES = ['outline', 'flat', 'full']
 DASH_FRAMES = {'down': [91, 92], 'up': [93, 94], 'side': [95, 96]}
 DASH_DURATIONS = [70, 70]
 DEATH_FRAMES = [101, 102, 103, 104, 105]
@@ -277,6 +279,10 @@ ANIMATIONS = {
         'direction': 'forward', 'side_variant': False,
     },
     'dash': {'frames': DASH_FRAMES, 'durations': DASH_DURATIONS, 'tag': 'aluno_kenji_passado_dash_{view}', 'direction': 'forward'},
+    'entry': {
+        'frames': [REST_FRAME] * len(ENTRY_STAGES), 'durations': ENTRY_DURATIONS, 'tag': 'aluno_kenji_passado_entry',
+        'direction': 'forward', 'side_variant': False, 'views': ['down'], 'stages': ENTRY_STAGES,
+    },
     'death': {
         'frames': DEATH_FRAMES, 'durations': DEATH_DURATIONS, 'tag': 'aluno_kenji_passado_death',
         'direction': 'forward', 'side_variant': False, 'views': ['down'], 'face_turns': DEATH_FACE_TURNS,

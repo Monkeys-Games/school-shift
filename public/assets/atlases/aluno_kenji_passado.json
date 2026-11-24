@@ -600,7 +600,7 @@
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
     "sourceSize": { "w": 64, "h": 64 },
-    "duration": 120
+    "duration": 70
    },
    {
     "filename": "aluno_kenji_passado 67.aseprite",
@@ -609,10 +609,19 @@
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
     "sourceSize": { "w": 64, "h": 64 },
-    "duration": 150
+    "duration": 70
    },
    {
     "filename": "aluno_kenji_passado 68.aseprite",
+    "frame": { "x": 0, "y": 0, "w": 64, "h": 64 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
+    "sourceSize": { "w": 64, "h": 64 },
+    "duration": 80
+   },
+   {
+    "filename": "aluno_kenji_passado 69.aseprite",
     "frame": { "x": 128, "y": 448, "w": 64, "h": 64 },
     "rotated": false,
     "trimmed": false,
@@ -621,7 +630,7 @@
     "duration": 120
    },
    {
-    "filename": "aluno_kenji_passado 69.aseprite",
+    "filename": "aluno_kenji_passado 70.aseprite",
     "frame": { "x": 192, "y": 448, "w": 64, "h": 64 },
     "rotated": false,
     "trimmed": false,
@@ -630,8 +639,26 @@
     "duration": 150
    },
    {
-    "filename": "aluno_kenji_passado 70.aseprite",
+    "filename": "aluno_kenji_passado 71.aseprite",
     "frame": { "x": 256, "y": 448, "w": 64, "h": 64 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
+    "sourceSize": { "w": 64, "h": 64 },
+    "duration": 120
+   },
+   {
+    "filename": "aluno_kenji_passado 72.aseprite",
+    "frame": { "x": 320, "y": 448, "w": 64, "h": 64 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
+    "sourceSize": { "w": 64, "h": 64 },
+    "duration": 150
+   },
+   {
+    "filename": "aluno_kenji_passado 73.aseprite",
+    "frame": { "x": 384, "y": 448, "w": 64, "h": 64 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
@@ -665,7 +692,8 @@
    { "name": "aluno_kenji_passado_dash_down", "from": 60, "to": 61, "direction": "forward", "color": "#000000ff" },
    { "name": "aluno_kenji_passado_dash_up", "from": 62, "to": 63, "direction": "forward", "color": "#000000ff" },
    { "name": "aluno_kenji_passado_dash_side", "from": 64, "to": 65, "direction": "forward", "color": "#000000ff" },
-   { "name": "aluno_kenji_passado_death", "from": 66, "to": 70, "direction": "forward", "color": "#000000ff" }
+   { "name": "aluno_kenji_passado_entry", "from": 66, "to": 68, "direction": "forward", "color": "#000000ff" },
+   { "name": "aluno_kenji_passado_death", "from": 69, "to": 73, "direction": "forward", "color": "#000000ff" }
   ]
  }
 }
