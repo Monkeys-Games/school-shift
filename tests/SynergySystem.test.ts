@@ -147,7 +147,37 @@ describe('SynergySystem wildcards (GDD 5.3)', () => {
     swapTo('kenji', 2000);
     expect(fired()).toEqual([SYNERGY_IDS.reinforcement, SYNERGY_IDS.tempo]);
     expect(system.isActive(SYNERGY_IDS.reinforcement, clock.now)).toBe(true);
-    expect(system.attackSpeedMultiplier(clock.now)).toBeCloseTo(1.25);
+    expect(system.bonusOwner(SYNERGY_IDS.reinforcement)).toBe('kenji');
+    expect(system.attackSpeedMultiplier(clock.now, 'kenji')).toBeCloseTo(1.25);
+    expect(system.beginSkill(clock.now, 'kenji')).toBe(true);
+  });
+
+  it('Reinforcement belongs to the hero who entered, not to whoever swaps in later', () => {
+    const { swapTo, system, clock } = setup(['cida', 'bene', 'kenji', 'duda']);
+    swapTo('bene', 0);
+    swapTo('kenji', 1000);
+    swapTo('cida', 2000);
+    expect(system.beginSkill(clock.now, 'cida')).toBe(false);
+    expect(system.beginSkill(clock.now, 'kenji')).toBe(true);
+  });
+
+  it('Compasso speeds up only the hero who entered', () => {
+    const { swapTo, system, clock } = setup(['cida', 'rafa', 'kenji', 'duda']);
+    swapTo('rafa', 0);
+    swapTo('cida', 1000);
+    expect(system.attackSpeedMultiplier(clock.now, 'cida')).toBeCloseTo(1.25);
+    swapTo('kenji', 2000);
+    expect(system.attackSpeedMultiplier(clock.now, 'kenji')).toBe(1);
+  });
+
+  it('the boosted Skill window ends when the hero swaps out, so the next Entry is not boosted', () => {
+    const { swapTo, system, clock } = setup(['cida', 'bene', 'kenji', 'duda']);
+    swapTo('bene', 0);
+    swapTo('kenji', 1000);
+    system.beginSkill(1100, 'kenji');
+    swapTo('duda', 1900);
+    swapTo('kenji', 2700);
+    expect(system.skillDamageMultiplier(clock.now, 'kenji')).toBe(1);
   });
 
   it('Reinforcement boosts the next Skill once', () => {

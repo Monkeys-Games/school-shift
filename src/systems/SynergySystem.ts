@@ -49,6 +49,7 @@ export class SynergySystem {
   private readonly lastActionAt = new Map<HeroId, number>();
   private readonly cooldownUntil = new Map<string, number>();
   private readonly activeUntil = new Map<string, number>();
+  private readonly bonusOwners = new Map<string, HeroId>();
   private readonly pairs: SynergyDef[];
   private readonly wildcards: Map<HeroId, SynergyDef>;
   private readonly unsubscribers: (() => void)[] = [];
@@ -88,6 +89,7 @@ export class SynergySystem {
   beginSkill(now: number, heroId: HeroId): boolean {
     const expiry = this.activeUntil.get(SYNERGY_IDS.reinforcement);
     if (expiry === undefined || now >= expiry) return false;
+    if (this.bonusOwners.get(SYNERGY_IDS.reinforcement) !== heroId) return false;
     this.activeUntil.delete(SYNERGY_IDS.reinforcement);
     this.reinforcedSkill = { heroId, until: now + BALANCE.synergy.reinforcedSkillWindowMs, previousExpiry: expiry };
     return true;
@@ -105,9 +107,14 @@ export class SynergySystem {
     return 1 + (this.definition(SYNERGY_IDS.reinforcement)?.valor ?? 0);
   }
 
-  attackSpeedMultiplier(now: number): number {
+  attackSpeedMultiplier(now: number, heroId: HeroId): number {
     if (!this.isActive(SYNERGY_IDS.tempo, now)) return 1;
+    if (this.bonusOwners.get(SYNERGY_IDS.tempo) !== heroId) return 1;
     return 1 + (this.definition(SYNERGY_IDS.tempo)?.valor ?? 0);
+  }
+
+  bonusOwner(id: string): HeroId | undefined {
+    return this.bonusOwners.get(id);
   }
 
   cancelChain(): void {
@@ -122,7 +129,7 @@ export class SynergySystem {
 
   private subscribe(): void {
     this.unsubscribers.push(
-      this.bus.on('party:swapOut', ({ heroId }) => (this.outgoing = heroId)),
+      this.bus.on('party:swapOut', ({ heroId }) => this.onSwapOut(heroId)),
       this.bus.on('party:swapIn', ({ heroId, forced }) => this.onSwap(heroId, forced)),
       this.bus.on('party:entryFired', ({ heroId }) => this.recordAction(heroId)),
       this.bus.on('player:skill', () => this.recordAction(activeHeroId(this.run))),
@@ -135,11 +142,24 @@ export class SynergySystem {
     this.lastActionAt.set(heroId, this.clock());
   }
 
+  private onSwapOut(heroId: HeroId): void {
+    this.outgoing = heroId;
+    if (this.reinforcedSkill?.heroId === heroId) this.reinforcedSkill = null;
+  }
+
+  private passBonusesThroughWildcard(outgoing: HeroId, incoming: HeroId): void {
+    if (!this.wildcards.has(outgoing)) return;
+    for (const [id, owner] of this.bonusOwners) {
+      if (owner === outgoing) this.bonusOwners.set(id, incoming);
+    }
+  }
+
   private onSwap(incoming: HeroId, forced: boolean): void {
     const now = this.clock();
     const outgoing = this.outgoing;
     this.outgoing = null;
     this.enteredAt.set(incoming, now);
+    if (outgoing && !forced) this.passBonusesThroughWildcard(outgoing, incoming);
     if (!outgoing || forced || !this.actedSinceEntering(outgoing, now)) {
       this.resetChain();
       return;
@@ -184,6 +204,7 @@ export class SynergySystem {
     this.chain.fired.add(synergy.id);
     this.cooldownUntil.set(synergy.id, now + BALANCE.synergy.cooldownMs);
     this.activeUntil.set(synergy.id, now + synergy.duracaoMs);
+    if (synergy.corrente.at(-1) === ANY_HERO) this.bonusOwners.set(synergy.id, heroes[heroes.length - 1]);
     this.bus.emit('party:synergy', { id: synergy.id, level: synergy.nivel, heroes });
   }
 }

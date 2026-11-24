@@ -530,7 +530,7 @@ export class WorldScene extends Phaser.Scene {
   private attack(pontoMouse: Phaser.Math.Vector2 | null): void {
     const now = this.time.now;
     if (now < this.attackReadyAt || this.emTransicao || this.hero.carregandoDesde !== null) return;
-    this.attackReadyAt = now + (this.hero.def.ataque.cadencia * 1000) / this.s.synergies.attackSpeedMultiplier(now);
+    this.attackReadyAt = now + (this.hero.def.ataque.cadencia * 1000) / this.s.synergies.attackSpeedMultiplier(now, this.hero.def.id);
     this.miraMouse = pontoMouse;
     const c = this.ctx(pontoMouse);
     if (!this.hero.bloqueando(now)) this.hero.facing.copy(c.mira);
