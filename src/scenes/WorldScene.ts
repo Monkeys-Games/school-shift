@@ -700,7 +700,7 @@ export class WorldScene extends Phaser.Scene {
     this.poof(this.hero.x, this.hero.y);
     this.hero.setDef(hero(heroId));
     this.hero.playAction('entry');
-    this.hero.flash(0xffffff, BALANCE.partySwap.animMs);
+    this.flashHero(0xffffff, BALANCE.partySwap.animMs);
     this.invulUntil = Math.max(this.invulUntil, now + BALANCE.partySwap.invulMs);
 
     if (forced) {
@@ -894,8 +894,8 @@ export class WorldScene extends Phaser.Scene {
     this.hero.setPosition(ponto.x, ponto.y);
     this.invulUntil = now + 1000;
     this.historico = [];
-    this.hero.flash(0x9fdcff, 250);
-    this.cameras.main.flash(200, 120, 160, 255);
+    this.flashHero(0x9fdcff, 250);
+    this.flashScreen(200, 120, 160, 255);
     this.say('Déjà Vu! (3 segundos atrás…)', INK.azul);
     return true;
   }
@@ -961,6 +961,16 @@ export class WorldScene extends Phaser.Scene {
   /** Tremor de câmera respeitando a opção de acessibilidade. */
   private shake(ms: number, intensidade: number): void {
     if (save.data.opcoes.tremorTela) this.cameras.main.shake(ms, intensidade);
+  }
+
+  private flashHero(color: number, ms: number): void {
+    if (save.data.opcoes.reduzirFlashes) return;
+    this.hero.flash(color, ms);
+  }
+
+  private flashScreen(ms: number, red: number, green: number, blue: number): void {
+    if (save.data.opcoes.reduzirFlashes) return;
+    this.cameras.main.flash(ms, red, green, blue);
   }
 
   /** Zoom de efeito relativo ao zoom-base da tela (que muda com a resolução escolhida). */
