@@ -121,6 +121,21 @@ describe('SynergySystem quartets (GDD 5.3)', () => {
     expect(system.swapCooldownWaived()).toBe(false);
   });
 
+  it('the swap that closes Ciclo Completo already skips the global cooldown', () => {
+    const { swapInOrder, swapTo, denied, run } = synergyHarness();
+    swapInOrder(TUTORIAL_CHAIN);
+    expect(swapTo('livia', 3100)).toBe(true);
+    expect(denied()).toEqual([]);
+    expect(run.party[run.ativo]).toBe('livia');
+  });
+
+  it('a regular swap still pays the global cooldown', () => {
+    const { swapTo, denied } = synergyHarness();
+    swapTo('livia', 0);
+    expect(swapTo('duda', 100)).toBe(false);
+    expect(denied()).toEqual(['cooldown']);
+  });
+
   it('each named synergy fires at most once per chain', () => {
     const { swapInOrder, fired } = synergyHarness();
     swapInOrder([...TUTORIAL_CHAIN, ...TUTORIAL_CHAIN], 0, 900);
