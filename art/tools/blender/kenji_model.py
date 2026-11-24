@@ -208,7 +208,7 @@ STRING_MIDDLE = (STRING_X, -1, 31)
 STRING_BOTTOM = (STRING_X, -1, 5)
 DRAW_PULL = 6
 NOCK = (STRING_X + DRAW_PULL, -1, 31)
-TOGGLED_PARTS = ['arrow_shaft', 'arrow_head', 'arrow_fletch', 'release_smear']
+TOGGLED_PARTS = ['arrow_shaft', 'arrow_head', 'arrow_fletch', 'release_smear', 'charge_glow', 'pierce_smear']
 
 
 def build_string(coll):
@@ -231,6 +231,8 @@ def build_arrow(coll):
     capsule_between('arrow_head', (tip_x + 2.5, -1, 31), (tip_x, -1, 31), 1.2, coll, 'clip', radius_end=0.2)
     capsule_between('arrow_fletch', (NOCK[0] - 0.5, -1, 31), (NOCK[0] - 3.5, -1, 31), 1.1, coll, 'fletch')
     capsule_between('release_smear', (-27, -1, 31), (-36, -1, 31), 0.7, coll, 'string')
+    ellipsoid('charge_glow', (tip_x, -1, 31), (2.2, 2.2, 2.2), coll, 'gold', segments=12)
+    capsule_between('pierce_smear', (-26, -1, 31), (-38, -1, 31), 1.7, coll, 'gold', radius_end=0.8)
     for name in TOGGLED_PARTS:
         bpy.data.objects[name].hide_render = True
 

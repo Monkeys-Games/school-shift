@@ -64,7 +64,7 @@
    },
    {
     "filename": "aluno_kenji_passado 7.aseprite",
-    "frame": { "x": 0, "y": 64, "w": 64, "h": 64 },
+    "frame": { "x": 448, "y": 0, "w": 64, "h": 64 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
@@ -73,7 +73,7 @@
    },
    {
     "filename": "aluno_kenji_passado 8.aseprite",
-    "frame": { "x": 64, "y": 64, "w": 64, "h": 64 },
+    "frame": { "x": 0, "y": 64, "w": 64, "h": 64 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
@@ -82,7 +82,7 @@
    },
    {
     "filename": "aluno_kenji_passado 9.aseprite",
-    "frame": { "x": 128, "y": 64, "w": 64, "h": 64 },
+    "frame": { "x": 64, "y": 64, "w": 64, "h": 64 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
@@ -91,7 +91,7 @@
    },
    {
     "filename": "aluno_kenji_passado 10.aseprite",
-    "frame": { "x": 192, "y": 64, "w": 64, "h": 64 },
+    "frame": { "x": 128, "y": 64, "w": 64, "h": 64 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
@@ -100,7 +100,7 @@
    },
    {
     "filename": "aluno_kenji_passado 11.aseprite",
-    "frame": { "x": 256, "y": 64, "w": 64, "h": 64 },
+    "frame": { "x": 192, "y": 64, "w": 64, "h": 64 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
@@ -109,7 +109,7 @@
    },
    {
     "filename": "aluno_kenji_passado 12.aseprite",
-    "frame": { "x": 320, "y": 64, "w": 64, "h": 64 },
+    "frame": { "x": 256, "y": 64, "w": 64, "h": 64 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
@@ -118,7 +118,7 @@
    },
    {
     "filename": "aluno_kenji_passado 13.aseprite",
-    "frame": { "x": 384, "y": 64, "w": 64, "h": 64 },
+    "frame": { "x": 320, "y": 64, "w": 64, "h": 64 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
@@ -127,7 +127,7 @@
    },
    {
     "filename": "aluno_kenji_passado 14.aseprite",
-    "frame": { "x": 0, "y": 128, "w": 64, "h": 64 },
+    "frame": { "x": 384, "y": 64, "w": 64, "h": 64 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
@@ -136,7 +136,7 @@
    },
    {
     "filename": "aluno_kenji_passado 15.aseprite",
-    "frame": { "x": 64, "y": 128, "w": 64, "h": 64 },
+    "frame": { "x": 448, "y": 64, "w": 64, "h": 64 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
@@ -145,7 +145,7 @@
    },
    {
     "filename": "aluno_kenji_passado 16.aseprite",
-    "frame": { "x": 128, "y": 128, "w": 64, "h": 64 },
+    "frame": { "x": 0, "y": 128, "w": 64, "h": 64 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
@@ -154,7 +154,7 @@
    },
    {
     "filename": "aluno_kenji_passado 17.aseprite",
-    "frame": { "x": 192, "y": 128, "w": 64, "h": 64 },
+    "frame": { "x": 64, "y": 128, "w": 64, "h": 64 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
@@ -163,7 +163,7 @@
    },
    {
     "filename": "aluno_kenji_passado 18.aseprite",
-    "frame": { "x": 256, "y": 128, "w": 64, "h": 64 },
+    "frame": { "x": 128, "y": 128, "w": 64, "h": 64 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
@@ -172,7 +172,7 @@
    },
    {
     "filename": "aluno_kenji_passado 19.aseprite",
-    "frame": { "x": 320, "y": 128, "w": 64, "h": 64 },
+    "frame": { "x": 192, "y": 128, "w": 64, "h": 64 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
@@ -181,7 +181,7 @@
    },
    {
     "filename": "aluno_kenji_passado 20.aseprite",
-    "frame": { "x": 384, "y": 128, "w": 64, "h": 64 },
+    "frame": { "x": 256, "y": 128, "w": 64, "h": 64 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
@@ -190,7 +190,7 @@
    },
    {
     "filename": "aluno_kenji_passado 21.aseprite",
-    "frame": { "x": 0, "y": 192, "w": 64, "h": 64 },
+    "frame": { "x": 320, "y": 128, "w": 64, "h": 64 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
@@ -199,7 +199,7 @@
    },
    {
     "filename": "aluno_kenji_passado 22.aseprite",
-    "frame": { "x": 64, "y": 192, "w": 64, "h": 64 },
+    "frame": { "x": 384, "y": 128, "w": 64, "h": 64 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
@@ -208,7 +208,7 @@
    },
    {
     "filename": "aluno_kenji_passado 23.aseprite",
-    "frame": { "x": 128, "y": 192, "w": 64, "h": 64 },
+    "frame": { "x": 448, "y": 128, "w": 64, "h": 64 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
@@ -217,7 +217,7 @@
    },
    {
     "filename": "aluno_kenji_passado 24.aseprite",
-    "frame": { "x": 192, "y": 192, "w": 64, "h": 64 },
+    "frame": { "x": 0, "y": 192, "w": 64, "h": 64 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
@@ -226,7 +226,7 @@
    },
    {
     "filename": "aluno_kenji_passado 25.aseprite",
-    "frame": { "x": 256, "y": 192, "w": 64, "h": 64 },
+    "frame": { "x": 64, "y": 192, "w": 64, "h": 64 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
@@ -235,7 +235,7 @@
    },
    {
     "filename": "aluno_kenji_passado 26.aseprite",
-    "frame": { "x": 320, "y": 192, "w": 64, "h": 64 },
+    "frame": { "x": 128, "y": 192, "w": 64, "h": 64 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
@@ -244,7 +244,7 @@
    },
    {
     "filename": "aluno_kenji_passado 27.aseprite",
-    "frame": { "x": 384, "y": 192, "w": 64, "h": 64 },
+    "frame": { "x": 192, "y": 192, "w": 64, "h": 64 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
@@ -253,7 +253,7 @@
    },
    {
     "filename": "aluno_kenji_passado 28.aseprite",
-    "frame": { "x": 0, "y": 256, "w": 64, "h": 64 },
+    "frame": { "x": 256, "y": 192, "w": 64, "h": 64 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
@@ -262,7 +262,7 @@
    },
    {
     "filename": "aluno_kenji_passado 29.aseprite",
-    "frame": { "x": 64, "y": 256, "w": 64, "h": 64 },
+    "frame": { "x": 320, "y": 192, "w": 64, "h": 64 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
@@ -271,7 +271,7 @@
    },
    {
     "filename": "aluno_kenji_passado 30.aseprite",
-    "frame": { "x": 128, "y": 256, "w": 64, "h": 64 },
+    "frame": { "x": 384, "y": 192, "w": 64, "h": 64 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
@@ -280,7 +280,7 @@
    },
    {
     "filename": "aluno_kenji_passado 31.aseprite",
-    "frame": { "x": 192, "y": 256, "w": 64, "h": 64 },
+    "frame": { "x": 448, "y": 192, "w": 64, "h": 64 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
@@ -289,7 +289,7 @@
    },
    {
     "filename": "aluno_kenji_passado 32.aseprite",
-    "frame": { "x": 256, "y": 256, "w": 64, "h": 64 },
+    "frame": { "x": 0, "y": 256, "w": 64, "h": 64 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
@@ -298,7 +298,7 @@
    },
    {
     "filename": "aluno_kenji_passado 33.aseprite",
-    "frame": { "x": 320, "y": 256, "w": 64, "h": 64 },
+    "frame": { "x": 64, "y": 256, "w": 64, "h": 64 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
@@ -307,7 +307,7 @@
    },
    {
     "filename": "aluno_kenji_passado 34.aseprite",
-    "frame": { "x": 384, "y": 256, "w": 64, "h": 64 },
+    "frame": { "x": 128, "y": 256, "w": 64, "h": 64 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
@@ -316,7 +316,7 @@
    },
    {
     "filename": "aluno_kenji_passado 35.aseprite",
-    "frame": { "x": 0, "y": 320, "w": 64, "h": 64 },
+    "frame": { "x": 192, "y": 256, "w": 64, "h": 64 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
@@ -325,7 +325,7 @@
    },
    {
     "filename": "aluno_kenji_passado 36.aseprite",
-    "frame": { "x": 64, "y": 320, "w": 64, "h": 64 },
+    "frame": { "x": 256, "y": 256, "w": 64, "h": 64 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
@@ -334,7 +334,7 @@
    },
    {
     "filename": "aluno_kenji_passado 37.aseprite",
-    "frame": { "x": 128, "y": 320, "w": 64, "h": 64 },
+    "frame": { "x": 320, "y": 256, "w": 64, "h": 64 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
@@ -343,7 +343,7 @@
    },
    {
     "filename": "aluno_kenji_passado 38.aseprite",
-    "frame": { "x": 192, "y": 320, "w": 64, "h": 64 },
+    "frame": { "x": 384, "y": 256, "w": 64, "h": 64 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
@@ -352,7 +352,7 @@
    },
    {
     "filename": "aluno_kenji_passado 39.aseprite",
-    "frame": { "x": 256, "y": 320, "w": 64, "h": 64 },
+    "frame": { "x": 448, "y": 256, "w": 64, "h": 64 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
@@ -361,7 +361,7 @@
    },
    {
     "filename": "aluno_kenji_passado 40.aseprite",
-    "frame": { "x": 320, "y": 320, "w": 64, "h": 64 },
+    "frame": { "x": 0, "y": 320, "w": 64, "h": 64 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
@@ -370,12 +370,174 @@
    },
    {
     "filename": "aluno_kenji_passado 41.aseprite",
-    "frame": { "x": 384, "y": 320, "w": 64, "h": 64 },
+    "frame": { "x": 64, "y": 320, "w": 64, "h": 64 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
     "sourceSize": { "w": 64, "h": 64 },
     "duration": 100
+   },
+   {
+    "filename": "aluno_kenji_passado 42.aseprite",
+    "frame": { "x": 128, "y": 320, "w": 64, "h": 64 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
+    "sourceSize": { "w": 64, "h": 64 },
+    "duration": 150
+   },
+   {
+    "filename": "aluno_kenji_passado 43.aseprite",
+    "frame": { "x": 192, "y": 320, "w": 64, "h": 64 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
+    "sourceSize": { "w": 64, "h": 64 },
+    "duration": 150
+   },
+   {
+    "filename": "aluno_kenji_passado 44.aseprite",
+    "frame": { "x": 256, "y": 320, "w": 64, "h": 64 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
+    "sourceSize": { "w": 64, "h": 64 },
+    "duration": 150
+   },
+   {
+    "filename": "aluno_kenji_passado 45.aseprite",
+    "frame": { "x": 320, "y": 320, "w": 64, "h": 64 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
+    "sourceSize": { "w": 64, "h": 64 },
+    "duration": 150
+   },
+   {
+    "filename": "aluno_kenji_passado 46.aseprite",
+    "frame": { "x": 384, "y": 320, "w": 64, "h": 64 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
+    "sourceSize": { "w": 64, "h": 64 },
+    "duration": 150
+   },
+   {
+    "filename": "aluno_kenji_passado 47.aseprite",
+    "frame": { "x": 448, "y": 320, "w": 64, "h": 64 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
+    "sourceSize": { "w": 64, "h": 64 },
+    "duration": 150
+   },
+   {
+    "filename": "aluno_kenji_passado 48.aseprite",
+    "frame": { "x": 0, "y": 384, "w": 64, "h": 64 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
+    "sourceSize": { "w": 64, "h": 64 },
+    "duration": 80
+   },
+   {
+    "filename": "aluno_kenji_passado 49.aseprite",
+    "frame": { "x": 64, "y": 384, "w": 64, "h": 64 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
+    "sourceSize": { "w": 64, "h": 64 },
+    "duration": 100
+   },
+   {
+    "filename": "aluno_kenji_passado 50.aseprite",
+    "frame": { "x": 128, "y": 384, "w": 64, "h": 64 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
+    "sourceSize": { "w": 64, "h": 64 },
+    "duration": 120
+   },
+   {
+    "filename": "aluno_kenji_passado 51.aseprite",
+    "frame": { "x": 64, "y": 256, "w": 64, "h": 64 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
+    "sourceSize": { "w": 64, "h": 64 },
+    "duration": 150
+   },
+   {
+    "filename": "aluno_kenji_passado 52.aseprite",
+    "frame": { "x": 192, "y": 384, "w": 64, "h": 64 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
+    "sourceSize": { "w": 64, "h": 64 },
+    "duration": 80
+   },
+   {
+    "filename": "aluno_kenji_passado 53.aseprite",
+    "frame": { "x": 256, "y": 384, "w": 64, "h": 64 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
+    "sourceSize": { "w": 64, "h": 64 },
+    "duration": 100
+   },
+   {
+    "filename": "aluno_kenji_passado 54.aseprite",
+    "frame": { "x": 320, "y": 384, "w": 64, "h": 64 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
+    "sourceSize": { "w": 64, "h": 64 },
+    "duration": 120
+   },
+   {
+    "filename": "aluno_kenji_passado 55.aseprite",
+    "frame": { "x": 320, "y": 256, "w": 64, "h": 64 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
+    "sourceSize": { "w": 64, "h": 64 },
+    "duration": 150
+   },
+   {
+    "filename": "aluno_kenji_passado 56.aseprite",
+    "frame": { "x": 384, "y": 384, "w": 64, "h": 64 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
+    "sourceSize": { "w": 64, "h": 64 },
+    "duration": 80
+   },
+   {
+    "filename": "aluno_kenji_passado 57.aseprite",
+    "frame": { "x": 448, "y": 384, "w": 64, "h": 64 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
+    "sourceSize": { "w": 64, "h": 64 },
+    "duration": 100
+   },
+   {
+    "filename": "aluno_kenji_passado 58.aseprite",
+    "frame": { "x": 0, "y": 448, "w": 64, "h": 64 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
+    "sourceSize": { "w": 64, "h": 64 },
+    "duration": 120
+   },
+   {
+    "filename": "aluno_kenji_passado 59.aseprite",
+    "frame": { "x": 64, "y": 320, "w": 64, "h": 64 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 64, "h": 64 },
+    "sourceSize": { "w": 64, "h": 64 },
+    "duration": 150
    }
  ],
  "meta": {
@@ -383,7 +545,7 @@
   "version": "1.3.18.6-13-ge593180ee-dev",
   "image": "aluno_kenji_passado.png",
   "format": "RGBA8888",
-  "size": { "w": 448, "h": 384 },
+  "size": { "w": 512, "h": 512 },
   "scale": "1",
   "frameTags": [
    { "name": "aluno_kenji_passado_idle_down", "from": 0, "to": 3, "direction": "pingpong", "color": "#000000ff" },
@@ -394,7 +556,13 @@
    { "name": "aluno_kenji_passado_walk_side", "from": 24, "to": 29, "direction": "forward", "color": "#000000ff" },
    { "name": "aluno_kenji_passado_attack_down", "from": 30, "to": 33, "direction": "forward", "color": "#000000ff" },
    { "name": "aluno_kenji_passado_attack_up", "from": 34, "to": 37, "direction": "forward", "color": "#000000ff" },
-   { "name": "aluno_kenji_passado_attack_side", "from": 38, "to": 41, "direction": "forward", "color": "#000000ff" }
+   { "name": "aluno_kenji_passado_attack_side", "from": 38, "to": 41, "direction": "forward", "color": "#000000ff" },
+   { "name": "aluno_kenji_passado_skill_hold_down", "from": 42, "to": 43, "direction": "forward", "color": "#000000ff" },
+   { "name": "aluno_kenji_passado_skill_hold_up", "from": 44, "to": 45, "direction": "forward", "color": "#000000ff" },
+   { "name": "aluno_kenji_passado_skill_hold_side", "from": 46, "to": 47, "direction": "forward", "color": "#000000ff" },
+   { "name": "aluno_kenji_passado_skill_down", "from": 48, "to": 51, "direction": "forward", "color": "#000000ff" },
+   { "name": "aluno_kenji_passado_skill_up", "from": 52, "to": 55, "direction": "forward", "color": "#000000ff" },
+   { "name": "aluno_kenji_passado_skill_side", "from": 56, "to": 59, "direction": "forward", "color": "#000000ff" }
   ]
  }
 }

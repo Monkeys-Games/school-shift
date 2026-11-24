@@ -82,6 +82,23 @@ ATTACK_STEPS = [
     {'free_arm_target': 'release', 'chest': (0, 0, -6), 'head': 0},
     {'free_arm_target': 'nock', 'free_arm_blend': 0.4, 'chest': 0, 'head': 0, 'lowered': True},
 ]
+CHARGED = ARROW_PARTS + ['charge_glow']
+HOLD_STEPS = [
+    {'pull': kenji_model.DRAW_PULL, 'show': ARROW_PARTS, 'free_arm_target': 'nock', 'chest': -4, 'head': 2},
+    {'pull': kenji_model.DRAW_PULL, 'show': CHARGED, 'free_arm_target': 'nock', 'chest': -4, 'head': 2, 'lift': 1},
+]
+SKILL_STEPS = [
+    {'show': ['pierce_smear'], 'free_arm_target': 'release', 'chest': -5, 'head': 3, 'lift': 2},
+    {'show': ['release_smear'], 'free_arm_target': 'release', 'chest': -4, 'head': 2, 'lift': 2},
+    {'free_arm_target': 'release', 'chest': (-2, 0, -6), 'head': 0},
+    {'free_arm_target': 'nock', 'free_arm_blend': 0.4, 'chest': 0, 'head': 0, 'lowered': True},
+]
+SIDE_LIFT_DEGREES = 1
+STEP_KEYS = ('chest', 'head', 'lowered', 'lift')
+HOLD_FRAMES = {'down': [61, 62], 'up': [71, 72], 'side': [81, 82]}
+HOLD_DURATIONS = [150, 150]
+SKILL_FRAMES = {'down': [63, 64, 65, 66], 'up': [73, 74, 75, 76], 'side': [83, 84, 85, 86]}
+SKILL_DURATIONS = [80, 100, 120, 150]
 
 
 class KenjiExtras:
@@ -119,21 +136,31 @@ def place_bow(rig, location, degrees):
 
 def side_bow(step):
     share = 0.5 if step.get('lowered') else 1.0
+    raise_degrees = SIDE_AIM_RAISE * share + SIDE_LIFT_DEGREES * step.get('lift', 0)
     return {
-        'arm_bow': (0, SIDE_AIM_RAISE * share, SIDE_AIM_TURN * share),
-        'bow_grip': (SIDE_AIM_CANT * share, -SIDE_AIM_RAISE * share, 0),
+        'arm_bow': (0, raise_degrees, SIDE_AIM_TURN * share),
+        'bow_grip': (SIDE_AIM_CANT * share, -raise_degrees, 0),
     }
 
 
-def attack_pose(view, i):
-    step = ATTACK_STEPS[i]
-    pose = {key: value for key, value in step.items() if key not in ('chest', 'head', 'lowered')}
+def screen_bow(view, step):
+    location, degrees = SCREEN_AIM[view]['lowered' if step.get('lowered') else 'raised']
+    lifted = (location[0], location[1], location[2] + step.get('lift', 0))
+    return lifted, degrees
+
+
+def bow_pose(view, step):
+    pose = {key: value for key, value in step.items() if key not in STEP_KEYS}
     pose['rotate'] = {'chest': step['chest'], 'head': step['head']}
     if view == 'side':
         pose['rotate'].update(side_bow(step))
     else:
-        pose['bow_world'] = SCREEN_AIM[view]['lowered' if step.get('lowered') else 'raised']
+        pose['bow_world'] = screen_bow(view, step)
     return pose
+
+
+def bow_sequence(frames, steps):
+    return [(frame, bow_pose(view, steps[i])) for view, view_frames in frames.items() for i, frame in enumerate(view_frames)]
 
 
 def idle_pose(i):
@@ -169,8 +196,9 @@ def keyed_poses():
     poses = [(REST_FRAME, {})]
     poses += [(frame, idle_pose(i)) for i, frame in enumerate(IDLE_FRAMES)]
     poses += [(frame, walk_pose(i)) for i, frame in enumerate(WALK_FRAMES)]
-    for view, frames in ATTACK_FRAMES.items():
-        poses += [(frame, attack_pose(view, i)) for i, frame in enumerate(frames)]
+    poses += bow_sequence(ATTACK_FRAMES, ATTACK_STEPS)
+    poses += bow_sequence(HOLD_FRAMES, HOLD_STEPS)
+    poses += bow_sequence(SKILL_FRAMES, SKILL_STEPS)
     return poses
 
 
@@ -179,6 +207,14 @@ ANIMATIONS = {
     'walk': {'frames': WALK_FRAMES, 'durations': [WALK_DURATION] * len(WALK_FRAMES), 'tag': 'aluno_kenji_passado_walk_{view}', 'direction': 'forward'},
     'attack': {
         'frames': ATTACK_FRAMES, 'durations': ATTACK_DURATIONS, 'tag': 'aluno_kenji_passado_attack_{view}',
+        'direction': 'forward', 'side_variant': False,
+    },
+    'skill_hold': {
+        'frames': HOLD_FRAMES, 'durations': HOLD_DURATIONS, 'tag': 'aluno_kenji_passado_skill_hold_{view}',
+        'direction': 'forward', 'side_variant': False,
+    },
+    'skill': {
+        'frames': SKILL_FRAMES, 'durations': SKILL_DURATIONS, 'tag': 'aluno_kenji_passado_skill_{view}',
         'direction': 'forward', 'side_variant': False,
     },
 }
@@ -190,7 +226,7 @@ def main():
     pixel_rig.key_all(rig, rest_local, FEET, keyed_poses(), kenji_model.TOGGLED_PARTS, KenjiExtras())
     scene = bpy.context.scene
     scene.frame_start = REST_FRAME
-    scene.frame_end = ATTACK_FRAMES['side'][-1]
+    scene.frame_end = SKILL_FRAMES['side'][-1]
     count = pixel_rig.render_animations(RENDER_DIR, ANIMATIONS, REST_FRAME, list(DETAIL_ANCHORS))
     scene.frame_set(REST_FRAME)
     bpy.ops.wm.save_as_mainfile(filepath=BLEND_PATH)
