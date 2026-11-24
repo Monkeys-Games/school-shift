@@ -59,6 +59,18 @@ fica no save (`diario.sinergias`) e rende Estrelas (Par 3, Trio 5, Quarteto 10).
 **Menu de Opções** (Título e pausa): abas Vídeo (escala inteira ou preencher, resolução interna, tela cheia, FPS), Áudio (volumes),
 Controles e Acessibilidade. Nova opção é uma linha em `src/config/options.ts`.
 
+**Acessibilidade (A-14, GDD 14.1, 14.3, 14.4):**
+- **Troca de teclas** na aba Controles: Enter captura a próxima tecla, ←→ escolhe a tecla principal ou a alternativa, Backspace apaga,
+  Esc cancela. Tecla que já é de outra ação troca de lugar com ela (com aviso). "Restaurar padrão" volta tudo. As teclas ficam no save.
+- **Modo uma mão:** tudo do lado esquerdo do teclado (Q aula, E trocar, R habilidade, F ataca com mira automática, Espaço dash,
+  G interage). As teclas travadas por ele aparecem apagadas na aba Controles.
+- **Filtro de daltonismo** (Protanopia, Deuteranopia, Tritanopia): shader que corrige as cores da tela inteira.
+- **Reduzir flashes** e **Tremor de tela**, já respeitados pela transição, sinergias e câmera.
+- **Dicas do tutorial** (desligáveis): "WASD move · J ataca" ao entrar na sala, a tecla de trocar perto dos retratos depois da 1ª
+  morte de inimigo, "Giz cheio! Volte para a aula." e "freia a roleta" na sala de aula. Cada dica some quando o jogador faz a ação e o
+  aprendizado fica no save. Trocar de aluno com o Giz cheio e a sala limpa lembra que Shift da esquerda é tempo e o da direita é turma.
+- As teclas mostradas no Título, na HUD e nas dicas vêm das teclas atuais (com o nome da tecla no layout do teclado do jogador).
+
 Arte e áudio ainda são placeholders gerados em código (`PreloadScene`). Atlas do Aseprite (PNG + JSON) colocados em
 `public/assets/atlases/` entram sozinhos e substituem os placeholders de heróis, inimigos e chefes (convenção de nomes em
 `docs/WORKFLOW_EQUIPE.md`, seção 1).
@@ -83,19 +95,26 @@ src/
 │  ├─ animations.ts        nomes das animações do atlas e escolha por ação e direção
 │  ├─ timeTransitionFx.ts  curvas da transição do Left Shift (dessaturação, aberração, hue)
 │  ├─ displayLayout.ts     contas de escala e resolução interna
+│  ├─ keyBindings.ts       troca de teclas, modo uma mão e saneamento das teclas do save
+│  ├─ keyNames.ts          nome de cada tecla na tela (segue o layout do teclado)
+│  ├─ controlsSummary.ts   texto de controles do Título a partir das teclas atuais
+│  ├─ colorFilters.ts      matrizes de cor dos filtros de daltonismo
+│  ├─ onboarding.ts        quando cada dica do tutorial aparece e some
+│  ├─ onboardingHints.ts   texto, tecla e posição de cada dica
 │  └─ services.ts          serviços globais + sessão da run
 ├─ systems/                PartySystem, GizMeter, RouletteSystem, NarrationSystem, BuffSystem (interpretador), EnemyBuffs,
 │                          MapGenerator (grafo 9.3), SpawnDirector (8.3/8.4), RoomBuilder (Phaser: monta a sala do template),
 │                          SynergySystem + SynergyEffects (sinergias e seus efeitos), SynergySfx (acorde em WebAudio),
 │                          AtlasLoader (atlas do Aseprite),
-│                          TimeTransitionFx (efeito da transição na câmera)
+│                          TimeTransitionFx (efeito da transição na câmera), ColorFilterFx (filtro de daltonismo nas cenas)
 ├─ combat/                 Arena (dano, status, projéteis, zonas, lasers, telégrafos) · kits.ts (os 8 kits do GDD 5.2)
 ├─ entities/               Hero (um corpo, troca o def no Right Shift), Enemy (atributos e status),
 │                          SpriteAnimator (animação do atlas ou placeholder, caixa de colisão fixa)
 │  └─ behaviors/           um comportamento por inimigo: basic (E01–E06), elites (EL1, EL2), bosses (B1–B3)
 ├─ scenes/                 Boot, Preload, Title, Classroom (Presente), World (ação), Hud, Map, Boletim, RunEnd, Options
-├─ shaders/                pipelines de WebGL (aberração cromática da transição)
-├─ ui/                     texto "a giz", relógio da aula (GDD 9.6), menus navegáveis, opções de vídeo, synergyFeedback (anel e ícone)
+├─ shaders/                pipelines de WebGL (aberração cromática da transição, ColorFilterPipeline do daltonismo)
+├─ ui/                     texto "a giz", relógio da aula (GDD 9.6), menus navegáveis, opções de vídeo, synergyFeedback (anel e ícone),
+│                          keycapHint (balão de dica com a tecla desenhada)
 └─ data/                   heroes, buffs, morals, enemyBuffs, enemies, bosses, synergies (.json) + scenes/*.json (cenas narrativas)
                            + rooms/*.json (templates de sala 30×17 tiles: 6 de combate, arena, vazia)
 tests/                     Vitest
@@ -116,7 +135,8 @@ e capturam input. Novas cenas narrativas: basta soltar um `.json` em `src/data/s
 | Heróis | tela do Diário com as sinergias como "????" (meta-progressão); Nível da Lenda (8.1); números das sinergias a calibrar no playtest | 5.3, 8.1, 8.2 |
 | Buffs | Apagador (consumível) e o resto da loja; Morais ainda sem efeito visual próprio além do balão; balancear valores | 7.4, 7.5 |
 | Presente | Atenção da turma, reações no hover, Diário de Classe, nível da Lenda (XP já é contado) | 5.5, 3.1 Q3, 8.1 |
-| Meta | Estrelas Douradas, Sala dos Professores, rebind de teclas e opções de acessibilidade (A-14) | 8.2, 14.1, 14.4 |
+| Meta | Estrelas Douradas, Sala dos Professores | 8.2 |
+| Acessibilidade | teclas da sala de aula (frear, escolher opção) ainda fixas, fora da troca de teclas | 14.1 |
 | Feedback | traço de giz da transição (FX02), juice de combate (A-09), VFX das sinergias (A-12), música adaptativa (A-11), SFX | 3.2.3, 12, 13 |
 
 ## Pontos para o time decidir
@@ -141,3 +161,7 @@ e capturam input. Novas cenas narrativas: basta soltar um `.json` em `src/data/s
   jogador (não para as ondas de impacto da Cida e do Jonas); Compasso Total soma com o Compasso de quem entrou (+50% para ele) e o
   "+50% de raio ou alcance" vale para a onda da Cida (Muralha), o alcance da Rajada (Cerco) e as explosões dos outros Trios. O Extra
   de Coringa conta se o Coringa passou pela corrente em qualquer ponto antes do Trio fechar.
+- **Acessibilidade (A-14), escolhas que o GDD não define:** o filtro de daltonismo vale para o jogo inteiro, não só para a HUD; no
+  modo uma mão o ataque fica no F (com mira automática) e Interagir passa para o G; as dicas do tutorial seguem o fluxo atual do jogo
+  (aparecem quando a situação acontece) em vez do roteiro de segundos do GDD 14.3; Esc, Tab, Ctrl, Alt e F5/F11/F12 não podem ser
+  usadas na troca de teclas.
