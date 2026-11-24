@@ -53,6 +53,26 @@ export const BALANCE = {
     discoveryStars: { par: 3, trio: 5, quarteto: 10 },
   },
 
+  combatJuice: {
+    hitStopMs: { light: 40, crit: 60, kill: 70, heavyKill: 80, heroHurt: 50 },
+    hitStopCooldownMs: 120,
+    shake: {
+      light: null,
+      crit: { durationMs: 70, pixels: 1.5 },
+      kill: { durationMs: 90, pixels: 2 },
+      heavyKill: { durationMs: 140, pixels: 3 },
+    },
+    sparks: { light: 4, crit: 7, kill: 10, heavyKill: 16 },
+    sparkSpreadDegrees: 70,
+    damageNumber: {
+      size: { light: 7, crit: 10, kill: 8, heavyKill: 10 },
+      popScale: 1.6,
+      risePixels: 14,
+      durationMs: 650,
+      jitterPixels: 5,
+    },
+  },
+
   dash: { distancia: 64, duracaoMs: 150, invulMs: 200, cdMs: 900 },
   critico: { base: 0.05, mult: 1.75 },
 
