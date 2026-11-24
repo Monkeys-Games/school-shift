@@ -176,6 +176,7 @@ export const KITS: Record<HeroId, Kit> = {
       const ring = c.arena.scene.add.circle(c.hero.x, c.hero.y, 48, 0x9fdcff, 0.25).setDepth(9);
       c.arena.scene.tweens.add({ targets: ring, alpha: 0, duration: 400, onComplete: () => ring.destroy() });
       for (const e of c.arena.enemiesInRadius(c.hero.x, c.hero.y, 48)) {
+        if (!e.active) continue;
         const extraDamage = minefieldDamage(c.s.synergies, e, c.now);
         e.congelar(1200 * mult, c.now);
         if (extraDamage > 0) c.arena.damageEnemy(e, extraDamage, { doJogador: true, origem: new Phaser.Math.Vector2(c.hero.x, c.hero.y) });
