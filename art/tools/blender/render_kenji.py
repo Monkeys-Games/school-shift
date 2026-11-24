@@ -192,6 +192,63 @@ def walk_pose(i):
     }
 
 
+CANVAS_CENTER_X = 1
+DASH_FRAMES = {'down': [91, 92], 'up': [93, 94], 'side': [95, 96]}
+DASH_DURATIONS = [70, 70]
+DEATH_FRAMES = [101, 102, 103, 104, 105]
+DEATH_DURATIONS = [120, 150, 120, 150, 200]
+DEATH_FACE_TURNS = [0, 0, 1, 1, 1]
+BODY_PARTS = [
+    'hood', 'face', 'collar', 'torso', 'vest', 'belt', 'skirt', 'boot_a', 'boot_b', 'foot_a', 'foot_b',
+    'arm_free', 'hand_free', 'quiver',
+]
+FLAT_BOW = tuple(math.degrees(angle) for angle in Matrix(((0, 0, 1), (1, 0, 0), (0, 1, 0))).to_euler('XYZ'))
+DROPPED_BOW = [None, None, ((CANVAS_CENTER_X, -9, 6), FLAT_BOW), ((CANVAS_CENTER_X, -9, 3), FLAT_BOW), ((CANVAS_CENTER_X, -9, 3), FLAT_BOW)]
+
+
+def leg(side, hip, knee):
+    return {f'leg_{side}_hip': hip, f'leg_{side}_knee': knee, f'leg_{side}_ankle': -(hip + knee)}
+
+
+def dash_pose(i):
+    legs = [{**leg('a', -30, 20), **leg('b', 35, 55)}, {**leg('a', -10, 60), **leg('b', 25, 10)}][i]
+    lean = [20, 14][i]
+    return {
+        'rotate': {
+            **legs,
+            'chest': lean,
+            'head': -lean / 2,
+            'arm_free': 45,
+            'arm_bow': 25,
+            'arm_hang': 45,
+        },
+        'offset': {'chest': (0, 0, -1), 'quiver': (0, 1, 0)},
+    }
+
+
+def death_pose(i):
+    fall = [0, 12, 88, 90, 90][i]
+    lift = [0, 0, 2, 0, 0][i]
+    knees = [0, 70, 50, 40, 45][i]
+    poses = [
+        {'chest': -12, 'head': -10, 'arm_free': -40, 'arm_bow': -20},
+        {'chest': 20, 'head': 10, 'arm_free': -10, 'arm_bow': 10},
+        {'chest': 10, 'head': 0, 'arm_free': 30, 'arm_bow': 30},
+        {'chest': 6, 'head': 0, 'arm_free': 10, 'arm_bow': 15},
+        {'chest': 4, 'head': 0, 'arm_free': 0, 'arm_bow': 10},
+    ][i]
+    pose = {
+        'rotate': {**poses, **leg('a', -knees / 2, knees), **leg('b', -knees / 2, knees), 'root': (0, fall, 0)},
+        'ground_on': BODY_PARTS,
+        'airborne': lift,
+    }
+    if fall:
+        pose['center_on'] = (BODY_PARTS, CANVAS_CENTER_X)
+    if DROPPED_BOW[i]:
+        pose['bow_world'] = DROPPED_BOW[i]
+    return pose
+
+
 def keyed_poses():
     poses = [(REST_FRAME, {})]
     poses += [(frame, idle_pose(i)) for i, frame in enumerate(IDLE_FRAMES)]
@@ -199,6 +256,8 @@ def keyed_poses():
     poses += bow_sequence(ATTACK_FRAMES, ATTACK_STEPS)
     poses += bow_sequence(HOLD_FRAMES, HOLD_STEPS)
     poses += bow_sequence(SKILL_FRAMES, SKILL_STEPS)
+    poses += [(frame, dash_pose(i)) for view_frames in DASH_FRAMES.values() for i, frame in enumerate(view_frames)]
+    poses += [(frame, death_pose(i)) for i, frame in enumerate(DEATH_FRAMES)]
     return poses
 
 
@@ -217,6 +276,11 @@ ANIMATIONS = {
         'frames': SKILL_FRAMES, 'durations': SKILL_DURATIONS, 'tag': 'aluno_kenji_passado_skill_{view}',
         'direction': 'forward', 'side_variant': False,
     },
+    'dash': {'frames': DASH_FRAMES, 'durations': DASH_DURATIONS, 'tag': 'aluno_kenji_passado_dash_{view}', 'direction': 'forward'},
+    'death': {
+        'frames': DEATH_FRAMES, 'durations': DEATH_DURATIONS, 'tag': 'aluno_kenji_passado_death',
+        'direction': 'forward', 'side_variant': False, 'views': ['down'], 'face_turns': DEATH_FACE_TURNS,
+    },
 }
 
 
@@ -226,7 +290,7 @@ def main():
     pixel_rig.key_all(rig, rest_local, FEET, keyed_poses(), kenji_model.TOGGLED_PARTS, KenjiExtras())
     scene = bpy.context.scene
     scene.frame_start = REST_FRAME
-    scene.frame_end = SKILL_FRAMES['side'][-1]
+    scene.frame_end = DEATH_FRAMES[-1]
     count = pixel_rig.render_animations(RENDER_DIR, ANIMATIONS, REST_FRAME, list(DETAIL_ANCHORS))
     scene.frame_set(REST_FRAME)
     bpy.ops.wm.save_as_mainfile(filepath=BLEND_PATH)

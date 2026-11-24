@@ -45,7 +45,7 @@ def finish_frame(frame, cache):
     layers = {layer: load_grid(os.path.join(RENDER_DIR, name, f'{layer}.png'), cache) for layer in LAYERS}
     add_details = DETAILS.get(frame['view'])
     if add_details:
-        add_details(layers['corpo'], frame['offsets'])
+        add_details(layers['corpo'], frame['offsets'], frame.get('face_turns', 0))
     for layer, g in layers.items():
         outline(g)
         save(g, os.path.join(FRAMES_DIR, name), layer)

@@ -86,6 +86,22 @@ def lowest_point(object_names):
     return lowest
 
 
+def horizontal_center(object_names):
+    bpy.context.view_layer.update()
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    xs = []
+    for object_name in object_names:
+        obj = bpy.data.objects[object_name].evaluated_get(depsgraph)
+        mesh = obj.to_mesh()
+        xs += [(obj.matrix_world @ vertex.co).x for vertex in mesh.vertices]
+        obj.to_mesh_clear()
+    return (min(xs) + max(xs)) / 2
+
+
+def center(rig, parts, target_x):
+    rig['root'].location.x += round(target_x - horizontal_center(parts))
+
+
 def ground(rig, rest_local, feet):
     root = rig['root']
     root.location.z = rest_local['root'].z + math.floor(0.5 - lowest_point(feet))
@@ -110,9 +126,12 @@ def key_all(rig, rest_local, feet, poses, toggled=(), extras=None):
     prefs.keyframe_new_interpolation_type = 'CONSTANT'
     for frame, pose in poses:
         apply_pose(rig, rest_local, pose)
+        ground(rig, rest_local, pose.get('ground_on', feet))
+        rig['root'].location.z += pose.get('airborne', 0)
+        if 'center_on' in pose:
+            center(rig, *pose['center_on'])
         if extras:
             extras.pose(rig, pose)
-        ground(rig, rest_local, feet)
         key_pose(rig, frame)
         key_visibility(toggled, pose.get('show', ()), frame)
         if extras:
@@ -220,14 +239,15 @@ def render_animations(out_dir, animations, rest_frame, anchor_names):
     frames = []
     tags = []
     for anim_name, anim in animations.items():
-        for view_name in VIEWS:
+        for view_name in anim.get('views', VIEWS):
             aim(cam, sun, view_name)
             uses_side_variant = anim.get('side_variant', True)
             show_group(view_group(view_name) if uses_side_variant else 'front')
             hidden_layers = HIDDEN_LAYERS[view_name] if uses_side_variant else ()
             view_frames = anim['frames'][view_name] if isinstance(anim['frames'], dict) else anim['frames']
             first = len(frames) + 1
-            for frame, duration in zip(view_frames, anim['durations']):
+            turns = anim.get('face_turns', [0] * len(view_frames))
+            for frame, duration, face_turns in zip(view_frames, anim['durations'], turns):
                 scene.frame_set(frame)
                 pixels = anchor_pixels(scene, cam, anchor_names)
                 offsets = {
@@ -236,7 +256,7 @@ def render_animations(out_dir, animations, rest_frame, anchor_names):
                 }
                 index = len(frames) + 1
                 render_layers(scene, hidden_layers, os.path.join(out_dir, f'f{index:02d}'))
-                frames.append({'index': index, 'view': view_name, 'duration': duration, 'offsets': offsets})
+                frames.append({'index': index, 'view': view_name, 'duration': duration, 'offsets': offsets, 'face_turns': face_turns})
             tags.append([anim['tag'].format(view=view_name), first, len(frames), anim['direction']])
     restore_layers()
     with open(os.path.join(out_dir, 'meta.json'), 'w') as f:
