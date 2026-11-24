@@ -6,6 +6,7 @@ import type { ShiftDenyReason } from '@/core/events';
 import { bus, session, type Session } from '@/core/services';
 import { ENEMY_BUFFS, hero } from '@/data/content';
 import type { HeroId, SynergyLevel } from '@/data/types';
+import { discoveryToastText, highestDiscoveryLevel, type SynergyDiscovery } from '@/core/synergyJournal';
 import { relogio } from '@/ui/clock';
 import { SYNERGY_LEVEL_STYLE } from '@/ui/synergyFeedback';
 import { chalkText, hexToNumber, INK } from '@/ui/text';
@@ -45,6 +46,7 @@ export class HudScene extends Phaser.Scene {
   /** Buffs temporários ativos (Grito de Guerra, Canção…; Morais ocultas como "???"). */
   private temporarios!: Phaser.GameObjects.Text;
   private lastDenyAt = -Infinity;
+  private pendingDiscoveries: SynergyDiscovery[] = [];
 
   constructor() {
     super(SCENE_KEYS.hud);
@@ -53,6 +55,7 @@ export class HudScene extends Phaser.Scene {
   create(): void {
     this.s = session();
     this.portraits = [];
+    this.pendingDiscoveries = [];
 
     // Esquerda: tempo
     chalkText(this, 8, GAME_HEIGHT - 26, 'L-SHIFT / T  · aula', { size: 7, color: INK.apagado });
@@ -158,7 +161,15 @@ export class HudScene extends Phaser.Scene {
   private onSynergyDiscovered(id: string, stars: number): void {
     const synergy = this.s.synergies.definition(id);
     if (!synergy || !this.scene.isActive()) return;
-    this.showToast(`Sinergia descoberta: ${synergy.nome} (+${stars} estrelas)`, SYNERGY_LEVEL_STYLE[synergy.nivel].ink);
+    if (this.pendingDiscoveries.length === 0) this.time.delayedCall(0, () => this.flushDiscoveries());
+    this.pendingDiscoveries.push({ name: synergy.nome, level: synergy.nivel, stars });
+  }
+
+  private flushDiscoveries(): void {
+    const discoveries = this.pendingDiscoveries;
+    this.pendingDiscoveries = [];
+    if (!this.scene.isActive() || discoveries.length === 0) return;
+    this.showToast(discoveryToastText(discoveries), SYNERGY_LEVEL_STYLE[highestDiscoveryLevel(discoveries)].ink);
   }
 
   private onDenied(reason: ShiftDenyReason): void {
