@@ -689,6 +689,7 @@ export class WorldScene extends Phaser.Scene {
       bus.emit('time:presentEnter', { motivo });
       this.scene.launch(SCENE_KEYS.classroom, { motivo });
       this.scene.bringToTop(SCENE_KEYS.classroom);
+      this.transitionFx.finish();
       this.scene.pause();
     });
   }

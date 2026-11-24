@@ -12,6 +12,7 @@ export interface TransitionFxPlay {
 export class TimeTransitionFx {
   private readonly colorMatrix?: Phaser.FX.ColorMatrix;
   private tween?: Phaser.Tweens.Tween;
+  private finalFrame?: TransitionFxFrame;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -33,17 +34,27 @@ export class TimeTransitionFx {
     const aberration = this.attachAberration(request.reduceFlashes);
     const progress = { value: 0 };
     const applyProgress = () => this.apply(transitionFxFrame({ ...request, progress: progress.value }), aberration);
+    this.finalFrame = transitionFxFrame({ ...request, progress: 1 });
     applyProgress();
     this.tween = this.scene.tweens.add({
       targets: progress,
       value: 1,
       duration: request.durationMs,
       onUpdate: applyProgress,
-      onComplete: () => {
-        applyProgress();
-        this.detachAberration();
-      },
+      onComplete: () => this.settle(),
     });
+  }
+
+  finish(): void {
+    if (!this.supported) return;
+    this.tween?.stop();
+    this.settle();
+  }
+
+  private settle(): void {
+    this.tween = undefined;
+    if (this.finalFrame) this.apply(this.finalFrame);
+    this.detachAberration();
   }
 
   private apply(frame: TransitionFxFrame, aberration?: ChromaticAberrationPipeline): void {
