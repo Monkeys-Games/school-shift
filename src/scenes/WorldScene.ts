@@ -23,6 +23,9 @@ import { MenuList } from '@/ui/menu';
 import { TimeTransitionFx } from '@/systems/TimeTransitionFx';
 import { returnHueStartDegrees } from '@/core/timeTransitionFx';
 import { openOptions } from '@/scenes/OptionsScene';
+import { CombatJuice } from '@/combat/CombatJuice';
+import { shakeIntensity } from '@/core/combatJuice';
+import { HitStop } from '@/systems/HitStop';
 
 const ENXAME_TAMANHO = 6;
 const HIT_IFRAMES_MS = 250;
@@ -59,6 +62,8 @@ export class WorldScene extends Phaser.Scene {
   private bossBar?: Phaser.GameObjects.Container;
   private moldura?: Phaser.GameObjects.Graphics;
   private transitionFx!: TimeTransitionFx;
+  private hitStop!: HitStop;
+  private juice!: CombatJuice;
   private pauseText!: Phaser.GameObjects.Text;
   private pauseMenu!: MenuList;
   private pauseBg!: Phaser.GameObjects.Rectangle;
@@ -102,7 +107,13 @@ export class WorldScene extends Phaser.Scene {
 
     this.physics.world.setBounds(BOUNDS.x, BOUNDS.y, BOUNDS.width, BOUNDS.height);
     this.hero = new Hero(this, 40, 136, hero(activeHeroId(run)), this.era);
-    this.arena = new Arena(this, this.hero, this.hooks());
+    this.hitStop = new HitStop(this);
+    this.juice = new CombatJuice(this, {
+      hitStop: (ms) => this.hitStop.request(ms),
+      shake: (spec) => this.shake(spec.durationMs, shakeIntensity(spec, GAME_WIDTH)),
+      screenShakeEnabled: () => save.data.opcoes.tremorTela,
+    });
+    this.arena = new Arena(this, this.hero, this.hooks(), this.juice);
     this.s.buffs.attach(this.buffWorld(), () => this.buffContexto());
     this.s.synergies.useClock(() => this.time.now);
     this.buildRoomFor(this.node); // sala de entrada vazia no início do capítulo
@@ -141,6 +152,7 @@ export class WorldScene extends Phaser.Scene {
     });
     this.events.on(Phaser.Scenes.Events.WAKE, (_sys: unknown, data?: { nodeId?: string }) => this.onWakeFromMap(data?.nodeId));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.hitStop.release();
       this.subs.dispose();
       this.s.buffs.detach();
       this.events.off(Phaser.Scenes.Events.RESUME);
@@ -157,6 +169,7 @@ export class WorldScene extends Phaser.Scene {
   update(time: number, delta: number): void {
     this.hero.syncVisuals(time);
     if (this.pausado || this.emTransicao) return;
+    if (this.hitStop.holds(time)) return;
     this.tempMods = this.tempMods.filter((m) => m.ate > time);
     this.updateMovement(time);
     this.updateBuffsPorTempo(time);
@@ -211,6 +224,7 @@ export class WorldScene extends Phaser.Scene {
     this.salaComDano = true;
     this.hero.flash(COLORS.perigo);
     this.shake(60, 0.004);
+    this.juice.heroHurt();
     this.arena.floatText(this.hero.x, this.hero.y - 12, `-${d}`, INK.perigo);
     const heroi = this.s.run.heroes[this.s.party.activeId];
     // B15 Déjà Vu: o golpe letal pode ser desfeito voltando 3 s no tempo.
@@ -223,6 +237,7 @@ export class WorldScene extends Phaser.Scene {
   // ------------------------------------------------------------------ mapa e salas
 
   private openMap(): void {
+    this.hitStop.release();
     this.saindo = true;
     this.s.time.setActionSub('EXPLORANDO');
     this.hero.setVelocity(0, 0);
@@ -703,6 +718,7 @@ export class WorldScene extends Phaser.Scene {
 
   /** Transição de saída (GDD 3.2.3): freio → dessaturação → lousa. */
   private goToPresent(motivo: PresentMotivo): void {
+    this.hitStop.release();
     this.emTransicao = true;
     this.s.party.bloquear('transicao');
     this.hero.carregandoDesde = null;
@@ -886,6 +902,7 @@ export class WorldScene extends Phaser.Scene {
 
   private togglePause(): void {
     if (this.emTransicao) return;
+    this.hitStop.release();
     this.pausado = !this.pausado;
     this.pauseText.setVisible(this.pausado);
     this.pauseMenu.setVisible(this.pausado);

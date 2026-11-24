@@ -37,6 +37,12 @@ giro) e Metamorfo (2 formas, janela vulnerável). Chefes: **Rei Sem Rosto** (Rei
 **Diretora Nula** (leque e pisão → investida em L com rastro elétrico → Overdrive com lasers e superaquecimento) e **O Apagador**
 (varridas e Borrões; Passado → Futuro forçado → Red/Blue, só toma dano do lado que brilha → A Lousa, que encolhe).
 
+**Peso dos golpes (A-09):** todo golpe do jogador congela a ação por um instante (hit-stop de 40 ms no golpe comum, 60 ms no
+crítico, 70 ms no abate e 80 ms no abate de elite/chefe; 50 ms quando o aluno toma dano), solta faíscas de giz para o lado
+oposto ao golpe (douradas no crítico) e mostra o número de dano acima do inimigo com um "pulo" (maior no crítico, com `!`).
+Crítico e abate tremem a tela (desligável em "Tremor de tela"); golpe comum não treme, para o tiro rápido continuar legível.
+Vários acertos no mesmo quadro (explosão em grupo) dão um congelamento só.
+
 **Buffs e Morais (GDD 7, 15.3):** o `BuffSystem` interpreta os JSONs — passivos, condições de estado (HP < 30%, alunos vivos,
 parado, mesmo alvo, alvo controlado, elite/chefe), gatilhos do bus (troca, acerto, crítico, dash, dano, habilidade, abate, sala…)
 com efeitos temporários e acumuláveis, cura, escudo, explosão, reflexo, torreta, isca, revive e Déjà Vu. As **Morais** ficam
@@ -74,13 +80,15 @@ src/
 │  ├─ Telemetry.ts         log local de playtest (`shiftTelemetry.dump()` no console)
 │  ├─ animations.ts        nomes das animações do atlas e escolha por ação e direção
 │  ├─ timeTransitionFx.ts  curvas da transição do Left Shift (dessaturação, aberração, hue)
+│  ├─ combatJuice.ts       peso do golpe: hit-stop, tremor, faíscas e tamanho do número por tipo de acerto
 │  ├─ displayLayout.ts     contas de escala e resolução interna
 │  └─ services.ts          serviços globais + sessão da run
 ├─ systems/                PartySystem, GizMeter, RouletteSystem, NarrationSystem, BuffSystem (interpretador), EnemyBuffs,
 │                          MapGenerator (grafo 9.3), SpawnDirector (8.3/8.4), RoomBuilder (Phaser: monta a sala do template),
 │                          SynergySystem + SynergyEffects (sinergias e seus efeitos), AtlasLoader (atlas do Aseprite),
-│                          TimeTransitionFx (efeito da transição na câmera)
+│                          TimeTransitionFx (efeito da transição na câmera), HitStop (congela física e relógio da cena)
 ├─ combat/                 Arena (dano, status, projéteis, zonas, lasers, telégrafos) · kits.ts (os 8 kits do GDD 5.2)
+│                          · CombatJuice (números de dano, faíscas de impacto, pedidos de hit-stop e tremor)
 ├─ entities/               Hero (um corpo, troca o def no Right Shift), Enemy (atributos e status),
 │                          SpriteAnimator (animação do atlas ou placeholder, caixa de colisão fixa)
 │  └─ behaviors/           um comportamento por inimigo: basic (E01–E06), elites (EL1, EL2), bosses (B1–B3)
@@ -108,7 +116,7 @@ e capturam input. Novas cenas narrativas: basta soltar um `.json` em `src/data/s
 | Buffs | Apagador (consumível) e o resto da loja; Morais ainda sem efeito visual próprio além do balão; balancear valores | 7.4, 7.5 |
 | Presente | Atenção da turma, reações no hover, Diário de Classe, nível da Lenda (XP já é contado) | 5.5, 3.1 Q3, 8.1 |
 | Meta | Estrelas Douradas, Sala dos Professores, rebind de teclas e opções de acessibilidade (A-14) | 8.2, 14.1, 14.4 |
-| Feedback | traço de giz da transição (FX02), juice de combate (A-09), VFX das sinergias (A-12), música adaptativa (A-11), SFX | 3.2.3, 12, 13 |
+| Feedback | traço de giz da transição (FX02), VFX das sinergias (A-12), música adaptativa (A-11), SFX | 3.2.3, 12, 13 |
 
 ## Pontos para o time decidir
 
@@ -120,6 +128,9 @@ e capturam input. Novas cenas narrativas: basta soltar um `.json` em `src/data/s
 - **Salas por enquanto em JSON**, não em Tiled: só 6 layouts de combate, então eles se repetem quando um capítulo tem mais de 6 salas de combate (a regra 9.3 pede 12 layouts).
 - **Interpretações de buffs** (GDD ambíguo): Segunda Chance revive 1× por aluno por capítulo; o Pacto do Giz cobra HP só no Left Shift
   voluntário que deu certo; Explosivos do vilão só ferem outros inimigos com a M05; "Quem procura acha" vale nos eventos do mapa.
+- **Juice de combate (A-09), números que o GDD não define:** a faixa de 40–80 ms foi dividida por peso do golpe (comum, crítico,
+  abate, abate de elite/chefe); o aluno tomando dano também congela 50 ms; golpe comum não treme a tela; depois de um congelamento,
+  golpes iguais ou mais leves esperam 120 ms para congelar de novo (abate sempre passa). Tudo em `BALANCE.combatJuice`.
 - **Turma de 8 vs. 6** (F19): o corte fica em `TURMA`, em `src/data/content.ts`.
 - **Sinergias (A-18), números que o GDD não define:** Coquetel no Ringue dura 3 s como os outros Pares; o Reforço vale por 3 s depois
   de usar a Habilidade (cobre o tiro carregado do Kenji) e não afeta áreas de dano direto; "envenenado" é uma marca de 3 s nos
