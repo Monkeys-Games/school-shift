@@ -217,7 +217,7 @@ export class PartySystem {
   }
 
   private doSwap(index: number, now: number, forced: boolean): void {
-    const { cdGlobalMs, cdEntradaMs, trocaPerfeitaJanelaMs } = BALANCE.partySwap;
+    const { cdEntradaMs, trocaPerfeitaJanelaMs } = BALANCE.partySwap;
     const outId = this.activeId;
     this.bus.emit('party:swapOut', { heroId: outId });
 
@@ -225,20 +225,24 @@ export class PartySystem {
     const inId = this.activeId;
     const perfect = !forced && now - this.ultimoAcertoEm <= trocaPerfeitaJanelaMs;
     this.ultimoAcertoEm = Number.NEGATIVE_INFINITY;
-    if (!forced && this.trocasSemCd > 0) {
-      this.trocasSemCd--;
-      this.cdGlobalAte = now;
-    } else {
-      this.cdGlobalAte = now + cdGlobalMs * this.cdMult();
-    }
 
     this.bus.emit('party:swapIn', { heroId: inId, perfect, forced });
+    this.applySwapCooldown(now, forced);
 
     const data = this.run.heroes[inId];
     if (!forced && now >= data.entradaProntaEm) {
       data.entradaProntaEm = now + cdEntradaMs;
       this.bus.emit('party:entryFired', { heroId: inId, perfect });
     }
+  }
+
+  private applySwapCooldown(now: number, forced: boolean): void {
+    if (!forced && this.trocasSemCd > 0) {
+      this.trocasSemCd--;
+      this.cdGlobalAte = now;
+      return;
+    }
+    this.cdGlobalAte = now + BALANCE.partySwap.cdGlobalMs * this.cdMult();
   }
 
   private deny(reason: GameEvents['party:swapDenied']['reason']): false {

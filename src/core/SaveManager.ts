@@ -4,11 +4,13 @@ import { DEFAULT_BINDS, type Binds } from '@/config/binds';
 import { SAVE_KEY } from '@/config/constants';
 import type { ModoEscala, QualidadeRender } from './displayLayout';
 
+export const SAVE_VERSION = 2;
+
 export interface SaveData {
-  version: 1;
+  version: typeof SAVE_VERSION;
   estrelas: number;
   desbloqueios: string[];
-  diario: { morais: string[]; duplas: string[]; buffs: string[]; inimigos: string[] };
+  diario: { morais: string[]; sinergias: string[]; buffs: string[]; inimigos: string[] };
   opcoes: {
     binds: Binds;
     reduzirFlashes: boolean;
@@ -22,10 +24,10 @@ export interface SaveData {
 
 export function defaultSave(): SaveData {
   return {
-    version: 1,
+    version: SAVE_VERSION,
     estrelas: 0,
     desbloqueios: [],
-    diario: { morais: [], duplas: [], buffs: [], inimigos: [] },
+    diario: { morais: [], sinergias: [], buffs: [], inimigos: [] },
     opcoes: {
       binds: structuredClone(DEFAULT_BINDS),
       reduzirFlashes: false,
@@ -85,14 +87,29 @@ export class SaveManager {
   }
 }
 
-/** Migração de versões antigas do save. Hoje só existe a v1: completa campos faltantes. */
-export function migrate(raw: Partial<SaveData>): SaveData {
+type SavedJournal = Partial<SaveData['diario']> & { duplas?: unknown };
+type SavedData = Omit<Partial<SaveData>, 'version' | 'diario'> & { version?: unknown; diario?: SavedJournal };
+
+const SUPPORTED_VERSIONS: readonly unknown[] = [1, SAVE_VERSION];
+
+function stringList(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
+}
+
+function migrateJournal(base: SaveData['diario'], saved: SavedJournal = {}): SaveData['diario'] {
+  const { duplas, ...rest } = saved;
+  const sinergias = [...new Set([...stringList(saved.sinergias), ...stringList(duplas)])];
+  return { ...base, ...rest, sinergias };
+}
+
+export function migrate(raw: SavedData): SaveData {
   const base = defaultSave();
-  if (raw.version !== 1) return base;
+  if (!SUPPORTED_VERSIONS.includes(raw.version)) return base;
   return {
     ...base,
     ...raw,
-    diario: { ...base.diario, ...raw.diario },
+    version: SAVE_VERSION,
+    diario: migrateJournal(base.diario, raw.diario),
     opcoes: {
       ...base.opcoes,
       ...raw.opcoes,

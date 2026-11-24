@@ -46,6 +46,7 @@ export type GameEvents = InputEvents & {
   'party:entryFired': { heroId: HeroId; perfect: boolean };
   'party:heroDown': { heroId: HeroId };
   'party:synergy': { id: string; level: SynergyLevel; heroes: HeroId[] };
+  'synergy:discovered': { id: string; level: SynergyLevel; stars: number };
   'party:wiped': void;
 
   // Recursos e combate

@@ -1,33 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import ponte from '@/data/scenes/passado_ponte.json';
-import synergies from '@/data/synergies.json';
 import { Rng } from '@/core/Rng';
-import type { HeroId, NarrativeScene, SynergyDef } from '@/data/types';
+import type { HeroId, NarrativeScene } from '@/data/types';
 import { NarrationSystem } from '@/systems/NarrationSystem';
-import { PartySystem } from '@/systems/PartySystem';
-import { SYNERGY_IDS, SynergySystem, partyHasPair } from '@/systems/SynergySystem';
-import { heroDef, makeRun, recordingBus } from './helpers';
+import { SYNERGY_IDS, partyHasPair } from '@/systems/SynergySystem';
+import { heroDef, makeRun } from './helpers';
+import { SYNERGY_CATALOG, synergyHarness } from './synergyHarness';
 
-const CATALOG = synergies as SynergyDef[];
-
-function setup(partyOrder: HeroId[] = ['cida', 'kenji', 'livia', 'duda']) {
-  const run = makeRun(partyOrder);
-  const { bus, log } = recordingBus();
-  const party = new PartySystem(run, bus);
-  const system = new SynergySystem(run, bus, CATALOG);
-  const clock = { now: 0 };
-  system.useClock(() => clock.now);
-  const swapTo = (heroId: HeroId, at: number) => {
-    clock.now = at;
-    return party.swapTo(run.party.indexOf(heroId), at);
-  };
-  const useSkill = (at: number) => {
-    clock.now = at;
-    bus.emit('player:skill');
-  };
-  const fired = () => log.filter((entry) => entry.event === 'party:synergy').map((entry) => (entry.payload as { id: string }).id);
-  return { run, bus, party, system, clock, swapTo, useSkill, fired };
-}
+const CATALOG = SYNERGY_CATALOG;
+const setup = synergyHarness;
 
 describe('SynergySystem pairs (GDD 3.3.5)', () => {
   it('fires Gelo Quebrado when Livia swaps to Duda within 2 s of her Entry', () => {
@@ -86,7 +67,8 @@ describe('SynergySystem pairs (GDD 3.3.5)', () => {
     swapTo('duda', 1000);
     swapTo('cida', 2000);
     swapTo('kenji', 3000);
-    expect(fired()).toEqual([SYNERGY_IDS.brokenIce, SYNERGY_IDS.cover, SYNERGY_IDS.markedTarget]);
+    const pairs = fired().filter((id) => CATALOG.find((synergy) => synergy.id === id)?.nivel === 'par');
+    expect(pairs).toEqual([SYNERGY_IDS.brokenIce, SYNERGY_IDS.cover, SYNERGY_IDS.markedTarget]);
   });
 
   it('keeps each synergy on a 4 s cooldown', () => {
@@ -205,8 +187,8 @@ describe('SynergySystem wildcards (GDD 5.3)', () => {
     const reinforced = system.beginSkill(5000, 'kenji');
     system.refundSkill(reinforced);
     expect(system.skillDamageMultiplier(5100, 'kenji')).toBe(1);
-    expect(system.isActive(SYNERGY_IDS.reinforcement, 6900)).toBe(true);
-    expect(system.isActive(SYNERGY_IDS.reinforcement, 7100)).toBe(false);
+    expect(system.isReinforced('kenji', 6900)).toBe(true);
+    expect(system.isReinforced('kenji', 7100)).toBe(false);
   });
 
   it('Reinforcement expires after 6 s without a Skill', () => {

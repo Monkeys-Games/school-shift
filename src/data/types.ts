@@ -42,6 +42,11 @@ export interface SynergyDef {
   valor: number;
   atordoamentoMs?: number;
   raio?: number;
+  efeitoMs?: number;
+  danoPorSegundo?: number;
+  lento?: number;
+  multDuracaoTrio?: number;
+  multRaioTrio?: number;
   descricao: string;
 }
 

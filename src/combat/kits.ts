@@ -7,7 +7,18 @@ import type { Session } from '@/core/services';
 import type { HeroId } from '@/data/types';
 import type { Enemy } from '@/entities/Enemy';
 import type { Hero } from '@/entities/Hero';
-import { coverBonus, minefieldDamage, ringCocktailExplosion } from '@/systems/SynergyEffects';
+import {
+  areaBonus,
+  coverBonus,
+  freezePoisons,
+  guardianWaveRadiusMultiplier,
+  iceWallStrike,
+  killZoneExplosion,
+  minefieldDamage,
+  ringCocktailExplosion,
+  siegeBleed,
+  volleyRangeMultiplier,
+} from '@/systems/SynergyEffects';
 import { INK } from '@/ui/text';
 import type { Arena } from './Arena';
 
@@ -41,6 +52,10 @@ export interface Kit {
 
 const RAD = Phaser.Math.DegToRad;
 const COCKTAIL_COLOR = 0x9ad94f;
+const KILL_ZONE_COLOR = 0x9fdcff;
+const GUARDIAN_WAVE_RADIUS = 48;
+const FREEZE_RADIUS = 48;
+const BLEED_TICK_MS = 1000;
 
 function embedShot(c: AbilityCtx): (e: Enemy) => void {
   return (e) => e.mark('embeddedShots', c.arena.now);
@@ -57,6 +72,7 @@ function golpeArco(c: AbilityCtx, o: { alcance: number; aberturaGraus: number; b
     .setDepth(9);
   arena.scene.tweens.add({ targets: fx, alpha: 0, duration: 120, onComplete: () => fx.destroy() });
   for (const e of arena.enemiesInCone(hero.x, hero.y, c.mira, o.alcance, meia)) {
+    if (!e.active) continue;
     const { dano, crit } = c.dano(o.base, 'melee', e);
     const emp = new Phaser.Math.Vector2(e.x - hero.x, e.y - hero.y).normalize().scale(o.empurrao);
     arena.damageEnemy(e, dano, { doJogador: true, crit, empurrao: emp, origem: new Phaser.Math.Vector2(hero.x, hero.y) });
@@ -69,6 +85,7 @@ function ondaDeChoque(c: AbilityCtx, x: number, y: number, raio: number, base: n
   const ring = arena.scene.add.circle(x, y, raio, COLORS.giz, 0.15).setStrokeStyle(1, COLORS.giz).setDepth(9);
   arena.scene.tweens.add({ targets: ring, alpha: 0, scale: 1.1, duration: 250, onComplete: () => ring.destroy() });
   for (const e of arena.enemiesInRadius(x, y, raio)) {
+    if (!e.active) continue;
     const { dano, crit } = c.dano(base, 'habilidade', e);
     const emp = new Phaser.Math.Vector2(e.x - x, e.y - y).normalize().scale(empurrao);
     arena.damageEnemy(e, dano, { doJogador: true, crit, empurrao: emp, origem: new Phaser.Math.Vector2(x, y) });
@@ -102,16 +119,18 @@ function frasco(c: AbilityCtx, destino: Phaser.Math.Vector2, onImpacto: (x: numb
 }
 
 function poca(c: AbilityCtx, x: number, y: number, o: { r: number; ms: number; cor: number; base: number; lento?: number; enfraquece?: boolean; poisons?: boolean }): void {
+  const bonus = areaBonus(c.s.synergies, c.now);
+  const base = o.base * bonus.damageMultiplier;
   c.arena.addZone({
     x,
     y,
-    r: o.r,
+    r: o.r * bonus.radiusMultiplier,
     durMs: o.ms,
     intervaloMs: 500,
     cor: o.cor,
     onTick: (dentro, _h, now) => {
       for (const e of dentro) {
-        if (o.base > 0) c.arena.damageEnemy(e, Math.round(o.base * c.s.buffs.mul('dano')));
+        if (base > 0) c.arena.damageEnemy(e, Math.round(base * c.s.buffs.mul('dano')));
         if (!e.active) continue;
         if (o.lento) e.aplicarLento(o.lento, 600, now);
         if (o.enfraquece) e.enfraquecidoAte = now + 600;
@@ -119,6 +138,31 @@ function poca(c: AbilityCtx, x: number, y: number, o: { r: number; ms: number; c
       }
     },
   });
+}
+
+function iceWallTargets(c: AbilityCtx, radius: number): Map<Enemy, { damage: number; freezeMs: number }> {
+  const strikes = new Map<Enemy, { damage: number; freezeMs: number }>();
+  for (const e of c.arena.enemiesInRadius(c.hero.x, c.hero.y, radius)) {
+    const strike = iceWallStrike(c.s.synergies, e, c.now);
+    if (strike) strikes.set(e, strike);
+  }
+  return strikes;
+}
+
+function strikeIceWall(c: AbilityCtx, e: Enemy, strike: { damage: number; freezeMs: number } | undefined): void {
+  if (!strike) return;
+  e.congelar(strike.freezeMs, c.now);
+  c.arena.damageEnemy(e, strike.damage, { doJogador: true, semGatilho: true, origem: new Phaser.Math.Vector2(c.hero.x, c.hero.y) });
+}
+
+function volleyHit(c: AbilityCtx): (e: Enemy) => void {
+  const bleed = siegeBleed(c.s.synergies, c.now);
+  return (e) => {
+    if (!e.active) return;
+    e.mark('embeddedShots', c.arena.now);
+    if (!bleed) return;
+    e.adicionarDot({ tipo: 'sangramento', dano: bleed.damagePerSecond, intervaloMs: BLEED_TICK_MS, ate: c.arena.now + bleed.durationMs }, c.arena.now);
+  };
 }
 
 function avancarCombo(h: Hero, now: number, golpes: number): number {
@@ -141,9 +185,12 @@ export const KITS: Record<HeroId, Kit> = {
     },
     entrada: (c, mult) => {
       const cover = coverBonus(c.s.synergies, c.now);
-      ondaDeChoque(c, c.hero.x, c.hero.y, 48, 10 * mult, 180 * mult * cover.pushMultiplier, (e) => {
+      const radius = GUARDIAN_WAVE_RADIUS * guardianWaveRadiusMultiplier(c.s.synergies, c.now);
+      const iceWall = iceWallTargets(c, radius);
+      ondaDeChoque(c, c.hero.x, c.hero.y, radius, 10 * mult, 180 * mult * cover.pushMultiplier, (e) => {
         e.mark('taunted', c.now);
         if (cover.stunMs > 0) e.atordoar(cover.stunMs, c.now);
+        strikeIceWall(c, e, iceWall.get(e));
       });
     },
   },
@@ -158,7 +205,9 @@ export const KITS: Record<HeroId, Kit> = {
     },
     entrada: (c, mult) => {
       // Rajada: 5 projéteis em leque 60°, 8 dano cada.
-      for (let k = -2; k <= 2; k++) tiro(c, c.mira.clone().rotate(RAD(k * 15)), 8 * mult, { tipo: 'habilidade', onHit: embedShot(c) });
+      const alcance = c.hero.def.ataque.alcance * volleyRangeMultiplier(c.s.synergies, c.now);
+      const onHit = volleyHit(c);
+      for (let k = -2; k <= 2; k++) tiro(c, c.mira.clone().rotate(RAD(k * 15)), 8 * mult, { tipo: 'habilidade', alcance, onHit });
     },
   },
 
@@ -173,13 +222,17 @@ export const KITS: Record<HeroId, Kit> = {
     },
     entrada: (c, mult) => {
       // Congelar: congela inimigos em raio 48 px por 1,2 s.
-      const ring = c.arena.scene.add.circle(c.hero.x, c.hero.y, 48, 0x9fdcff, 0.25).setDepth(9);
+      const ring = c.arena.scene.add.circle(c.hero.x, c.hero.y, FREEZE_RADIUS, 0x9fdcff, 0.25).setDepth(9);
       c.arena.scene.tweens.add({ targets: ring, alpha: 0, duration: 400, onComplete: () => ring.destroy() });
-      for (const e of c.arena.enemiesInRadius(c.hero.x, c.hero.y, 48)) {
+      const poisons = freezePoisons(c.s.synergies, c.now);
+      for (const e of c.arena.enemiesInRadius(c.hero.x, c.hero.y, FREEZE_RADIUS)) {
         if (!e.active) continue;
         const extraDamage = minefieldDamage(c.s.synergies, e, c.now);
+        const killZone = killZoneExplosion(c.s.synergies, e, c.now);
         e.congelar(1200 * mult, c.now);
+        if (poisons) e.mark('poisoned', c.now);
         if (extraDamage > 0) c.arena.damageEnemy(e, extraDamage, { doJogador: true, origem: new Phaser.Math.Vector2(c.hero.x, c.hero.y) });
+        if (killZone) c.arena.explode(e.x, e.y, killZone.radius, killZone.damage, { feriHeroi: false, feriInimigos: true, doJogador: true, semGatilho: true, cor: KILL_ZONE_COLOR });
       }
     },
   },
