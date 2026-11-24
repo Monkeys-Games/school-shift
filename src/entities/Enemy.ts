@@ -1,7 +1,9 @@
 import Phaser from 'phaser';
+import { BALANCE } from '@/config/balance';
 import type { Era } from '@/config/constants';
 import { bossAnimPrefix, enemyAnimPrefix, type AnimAction } from '@/core/animations';
 import type { EnemyDef } from '@/data/types';
+import type { EnemyMark, SynergyTarget } from '@/systems/SynergyEffects';
 import type { EnemyBehavior } from './behaviors/types';
 import { SpriteAnimator } from './SpriteAnimator';
 
@@ -25,11 +27,6 @@ export interface Dot {
   ate: number;
 }
 
-/**
- * Inimigo. O que ele FAZ vem do `behavior` (entities/behaviors, um por `def.comportamento`);
- * aqui ficam só atributos e status (atordoado, congelado, lento, enfraquecido, DoTs, escudo).
- * Cada inimigo é UM comportamento com DUAS skins (Passado/Futuro) — GDD 6.1.
- */
 const BOSS_PLACEHOLDER_SCALE = 3;
 const ELITE_PLACEHOLDER_SCALE = 1.8;
 const SWARM_PLACEHOLDER_SCALE = 0.6;
@@ -41,7 +38,12 @@ function placeholderScaleFor(def: EnemyDef): number {
   return 1;
 }
 
-export class Enemy extends Phaser.Physics.Arcade.Sprite {
+/**
+ * Inimigo. O que ele FAZ vem do `behavior` (entities/behaviors, um por `def.comportamento`);
+ * aqui ficam só atributos e status (atordoado, congelado, lento, enfraquecido, DoTs, escudo).
+ * Cada inimigo é UM comportamento com DUAS skins (Passado/Futuro) — GDD 6.1.
+ */
+export class Enemy extends Phaser.Physics.Arcade.Sprite implements SynergyTarget {
   def: EnemyDef;
   behavior!: EnemyBehavior;
   hp: number;
@@ -71,6 +73,19 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   private animator: SpriteAnimator;
   private era: Era = 'PASSADO';
   private bossPhase = 0;
+  private readonly marks = new Map<EnemyMark, number>();
+
+  mark(mark: EnemyMark, now: number, durationMs = BALANCE.synergy.statusMarkMs): void {
+    this.marks.set(mark, Math.max(this.marks.get(mark) ?? 0, now + durationMs));
+  }
+
+  hasMark(mark: EnemyMark, now: number): boolean {
+    return now < (this.marks.get(mark) ?? 0);
+  }
+
+  isStunned(now: number): boolean {
+    return now < this.atordoadoAte;
+  }
 
   constructor(scene: Phaser.Scene, x: number, y: number, def: EnemyDef, era: Era, mods: EnemyMods = { hp: 1, dano: 1, vel: 1 }) {
     super(scene, x, y, def.comportamento === 'static' ? 'banner' : `enemy-${era}`);

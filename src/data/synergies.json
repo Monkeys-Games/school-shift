@@ -1,0 +1,18 @@
+[
+  { "id": "S01", "nome": "Gelo Quebrado", "nivel": "par", "corrente": ["livia", "duda"], "duracaoMs": 3000, "valor": 0.5,
+    "descricao": "Inimigos congelados ou lentos recebem +50% de dano crítico do Ladino por 3 s" },
+  { "id": "S02", "nome": "Alvo Marcado", "nivel": "par", "corrente": ["cida", "kenji"], "duracaoMs": 3000, "valor": 0.25,
+    "descricao": "Inimigos provocados recebem +25% de dano de projéteis por 3 s" },
+  { "id": "S03", "nome": "Cobertura", "nivel": "par", "corrente": ["duda", "cida"], "duracaoMs": 1000, "valor": 1, "atordoamentoMs": 500,
+    "descricao": "A Investida da Guardiã ganha +100% de empurrão e atordoa 0,5 s" },
+  { "id": "S04", "nome": "Campo Minado", "nivel": "par", "corrente": ["kenji", "livia"], "duracaoMs": 1000, "valor": 10,
+    "descricao": "O Congelar também aplica 10 de dano em inimigos com projéteis cravados" },
+  { "id": "S05", "nome": "Reforço", "nivel": "par", "corrente": ["bene", "*"], "duracaoMs": 6000, "valor": 0.3,
+    "descricao": "A próxima Habilidade do aluno que entra causa +30% de dano (vale por 6 s)" },
+  { "id": "S06", "nome": "Compasso", "nivel": "par", "corrente": ["rafa", "*"], "duracaoMs": 5000, "valor": 0.25,
+    "descricao": "O aluno que entra ataca +25% mais rápido por 5 s" },
+  { "id": "S07", "nome": "Coquetel no Ringue", "nivel": "par", "corrente": ["tati", "jonas"], "duracaoMs": 3000, "valor": 20, "raio": 32,
+    "descricao": "Inimigos envenenados arremessados pelo Agarrão explodem (20 de dano, raio 32 px)" },
+  { "id": "S08", "nome": "Alvo Parado", "nivel": "par", "corrente": ["jonas", "kenji"], "duracaoMs": 3000, "valor": 0.3,
+    "descricao": "Inimigos atordoados recebem +30% de dano de projéteis por 3 s" }
+]

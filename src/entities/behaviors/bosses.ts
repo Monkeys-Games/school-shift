@@ -139,6 +139,7 @@ export class ReiSemRosto extends Chefe {
       dano: e.danoSaida(now, e.dano * 1.3),
       rastro: (x, y) => this.poca(a, x, y, 12, 3000, 0xc0a060),
     });
+    if (!e.active) return;
     if (r === 'mirando' || r === 'correndo') return;
     if (r === 'bateu' || r === 'fim') this.proximaInvestida = now + 10_000;
     if (this.combo.update(e, a, now)) return;
@@ -320,6 +321,7 @@ export class DiretoraNula extends Chefe {
         onTick: (_d, heroiDentro) => heroiDentro && a.hooks.hitHero(6, new Phaser.Math.Vector2(x, y)),
       });
     const r = this.inv.update(e, a, now, { vel: 240, duracaoMs: 900, dano: e.danoSaida(now), rastro });
+    if (!e.active) return true;
     if (r === 'mirando' || r === 'correndo') return true;
     if ((r === 'fim' || r === 'bateu') && this.perna.length > 0) {
       this.inv.mirar(e, a, now, this.perna.shift()!, 400, 1);

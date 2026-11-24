@@ -8,7 +8,8 @@ Design completo em [`GDD_SHIFT.md`](GDD_SHIFT.md). Stack (GDD 15.1, DA-17): **Ph
 ```powershell
 npm install
 npm run dev        # http://localhost:5173
-npm test           # Vitest: lógica pura (RNG, tempo, party, roleta, narração)
+npm test           # Vitest: lógica pura (RNG, tempo, party, roleta, narração, sinergias, animações, transição)
+npm run typecheck  # tsc --noEmit
 npm run validate   # valida os JSONs de src/data contra o vocabulário do jogo
 npm run build      # validate + typecheck + build em dist/ (base './', pronto para itch.io)
 ```
@@ -18,7 +19,8 @@ Node ≥ 22.6 (o validador roda TypeScript direto no Node).
 ## O que já está jogável (esqueleto vertical)
 
 Título → **Aula de Abertura** (escolha da era) → narração com dupla chamada pelo nome → **roleta 3+1** com freio no Shift →
-cartas de buff + Ficha do Vilão → **ação** (ondas de inimigos) → Giz cheio → **Left Shift** congela o mundo e volta à aula →
+cartas de buff + Ficha do Vilão → **ação** (ondas de inimigos) → Giz cheio → **Left Shift** congela o mundo e volta à aula
+(transição com dessaturação, aberração cromática, zoom e hue-shift da era; versão suave com "Reduzir flashes") →
 **recomposição da party** (regra do GDD 3.1 Q4) → retorno com invulnerabilidade. **Right Shift / E / roda / 1–4** trocam de aluno
 (CD global, Troca Perfeita, Entrada com CD por herói, troca forçada na morte). Party caída → Salvo pelo Sinal (com Giz cheio) ou derrota.
 
@@ -43,7 +45,17 @@ ocultas e se revelam na 1ª vez que agem (balão "MORAL DA HISTÓRIA"); no Prese
 vilão** valem no mundo: dano, HP de elite, Blindagem (barra cinza), projéteis, velocidade, Emboscada, Regeneração, Juramento,
 Explosivos e Maldição do Giz, com aura na cor da tag.
 
-Arte e áudio são placeholders gerados em código (`PreloadScene`).
+**Sinergias (GDD 3.3.5, 5.3):** trocar de aluno na ordem certa, até 2 s depois da Habilidade ou da Entrada de quem sai, dispara um
+**Par** com efeito no combate: Gelo Quebrado, Alvo Marcado, Cobertura, Campo Minado, Coquetel no Ringue e Alvo Parado. Os Coringas
+**Seu Bené** (Reforço) e **Rafa** (Compasso) formam Par com qualquer aluno, não quebram a corrente e se acumulam. Cada sinergia tem
+recarga de 4 s; ir ao Presente ou trocar por morte cancela a corrente. A narração nunca oferece uma dupla que deixaria a party sem Par.
+
+**Menu de Opções** (Título e pausa): abas Vídeo (escala inteira ou preencher, resolução interna, tela cheia, FPS), Áudio (volumes),
+Controles e Acessibilidade. Nova opção é uma linha em `src/config/options.ts`.
+
+Arte e áudio ainda são placeholders gerados em código (`PreloadScene`). Atlas do Aseprite (PNG + JSON) colocados em
+`public/assets/atlases/` entram sozinhos e substituem os placeholders de heróis, inimigos e chefes (convenção de nomes em
+`docs/WORKFLOW_EQUIPE.md`, seção 1).
 
 ## Estrutura
 
@@ -60,19 +72,26 @@ src/
 │  ├─ SaveManager.ts       localStorage versionado com fallback em memória
 │  ├─ AudioDirector.ts     stems sincronizados + crossfade (aguardando as faixas)
 │  ├─ Telemetry.ts         log local de playtest (`shiftTelemetry.dump()` no console)
+│  ├─ animations.ts        nomes das animações do atlas e escolha por ação e direção
+│  ├─ timeTransitionFx.ts  curvas da transição do Left Shift (dessaturação, aberração, hue)
+│  ├─ displayLayout.ts     contas de escala e resolução interna
 │  └─ services.ts          serviços globais + sessão da run
 ├─ systems/                PartySystem, GizMeter, RouletteSystem, NarrationSystem, BuffSystem (interpretador), EnemyBuffs,
-│                          MapGenerator (grafo 9.3), SpawnDirector (8.3/8.4), RoomBuilder (Phaser: monta a sala do template)
+│                          MapGenerator (grafo 9.3), SpawnDirector (8.3/8.4), RoomBuilder (Phaser: monta a sala do template),
+│                          SynergySystem + SynergyEffects (sinergias e seus efeitos), AtlasLoader (atlas do Aseprite),
+│                          TimeTransitionFx (efeito da transição na câmera)
 ├─ combat/                 Arena (dano, status, projéteis, zonas, lasers, telégrafos) · kits.ts (os 8 kits do GDD 5.2)
-├─ entities/               Hero (um corpo, troca o def no Right Shift), Enemy (atributos e status)
+├─ entities/               Hero (um corpo, troca o def no Right Shift), Enemy (atributos e status),
+│                          SpriteAnimator (animação do atlas ou placeholder, caixa de colisão fixa)
 │  └─ behaviors/           um comportamento por inimigo: basic (E01–E06), elites (EL1, EL2), bosses (B1–B3)
-├─ scenes/                 Boot, Preload, Title, Classroom (Presente), World (ação), Hud, Map, Boletim, RunEnd
-├─ ui/                     texto "a giz" provisório, relógio da aula (GDD 9.6)
-└─ data/                   heroes, buffs, morals, enemyBuffs, enemies, bosses (.json) + scenes/*.json (cenas narrativas)
+├─ scenes/                 Boot, Preload, Title, Classroom (Presente), World (ação), Hud, Map, Boletim, RunEnd, Options
+├─ shaders/                pipelines de WebGL (aberração cromática da transição)
+├─ ui/                     texto "a giz", relógio da aula (GDD 9.6), menus navegáveis, opções de vídeo
+└─ data/                   heroes, buffs, morals, enemyBuffs, enemies, bosses, synergies (.json) + scenes/*.json (cenas narrativas)
                            + rooms/*.json (templates de sala 30×17 tiles: 6 de combate, arena, vazia)
 tests/                     Vitest
 tools/validate-data.ts     roda no build
-public/assets/             atlases/, tilemaps/, audio/, fonts/ (vazios — entram os assets da equipe)
+public/assets/             atlases/ (lidos automaticamente no build), tilemaps/, audio/, fonts/ (ainda vazios)
 ```
 
 **Princípio (GDD 15.3):** o estado da run fica em `RunState`; **sistemas** mudam o estado e emitem eventos; **cenas** só desenham
@@ -84,12 +103,12 @@ e capturam input. Novas cenas narrativas: basta soltar um `.json` em `src/data/s
 |---|---|---|
 | Salas | trocar os templates JSON por `.tmj` do Tiled (`RoomBuilder` já separa colisão e pele); chegar a 12 layouts; perigos, coberturas destrutíveis e interativos por era; salas Pequena/Grande com câmera que segue | 9.4–9.5 |
 | Mapa | eventos reais (6 × 2 eras), itens restantes da loja (Página Arrancada, Apagador, Bilhete), escolha de 3 buffs após Elite, limite de elites por capítulo (6.4) | 7.5, 9.2 |
-| Inimigos | buffs do vilão agindo no mundo (aura, Blindagem, Explosivos…); "Provocar" da Guardiã; pathfinding em volta de obstáculos; gamepad | 6, 7.4 |
-| Heróis | **Duplas** de troca (5.3); Nível da Lenda (8.1); números a calibrar no playtest | 5.3, 8.1 |
+| Inimigos | buffs do vilão agindo no mundo (aura, Blindagem, Explosivos…); animações de ataque e telégrafo ligadas aos comportamentos (A-10); pathfinding em volta de obstáculos; gamepad | 6, 7.4 |
+| Heróis | **Sinergias**: Trios, Quartetos, Extras de Coringa e registro no Diário (A-19); Nível da Lenda (8.1); números a calibrar no playtest | 5.3, 8.1 |
 | Buffs | Apagador (consumível) e o resto da loja; Morais ainda sem efeito visual próprio além do balão; balancear valores | 7.4, 7.5 |
 | Presente | Atenção da turma, reações no hover, Diário de Classe, nível da Lenda (XP já é contado) | 5.5, 3.1 Q3, 8.1 |
-| Meta | Estrelas Douradas, Sala dos Professores, Opções/rebind | 8.2, 14.1 |
-| Feedback | shaders de transição (giz, hue-shift), música adaptativa, SFX | 3.2.3, 12, 13 |
+| Meta | Estrelas Douradas, Sala dos Professores, rebind de teclas e opções de acessibilidade (A-14) | 8.2, 14.1, 14.4 |
+| Feedback | traço de giz da transição (FX02), juice de combate (A-09), VFX das sinergias (A-12), música adaptativa (A-11), SFX | 3.2.3, 12, 13 |
 
 ## Pontos para o time decidir
 
@@ -102,3 +121,6 @@ e capturam input. Novas cenas narrativas: basta soltar um `.json` em `src/data/s
 - **Interpretações de buffs** (GDD ambíguo): Segunda Chance revive 1× por aluno por capítulo; o Pacto do Giz cobra HP só no Left Shift
   voluntário que deu certo; Explosivos do vilão só ferem outros inimigos com a M05; "Quem procura acha" vale nos eventos do mapa.
 - **Turma de 8 vs. 6** (F19): o corte fica em `TURMA`, em `src/data/content.ts`.
+- **Sinergias (A-18), números que o GDD não define:** Coquetel no Ringue dura 3 s como os outros Pares; o Reforço vale por 3 s depois
+  de usar a Habilidade (cobre o tiro carregado do Kenji) e não afeta áreas de dano direto; "envenenado" é uma marca de 3 s nos
+  inimigos atingidos pela Tati (ela não aplica veneno); Alvo Parado conta qualquer atordoamento. Valores em `src/data/synergies.json`.
