@@ -1320,6 +1320,21 @@ Premissas (feito à mão): quadro de animação 16×24 ≈ 12 min; pose-chave �
 
 **Spike (D1–D2), critério de aprovação:** 1 aluno, 2 figurinos, andar + atacar em 4 direções, rodando no jogo **ao lado de um sprite feito à mão**. O time aprova se (a) o visual for coerente com o tile art, (b) o 2º figurino levar < 2 h e (c) a sprite sheet sair do script sem retrabalho manual pesado. Se reprovar: pixel art à mão (números da coluna "à mão" acima) e Blender só para os chefes e para o fundo da sala.
 
+**Resultado do spike (B-02, 2026-11-25): aprovado** (confirmação C-05). Feito com o Kenji, nas duas eras, e comparado no jogo com a versão desenhada à mão:
+
+- **(a) Visual:** o render do Blender ficou mais coerente e com mais volume que a versão à mão, e foi o escolhido.
+- **(b) Segundo figurino:** o Kenji.exe (Futuro) saiu do mesmo modelo e das mesmas animações, só com troca de materiais para a paleta do Futuro e detalhes desenhados por cima (DA-20), bem abaixo de 2 h.
+- **(c) Script:** as 20 animações de cada era saem do script direto para o atlas, sem retrabalho manual nos quadros.
+- **Direções:** os heróis ficam em 3 direções (baixo, cima e lado espelhado). As 4 direções não foram testadas; como cada vista é só uma câmera no script, passar para 4 depois custa apenas o render.
+
+Ajustes em relação ao plano acima, já aplicados no pipeline (`art/tools/blender/`):
+
+- Sprites dos alunos em 64×64 (densidade 2×, guia em `docs/docCharArt/GUIA_PERSONAGENS_COMBATE.md`), não 32×32.
+- Câmera ortográfica frontal (sem elevação de 30–35°), igual à vista dos sprites feitos à mão.
+- Esqueleto por pivôs (objetos vazios), sem Rigify; as poses saem de tabelas no script.
+- Contorno de 1 px, redução para a paleta e detalhes pequenos (rosto, botões, visor) feitos em Python depois do render, não com Freestyle.
+- O Aseprite entra no fim, pela linha de comando, para montar o `.aseprite` com as camadas e exportar o atlas.
+
 **Outros usos do Blender:** fundo da sala de aula (modelar a sala, renderizar a 480×270 e fazer paintover no Krita: perspectiva consistente e variações de janela/luz de graça); props com versão das duas eras (troca de material); chefes de 64–96 px.
 
 ---
@@ -2039,6 +2054,7 @@ Escala 1–5 quando aplicável; perguntas abertas no fim.
 | ✅ C-02 | Os heróis são os alunos; o professor usa 4 alunos como exemplo e chama as duplas pelo nome na troca | 3.1, 5 |
 | ✅ C-03 | Party de 4, turma jogável de 8 | 5.1 |
 | ✅ C-04 | Blender e outras ferramentas que elevem a qualidade podem ser usados | 11.10 |
+| C-05 | Pipeline 3D → pixel no Blender aprovado no spike B-02 para os alunos (confirma a DA-27); heróis em 3 direções | 11.10 |
 
 **Assumidas (validar no D1):**
 
@@ -2074,7 +2090,7 @@ Escala 1–5 quando aplicável; perguntas abertas no fim.
 | DA-30 | Twist: a etiqueta da caixa de giz foi escrita pelo próprio Teodoro (laço no tempo) | 10.4 | Sem twist; só o mistério do Esquecimento |
 | DA-31 | Sinergias são core: 8 Traços (1 por aluno), níveis Par/Trio/Quarteto, Coringas (Bené e Rafa) e garantia de 1 Par por run; só efeito de combate, fora da narração | 3.3.5, 5.3 | Só os 8 Pares |
 
-(DA-13 foi substituída pela confirmação C-03; o número DA-28 não é usado.)
+(DA-13 foi substituída pela confirmação C-03; a DA-27 foi confirmada pela C-05; o número DA-28 não é usado.)
 
 ### 18.2 Perguntas que só o time pode responder
 

@@ -18,7 +18,7 @@
 
 **Convenções**
 - **Taxa:** 8 a 12 fps, interpolação constante (como pixel art à mão). Efeitos curtos podem rodar a 12 a 16 fps.
-- **Direções do herói (GDD 11.3):** baixo, cima e lado; o lado é espelhado (3 direções). O spike B-02 testa 4 direções; se o spike aprovar 4, os quadros de idle, andar e atacar passam de ×3 para ×4.
+- **Direções do herói (GDD 11.3):** baixo, cima e lado; o lado é espelhado (3 direções). O spike B-02 manteve as 3 direções (GDD 11.10, C-05); as 4 direções não foram testadas e custariam só o render.
 - **Dano:** tint branco por código (0 quadros).
 - **Nomes de tag (Aseprite):** `aluno_<id>_<era>_<acao>_<dir>` (padrão do workflow) e `inimigo_<id>_<era>_<acao>_<dir>` (aprovado pelo time; ex.: `inimigo_e01_passado_walk_side`). Tudo em minúsculas. Ações sem direção omitem o `_<dir>` (ex.: `aluno_cida_passado_death`). Chefes: `chefe_<id>_f<fase>_<acao>`, com o id do código e a fase a partir de 1 (ex.: `chefe_b1_f2_trono`). Para o resto: `fx_<nome>`, `ui_<nome>`, `prop_<nome>`.
 - **Vocabulário do carregador (A-07, já na `develop`):** qualquer nome de ação vale e entra no jogo sem mexer em código. Heróis usam `idle`, `walk`, `attack`, `skill`, `entry`, `death`, `dash` e `skill_hold`. Repetem em loop: `idle`, `walk`, `stunned`, `skill_hold`, `trono`, `espectro`, `superaquecer` e `vulneravel`; as demais tocam uma vez. Se a fase de um chefe não tiver `idle`, o jogo usa a animação em loop da fase. Direções: `down`, `up` e `side` (olhando para a direita; a esquerda é espelhada), ou `left` e `right` próprios; ações sem direção também são espelhadas para a esquerda. Fonte: `docs/WORKFLOW_EQUIPE.md`, seção 1.
@@ -28,7 +28,7 @@
 
 ## 1. Alunos-heróis (8 alunos × 2 eras)
 
-**Ferramenta:** **[BL→AS]** se o spike B-02 aprovar o Blender; senão **[AS]**. Os 3 figurinos (civil, Passado, Futuro) saem do mesmo rig.
+**Ferramenta:** **[BL→AS]**: o spike B-02 aprovou o Blender (GDD 11.10, C-05). Os 3 figurinos (civil, Passado, Futuro) saem do mesmo modelo e das mesmas animações.
 
 ### 1.1 Conjunto-padrão por herói e por era (GDD: 35 quadros)
 
@@ -356,8 +356,8 @@ Os números marcados [NOVO] são estimativas desta lista e devem ser conferidos 
 
 ## 10. Pontos a decidir
 
-1. **Direções do herói:** 3 (lado espelhado, GDD) ou 4 (spike B-02)? Muda o total de quadros.
+1. **Direções do herói:** resolvida no spike B-02: 3 direções, com o lado espelhado (GDD 11.10, C-05).
 2. **Morte de inimigo:** FX compartilhado por era (proposto) ou animação própria por inimigo?
 3. **Dash:** pose própria (6 quadros por herói e era) ou `walk` com rastro?
-4. **Chefes e elites no Blender:** só se o spike B-02 aprovar o pipeline.
+4. **Chefes e elites no Blender:** o spike B-02 aprovou o pipeline para os alunos; falta decidir chefe a chefe e elite a elite.
 5. **Anéis das Sinergias:** formas distintas por nível para daltonismo (proposto).
