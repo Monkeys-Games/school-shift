@@ -39,6 +39,7 @@ const FAILURE_TEXT: Record<RebindFailure, (key: string) => string> = {
   reserved: (key) => `${key} é reservada pelo jogo.`,
   lastKey: () => 'Cada ação precisa de pelo menos uma tecla.',
   oneHandLocked: () => 'Desligue o modo uma mão para mudar esta tecla.',
+  oneHandKey: (key) => `${key} é usada pelo modo uma mão.`,
 };
 
 export function openOptions(scene: Phaser.Scene): void {
@@ -271,7 +272,7 @@ export class OptionsScene extends Phaser.Scene {
     this.capturing = false;
     if (code === CANCEL_CODE) return this.refresh();
     const binds = save.data.opcoes.binds;
-    const result = CLEAR_CODES.includes(code) ? clearKey(binds, def.action, this.bindSlot) : assignKey(binds, def.action, this.bindSlot, code);
+    const result = CLEAR_CODES.includes(code) ? clearKey(binds, def.action, this.bindSlot) : assignKey(binds, def.action, this.bindSlot, code, save.data.opcoes.umaMao);
     this.applyRebind(result, keyLabel(code));
   }
 

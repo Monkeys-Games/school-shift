@@ -87,6 +87,24 @@ describe('assignKey (GDD 14.1 rebind)', () => {
   });
 });
 
+describe('assignKey with one-hand mode on', () => {
+  it('refuses a key the one-hand layout already uses and keeps the old one', () => {
+    for (const code of ['KeyQ', 'KeyE', 'KeyR', 'KeyF', 'KeyG', 'Space']) {
+      expect(assignKey(defaultBinds(), 'moveUp', 0, code, true)).toEqual({ ok: false, reason: 'oneHandKey' });
+    }
+  });
+
+  it('still accepts keys outside the one-hand layout', () => {
+    const { binds } = rebound(assignKey(defaultBinds(), 'moveUp', 1, 'KeyI', true));
+    expect(binds.moveUp).toEqual(['KeyW', 'KeyI']);
+  });
+
+  it('lets the same keys be used when the mode is off', () => {
+    const { binds } = rebound(assignKey(defaultBinds(), 'moveUp', 1, 'KeyR'));
+    expect(binds.moveUp).toEqual(['KeyW', 'KeyR']);
+  });
+});
+
 describe('clearKey', () => {
   it('removes the key in the slot', () => {
     const result = clearKey(defaultBinds(), 'dash', 1);

@@ -40,7 +40,7 @@ export const RESERVED_CODES: readonly string[] = [
 
 const GAMEPLAY_ACTIONS: readonly Action[] = [...REBINDABLE_ACTIONS, 'pause'];
 
-export type RebindFailure = 'reserved' | 'lastKey' | 'oneHandLocked';
+export type RebindFailure = 'reserved' | 'lastKey' | 'oneHandLocked' | 'oneHandKey';
 export type RebindResult = { ok: true; binds: Binds; displaced: Action | null } | { ok: false; reason: RebindFailure };
 
 export function cloneBinds(binds: Binds): Binds {
@@ -55,6 +55,12 @@ export function isOneHandLocked(action: Action, oneHand: boolean): boolean {
   return oneHand && ONE_HAND_OVERRIDES[action] !== undefined;
 }
 
+const ONE_HAND_CODES: readonly string[] = Object.values(ONE_HAND_OVERRIDES).flat();
+
+export function isOneHandKey(code: string, oneHand: boolean): boolean {
+  return oneHand && ONE_HAND_CODES.includes(code);
+}
+
 function withoutGaps(codes: readonly (string | undefined)[]): string[] {
   return [...new Set(codes.filter((code): code is string => !!code))];
 }
@@ -63,8 +69,9 @@ function holderOf(binds: Binds, code: string, except: Action): Action | null {
   return GAMEPLAY_ACTIONS.find((action) => action !== except && binds[action].includes(code)) ?? null;
 }
 
-export function assignKey(binds: Binds, action: RebindableAction, slot: BindSlot, code: string): RebindResult {
+export function assignKey(binds: Binds, action: RebindableAction, slot: BindSlot, code: string, oneHand = false): RebindResult {
   if (RESERVED_CODES.includes(code)) return { ok: false, reason: 'reserved' };
+  if (isOneHandKey(code, oneHand)) return { ok: false, reason: 'oneHandKey' };
   const next = cloneBinds(binds);
   const own: (string | undefined)[] = [...next[action]];
   const previous = own[slot];
