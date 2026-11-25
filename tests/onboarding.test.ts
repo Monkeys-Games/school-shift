@@ -51,6 +51,26 @@ describe('OnboardingGuide (GDD 14.3)', () => {
     expect(hints()).toEqual(['timeShift']);
   });
 
+  it('waits for the room to be cleared before pointing to the Left Shift when the chalk fills mid-fight', () => {
+    const { bus, hints, state } = guide({ learned: ['move', 'partySwap'] });
+    bus.emit('room:enter', { sala: 1 });
+    state.gizFull = true;
+    bus.emit('giz:changed', { valor: 100, desperdicio: 0 });
+    bus.emit('giz:changed', { valor: 100, desperdicio: 10 });
+    expect(hints()).toEqual([]);
+    bus.emit('room:cleared', { sala: 1, semDano: false });
+    expect(hints()).toEqual(['timeShift']);
+  });
+
+  it('points to the Left Shift when the chalk fills after the room is already clear', () => {
+    const { bus, hints, state } = guide({ learned: ['move', 'partySwap'] });
+    bus.emit('room:enter', { sala: 1 });
+    bus.emit('room:cleared', { sala: 1, semDano: false });
+    state.gizFull = true;
+    bus.emit('giz:changed', { valor: 100, desperdicio: 0 });
+    expect(hints()).toEqual(['timeShift']);
+  });
+
   it('learns the Left Shift only from a voluntary trip to the Present', () => {
     const { bus, state } = guide();
     bus.emit('time:presentEnter', { motivo: 'sinal' });

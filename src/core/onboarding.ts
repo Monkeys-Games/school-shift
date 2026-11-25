@@ -28,7 +28,7 @@ export class OnboardingGuide {
     this.subs.add(bus.on('enemy:killed', () => this.show('partySwap')));
     this.subs.add(bus.on('party:swapIn', ({ forced }) => this.onSwap(forced)));
     this.subs.add(bus.on('party:swapDenied', () => this.remindShiftSides()));
-    this.subs.add(bus.on('giz:changed', () => this.deps.gizFull() && this.show('timeShift')));
+    this.subs.add(bus.on('giz:changed', () => this.roomCleared && this.deps.gizFull() && this.show('timeShift')));
     this.subs.add(bus.on('room:cleared', () => this.onRoomCleared()));
     this.subs.add(bus.on('time:presentEnter', ({ motivo }) => this.onPresentEnter(motivo)));
     this.subs.add(bus.on('roulette:spinStart', () => this.onSpinStart()));
