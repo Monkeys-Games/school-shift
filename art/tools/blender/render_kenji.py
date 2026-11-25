@@ -10,9 +10,11 @@ if TOOLS_DIR not in sys.path:
 
 import bpy
 from mathutils import Euler, Matrix, Quaternion, Vector
+import model_kit
 import kenji_model
 import pixel_rig
 
+importlib.reload(model_kit)
 importlib.reload(kenji_model)
 importlib.reload(pixel_rig)
 

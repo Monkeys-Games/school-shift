@@ -1,3 +1,4 @@
+import importlib
 import json
 import os
 import subprocess
@@ -12,15 +13,20 @@ sys.path.insert(0, BLENDER_TOOLS)
 
 from PIL import Image
 from pixel_kit import COLORS, grid, outline, save
-from kenji_details import DETAILS
 
 ASEPRITE = os.getenv('ASEPRITE_PATH', 'C:/aseprite/build/bin/aseprite.exe')
-RENDER_DIR = os.path.join(tempfile.gettempdir(), 'school_shift_blender', 'kenji')
-FRAMES_DIR = os.path.join(RENDER_DIR, 'frames')
-TARGET = os.path.join(ROOT, 'art', 'source', 'alunos', 'aluno_kenji_passado.aseprite')
 LAYERS = ['corpo', 'arma', 'mao', 'secundario']
 ALPHA_CUTOFF = 128
 PALETTE = {letter: tuple(int(value[i:i + 2], 16) for i in (1, 3, 5)) for letter, value in COLORS.items()}
+FLAT_TONES = {
+    'L': 'G', 'g': 'G', 'q': 'G',
+    'a': 'B', 'b': 'B', 'd': 'b',
+    'T': 'S', 's': 'S', 'k': 'S',
+    'e': 'i', 'I': 'i',
+    'Y': 'y', 'C': 'c', 'r': 'R',
+    'W': 'w', 'v': 'w',
+}
+OUTLINE = 'O'
 
 
 def nearest_letter(rgb, cache):
@@ -38,17 +44,6 @@ def load_grid(path, cache):
             if a >= ALPHA_CUTOFF:
                 g[y][x] = nearest_letter((r, green, b), cache)
     return g
-
-
-FLAT_TONES = {
-    'L': 'G', 'g': 'G', 'q': 'G',
-    'a': 'B', 'b': 'B', 'd': 'b',
-    'T': 'S', 's': 'S', 'k': 'S',
-    'e': 'i', 'I': 'i',
-    'Y': 'y', 'C': 'c', 'r': 'R',
-    'W': 'w', 'v': 'w',
-}
-OUTLINE = 'O'
 
 
 def family(ch):
@@ -83,10 +78,12 @@ def flat_colors(g):
 STAGES = {'outline': outline_only, 'flat': flat_colors}
 
 
-def finish_frame(frame, cache):
+def finish_frame(frame, cache, render_dir, details):
     name = f"f{frame['index']:02d}"
-    layers = {layer: load_grid(os.path.join(RENDER_DIR, name, f'{layer}.png'), cache) for layer in LAYERS}
-    add_details = DETAILS.get(frame['view'])
+    layers = {layer: load_grid(os.path.join(render_dir, name, f'{layer}.png'), cache) for layer in LAYERS}
+    if frame.get('mirror'):
+        layers = {layer: [list(reversed(row)) for row in g] for layer, g in layers.items()}
+    add_details = details.get(frame['view'])
     if add_details:
         add_details(layers['corpo'], frame['offsets'], frame.get('face_turns', 0))
     stage = STAGES.get(frame.get('stage', 'full'))
@@ -94,30 +91,51 @@ def finish_frame(frame, cache):
         outline(g)
         if stage:
             stage(g)
-        save(g, os.path.join(FRAMES_DIR, name), layer)
+        save(g, os.path.join(render_dir, 'frames', name), layer)
 
 
-def write_lists(meta):
-    with open(os.path.join(FRAMES_DIR, 'frames.txt'), 'w') as f:
+def write_lists(meta, frames_dir):
+    with open(os.path.join(frames_dir, 'frames.txt'), 'w') as f:
         f.write('\n'.join(str(frame['duration']) for frame in meta['frames']) + '\n')
-    with open(os.path.join(FRAMES_DIR, 'tags.txt'), 'w') as f:
+    with open(os.path.join(frames_dir, 'tags.txt'), 'w') as f:
         f.write('\n'.join(','.join(str(v) for v in tag) for tag in meta['tags']) + '\n')
 
 
+def render_dir_for(student):
+    return os.path.join(tempfile.gettempdir(), 'school_shift_blender', student)
+
+
+def target_for(student):
+    return os.path.join(ROOT, 'art', 'source', 'alunos', f'aluno_{student}_passado.aseprite')
+
+
+def assemble(frames_dir, target):
+    subprocess.run([
+        ASEPRITE, '-b',
+        '--script-param', f'dir={frames_dir}',
+        '--script-param', f'target={target}',
+        '--script', os.path.join(TOOLS, 'assemble_animation.lua'),
+    ], check=True)
+
+
 def main():
-    with open(os.path.join(RENDER_DIR, 'meta.json')) as f:
+    student = sys.argv[1]
+    frames_only = '--frames-only' in sys.argv[2:]
+    render_dir = render_dir_for(student)
+    frames_dir = os.path.join(render_dir, 'frames')
+    details = importlib.import_module(f'{student}_details').DETAILS
+    with open(os.path.join(render_dir, 'meta.json')) as f:
         meta = json.load(f)
     cache = {}
     for frame in meta['frames']:
-        finish_frame(frame, cache)
-    write_lists(meta)
-    subprocess.run([
-        ASEPRITE, '-b',
-        '--script-param', f'dir={FRAMES_DIR}',
-        '--script-param', f'target={TARGET}',
-        '--script', os.path.join(TOOLS, 'assemble_animation.lua'),
-    ], check=True)
-    print('assembled', len(meta['frames']), 'frames into', TARGET)
+        finish_frame(frame, cache, render_dir, details)
+    write_lists(meta, frames_dir)
+    if frames_only:
+        print('finished', len(meta['frames']), 'frames in', frames_dir)
+        return
+    target = target_for(student)
+    assemble(frames_dir, target)
+    print('assembled', len(meta['frames']), 'frames into', target)
 
 
 main()

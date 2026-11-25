@@ -15,6 +15,7 @@ VIEWS = {
     'up': {'location': (-1, CAMERA_DISTANCE, CENTER_Z), 'rotation': (90, 0, 180)},
     'side': {'location': (-CAMERA_DISTANCE, -1, CENTER_Z), 'rotation': (90, 0, -90)},
 }
+MIRRORED_SIDE = {'location': (CAMERA_DISTANCE, -1, CENTER_Z), 'rotation': (90, 0, 90), 'mirror': True}
 HIDDEN_LAYERS = {'down': (), 'up': (), 'side': ('arma', 'mao')}
 PIVOT_PREFIX = 'pivot_'
 ANCHOR_PREFIX = 'anchor_'
@@ -174,13 +175,14 @@ def rig_camera(scene):
     return cam, sun
 
 
-def aim(cam, sun, view_name):
-    view = VIEWS[view_name]
+def aim(cam, sun, view):
     cam.location = view['location']
     cam.rotation_euler = [math.radians(v) for v in view['rotation']]
     bpy.context.view_layer.update()
     matrix = cam.matrix_world.to_3x3()
     right, up, forward = matrix.col[0], matrix.col[1], -matrix.col[2]
+    if view.get('mirror'):
+        right = -right
     direction = (0.75 * right - 1.0 * up + 0.55 * forward).normalized()
     sun.rotation_mode = 'QUATERNION'
     sun.rotation_quaternion = Vector((0, 0, -1)).rotation_difference(direction)
@@ -227,20 +229,22 @@ def render_layers(scene, hidden_layers, frame_dir):
         bpy.ops.render.render(write_still=True)
 
 
-def render_animations(out_dir, animations, rest_frame, anchor_names):
+def render_animations(out_dir, animations, rest_frame, anchor_names, views=None):
+    views = views or VIEWS
     scene = bpy.context.scene
     setup_render(scene)
     cam, sun = rig_camera(scene)
     rest = {}
-    for view_name in VIEWS:
-        aim(cam, sun, view_name)
+    for view_name in views:
+        aim(cam, sun, views[view_name])
         scene.frame_set(rest_frame)
         rest[view_name] = anchor_pixels(scene, cam, anchor_names)
     frames = []
     tags = []
     for anim_name, anim in animations.items():
-        for view_name in anim.get('views', VIEWS):
-            aim(cam, sun, view_name)
+        for view_name in anim.get('views', list(views)):
+            view = views[view_name]
+            aim(cam, sun, view)
             uses_side_variant = anim.get('side_variant', True)
             show_group(view_group(view_name) if uses_side_variant else 'front')
             hidden_layers = HIDDEN_LAYERS[view_name] if uses_side_variant else ()
@@ -251,13 +255,14 @@ def render_animations(out_dir, animations, rest_frame, anchor_names):
             for frame, duration, face_turns, stage in zip(view_frames, anim['durations'], turns, stages):
                 scene.frame_set(frame)
                 pixels = anchor_pixels(scene, cam, anchor_names)
+                mirror_sign = -1 if view.get('mirror') else 1
                 offsets = {
-                    name: [round(pixels[name][0] - rest[view_name][name][0]), round(pixels[name][1] - rest[view_name][name][1])]
+                    name: [mirror_sign * round(pixels[name][0] - rest[view_name][name][0]), round(pixels[name][1] - rest[view_name][name][1])]
                     for name in anchor_names
                 }
                 index = len(frames) + 1
                 render_layers(scene, hidden_layers, os.path.join(out_dir, f'f{index:02d}'))
-                frames.append({'index': index, 'view': view_name, 'duration': duration, 'offsets': offsets, 'face_turns': face_turns, 'stage': stage})
+                frames.append({'index': index, 'view': view_name, 'duration': duration, 'offsets': offsets, 'face_turns': face_turns, 'stage': stage, 'mirror': bool(view.get('mirror'))})
             tags.append([anim['tag'].format(view=view_name), first, len(frames), anim['direction']])
     restore_layers()
     with open(os.path.join(out_dir, 'meta.json'), 'w') as f:
