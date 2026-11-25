@@ -88,6 +88,7 @@ export class Investidor implements EnemyBehavior {
     if (this.proxima === 0) this.proxima = now + 1200;
 
     const r = this.inv.update(e, a, now, { vel: 220 * (1 + 0.2 * this.marcha), duracaoMs: 1500, dano: e.danoSaida(now) });
+    if (!e.active) return;
     if (r === 'mirando' || r === 'correndo') return;
     if (r === 'bateu' || r === 'fim') {
       this.marcha = Math.min(3, this.marcha + 1);

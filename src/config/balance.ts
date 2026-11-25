@@ -21,6 +21,14 @@ export const BALANCE = {
     retornoMs: 700,
     reduzirFlashesMs: 300,
     feedbackBloqueioIntervaloMs: 2000,
+    transitionFx: {
+      exitBrakeFraction: 0.5,
+      returnColorFraction: 0.5,
+      exitAberration: 0.006,
+      returnAberration: 0.016,
+      returnHueDegrees: 40,
+      eraFlipHueDegrees: 180,
+    },
   },
 
   /** Right Shift — Troca de Personagem (GDD 3.3.1). */
@@ -35,6 +43,34 @@ export const BALANCE = {
     morteSlowMoMs: 600,
     morteTimeScale: 0.3,
     morteInvulMs: 1000,
+  },
+
+  synergy: {
+    chainWindowMs: 2000,
+    cooldownMs: 4000,
+    reinforcedSkillWindowMs: 3000,
+    statusMarkMs: 3000,
+    discoveryStars: { par: 3, trio: 5, quarteto: 10 },
+  },
+
+  combatJuice: {
+    hitStopMs: { light: 40, crit: 60, kill: 70, heavyKill: 80, heroHurt: 50 },
+    hitStopCooldownMs: 120,
+    shake: {
+      light: null,
+      crit: { durationMs: 70, pixels: 1.5 },
+      kill: { durationMs: 90, pixels: 2 },
+      heavyKill: { durationMs: 140, pixels: 3 },
+    },
+    sparks: { light: 4, crit: 7, kill: 10, heavyKill: 16 },
+    sparkSpreadDegrees: 70,
+    damageNumber: {
+      size: { light: 7, crit: 10, kill: 8, heavyKill: 10 },
+      popScale: 1.6,
+      risePixels: 14,
+      durationMs: 650,
+      jitterPixels: 5,
+    },
   },
 
   dash: { distancia: 64, duracaoMs: 150, invulMs: 200, cdMs: 900 },

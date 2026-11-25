@@ -29,6 +29,27 @@ export interface HeroDef {
   falas: { chamado: string; positiva: string; negativa: string };
 }
 
+export type SynergyLevel = 'par' | 'trio' | 'quarteto';
+
+export const ANY_HERO = '*';
+
+export interface SynergyDef {
+  id: string;
+  nome: string;
+  nivel: SynergyLevel;
+  corrente: (HeroId | typeof ANY_HERO)[];
+  duracaoMs: number;
+  valor: number;
+  atordoamentoMs?: number;
+  raio?: number;
+  efeitoMs?: number;
+  danoPorSegundo?: number;
+  lento?: number;
+  multDuracaoTrio?: number;
+  multRaioTrio?: number;
+  descricao: string;
+}
+
 export interface BuffEffect {
   tipo: BuffEffectType;
   stat?: Stat;

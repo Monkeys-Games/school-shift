@@ -130,6 +130,7 @@ export class Metamorfo implements EnemyBehavior {
 
   private formaB(e: Enemy, a: Arena, now: number, alvo: Phaser.Math.Vector2 | null): void {
     const r = this.inv.update(e, a, now, { vel: 260, duracaoMs: 350, dano: e.danoSaida(now, 20) });
+    if (!e.active) return;
     if (r === 'mirando' || r === 'correndo') return;
     if (r === 'bateu' || r === 'fim') this.proximoAtaque = now + 1100;
     if (!alvo) return void e.setVelocity(0, 0);

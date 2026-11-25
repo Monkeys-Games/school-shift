@@ -6,6 +6,7 @@ import moralsJson from './morals.json';
 import enemyBuffsJson from './enemyBuffs.json';
 import enemiesJson from './enemies.json';
 import bossesJson from './bosses.json';
+import synergiesJson from './synergies.json';
 import type { Era } from '@/config/constants';
 import type {
   BuffDef,
@@ -16,6 +17,7 @@ import type {
   MoralDef,
   NarrativeScene,
   RoomTemplate,
+  SynergyDef,
 } from './types';
 
 export const HEROES = heroesJson as HeroDef[];
@@ -24,6 +26,7 @@ export const MORALS = moralsJson as MoralDef[];
 export const ENEMY_BUFFS = enemyBuffsJson as EnemyBuffDef[];
 export const ENEMIES = enemiesJson as EnemyDef[];
 export const BOSSES = bossesJson as EnemyDef[];
+export const SYNERGIES = synergiesJson as SynergyDef[];
 
 const sceneModules = import.meta.glob<NarrativeScene>('./scenes/*.json', { eager: true, import: 'default' });
 export const NARRATIVE_SCENES: NarrativeScene[] = Object.values(sceneModules);

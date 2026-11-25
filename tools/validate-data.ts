@@ -98,6 +98,31 @@ const bosses = read('bosses.json');
 uniqueIds('bosses.json', bosses);
 for (const id of ['B1', 'B2', 'B3']) if (!bosses.some((b) => b.id === id)) fail('bosses.json', `chefe ${id} ausente`);
 
+const synergies = read('synergies.json');
+uniqueIds('synergies.json', synergies);
+const chainLengthByLevel: Record<string, number> = { par: 2, trio: 3, quarteto: 4 };
+for (const synergy of synergies) {
+  const where = `synergies.json ${synergy.id}`;
+  oneOf(where, 'nivel', synergy.nivel, Object.keys(chainLengthByLevel));
+  const chain: unknown[] = Array.isArray(synergy.corrente) ? synergy.corrente : [];
+  if (chain.length !== chainLengthByLevel[synergy.nivel]) fail(where, `corrente com ${chain.length} alunos para o nível ${synergy.nivel}`);
+  const firstWildcard = chain.indexOf('*');
+  const wildcardTail = firstWildcard > 0 && chain.slice(firstWildcard).every((heroId) => heroId === '*');
+  if (firstWildcard !== -1 && !wildcardTail) fail(where, 'o "*" só pode aparecer no fim da corrente, depois do Coringa');
+  if (wildcardTail && synergy.nivel === 'trio') fail(where, 'Trio não pode ter "*" (Extras de Coringa são de nível quarteto)');
+  if (wildcardTail && synergy.nivel === 'par' && firstWildcard !== 1) fail(where, 'Par de Coringa precisa de 1 "*"');
+  chain.forEach((heroId) => {
+    if (heroId === '*') return;
+    oneOf(where, 'corrente', heroId, [...heroIds]);
+  });
+  for (const field of ['efeitoMs', 'danoPorSegundo', 'lento', 'multDuracaoTrio', 'multRaioTrio', 'raio', 'atordoamentoMs']) {
+    if (synergy[field] !== undefined && !(typeof synergy[field] === 'number' && synergy[field] > 0)) fail(where, `${field} precisa ser positivo`);
+  }
+  if (typeof synergy.nome !== 'string' || synergy.nome.length === 0) fail(where, 'sem nome');
+  if (typeof synergy.duracaoMs !== 'number' || synergy.duracaoMs <= 0) fail(where, 'duracaoMs precisa ser positivo');
+  if (typeof synergy.valor !== 'number') fail(where, 'valor precisa ser numérico');
+}
+
 // salas (GDD 9.4): grade 30×17, borda de 1 tile é parede; a linha 8 nas colunas 1–2 e 27–28 fica livre (portas)
 const roomFiles = readdirSync(join(DATA, 'rooms')).filter((f) => f.endsWith('.json'));
 const rooms: Json[] = roomFiles.map((f) => ({ file: f, ...JSON.parse(readFileSync(join(DATA, 'rooms', f), 'utf8')) }));
@@ -147,4 +172,4 @@ if (errors.length > 0) {
   console.error(`✗ ${errors.length} erro(s) nos dados:\n  - ${errors.join('\n  - ')}`);
   process.exit(1);
 }
-console.log(`✓ dados válidos: ${heroes.length} alunos, ${buffs.length} buffs, ${morals.length} morais, ${enemyBuffs.length} buffs de vilão, ${enemies.length} inimigos, ${bosses.length} chefes, ${scenes.length} cenas, ${rooms.length} salas`);
+console.log(`✓ dados válidos: ${heroes.length} alunos, ${buffs.length} buffs, ${morals.length} morais, ${enemyBuffs.length} buffs de vilão, ${enemies.length} inimigos, ${bosses.length} chefes, ${scenes.length} cenas, ${rooms.length} salas, ${synergies.length} sinergias`);

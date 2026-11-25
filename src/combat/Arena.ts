@@ -6,8 +6,10 @@ import { COLORS, TAG_INFO, type Era } from '@/config/constants';
 import type { EnemyDef } from '@/data/types';
 import { Enemy, type EnemyMods } from '@/entities/Enemy';
 import type { Hero } from '@/entities/Hero';
+import type { CombatJuice } from '@/combat/CombatJuice';
 import { behaviorFor } from '@/entities/behaviors';
 import type { EnemyBuffMods } from '@/systems/EnemyBuffs';
+import { NO_AREA_BONUS, type AreaBonus } from '@/systems/SynergyEffects';
 import { chalkText, INK } from '@/ui/text';
 
 export interface ArenaHooks {
@@ -29,6 +31,7 @@ export interface ArenaHooks {
   ricochetes(): number;
   temMoral(id: string): boolean;
   revelarMoral(id: string): void;
+  playerAreaBonus(): AreaBonus;
 }
 
 export interface DamageOpts {
@@ -136,6 +139,7 @@ export class Arena {
     readonly scene: Phaser.Scene,
     readonly hero: Hero,
     readonly hooks: ArenaHooks,
+    private readonly juice: CombatJuice,
   ) {
     const physics = scene.physics;
     this.enemies = physics.add.group();
@@ -257,8 +261,14 @@ export class Arena {
       e.setVelocity(opts.empurrao.x, opts.empurrao.y);
       e.atordoadoAte = Math.max(e.atordoadoAte, now + 90);
     }
-    if (opts.doJogador && d > 0) this.floatText(e.x, e.y - 8, String(d), opts.crit ? INK.dourado : INK.giz, opts.crit ? 9 : 7);
-    if (e.hp <= 0) this.kill(e, e.recompensa);
+    const killed = e.hp <= 0;
+    if (opts.doJogador && d > 0) this.playerHitFeedback(e, d, !!opts.crit, killed, opts.origem);
+    if (killed) this.kill(e, e.recompensa);
+  }
+
+  private playerHitFeedback(e: Enemy, damage: number, crit: boolean, killed: boolean, from?: Phaser.Math.Vector2): void {
+    const eliteOrBoss = e.def.elite || e.isBoss;
+    this.juice.playerHit({ x: e.x, y: e.y, radius: e.hitRadius, damage, crit, killed, eliteOrBoss, from });
   }
 
   kill(e: Enemy, recompensa = e.recompensa): void {
@@ -425,6 +435,9 @@ export class Arena {
     dano: number,
     o: { feriHeroi: boolean; feriInimigos: boolean; doJogador?: boolean; semGatilho?: boolean; cor?: number; multInimigos?: number },
   ): void {
+    const bonus = o.doJogador ? this.hooks.playerAreaBonus() : NO_AREA_BONUS;
+    r *= bonus.radiusMultiplier;
+    dano *= bonus.damageMultiplier;
     const flash = this.scene.add.circle(x, y, r, o.cor ?? 0xffb04a, 0.45).setDepth(9);
     this.scene.tweens.add({ targets: flash, alpha: 0, scale: 1.15, duration: 220, onComplete: () => flash.destroy() });
     const origem = new Phaser.Math.Vector2(x, y);

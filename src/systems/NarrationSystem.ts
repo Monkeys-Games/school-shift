@@ -5,6 +5,7 @@ import type { Tag } from '@/config/constants';
 import { carteira, type RunState } from '@/core/RunState';
 import { shuffle, type RandomFn } from '@/core/Rng';
 import type { HeroDef, HeroId, NarrativeScene } from '@/data/types';
+import { planRecomposition } from './PartySystem';
 
 export interface BuiltOption {
   texto: string;
@@ -28,6 +29,7 @@ export class NarrationSystem {
   constructor(
     private scenes: readonly NarrativeScene[],
     private heroDef: (id: HeroId) => HeroDef,
+    private partyHasPair: (party: readonly HeroId[]) => boolean = () => true,
   ) {}
 
   /** Escolhe uma cena da era atual ainda não usada e monta até `maxOpcoes` opções. */
@@ -40,7 +42,7 @@ export class NarrationSystem {
     if (opcoes.length < 2) opcoes = [...cena.opcoes]; // todas as Morais já ativas: não trava a cena
     opcoes = opcoes.slice(0, maxOpcoes);
 
-    const pares = shuffle(rnd, allPairs(naCarteira));
+    const pares = shuffle(rnd, this.pairsKeepingSynergy(run, allPairs(naCarteira)));
     const usados = new Set<string>();
 
     return {
@@ -66,6 +68,11 @@ export class NarrationSystem {
   aplicarEscolha(run: RunState, cenaId: string, opcao: BuiltOption): void {
     if (!run.morais.includes(opcao.moral)) run.morais.push(opcao.moral);
     if (!run.cenasUsadas.includes(cenaId)) run.cenasUsadas.push(cenaId);
+  }
+
+  private pairsKeepingSynergy(run: RunState, candidates: [HeroId, HeroId][]): [HeroId, HeroId][] {
+    const keeping = candidates.filter((pair) => this.partyHasPair(planRecomposition(run, pair).party));
+    return keeping.length > 0 ? keeping : candidates;
   }
 
   private pickScene(run: RunState, rnd: RandomFn): NarrativeScene {

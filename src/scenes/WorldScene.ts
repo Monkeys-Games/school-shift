@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { BALANCE } from '@/config/balance';
 import { COLORS, GAME_WIDTH, SCENE_KEYS, type Era } from '@/config/constants';
 import { Arena, type ArenaHooks } from '@/combat/Arena';
-import { KITS, tiroPerfurante, type AbilityCtx } from '@/combat/kits';
+import { KITS, tiroPerfurante, type AbilityCtx, type DamageSource } from '@/combat/kits';
 import { Subscriptions } from '@/core/EventBus';
 import type { PresentMotivo } from '@/core/events';
 import { shuffle } from '@/core/Rng';
@@ -16,10 +16,26 @@ import { Hero } from '@/entities/Hero';
 import { findNode, generateMap, type MapNode } from '@/systems/MapGenerator';
 import { TILE, ROOM_ROWS, buildRoom, type BuiltRoom } from '@/systems/RoomBuilder';
 import { multiplicadores, planRoom, type SpawnPlan } from '@/systems/SpawnDirector';
+import {
+  areaBonus,
+  assemblyLineExplosion,
+  critMultiplierBonus,
+  partyDamageMultiplier,
+  projectileDamageMultiplier,
+  shatterHit,
+} from '@/systems/SynergyEffects';
+import { playSynergyChime } from '@/systems/SynergySfx';
+import { showSynergyFeedback } from '@/ui/synergyFeedback';
+import type { SynergyLevel } from '@/data/types';
 import { chalkText, INK } from '@/ui/text';
 import { baseZoom } from '@/ui/display';
 import { MenuList } from '@/ui/menu';
+import { TimeTransitionFx } from '@/systems/TimeTransitionFx';
+import { returnHueStartDegrees } from '@/core/timeTransitionFx';
 import { openOptions } from '@/scenes/OptionsScene';
+import { CombatJuice } from '@/combat/CombatJuice';
+import { shakeIntensity } from '@/core/combatJuice';
+import { HitStop } from '@/systems/HitStop';
 
 const ENXAME_TAMANHO = 6;
 const HIT_IFRAMES_MS = 250;
@@ -30,6 +46,10 @@ interface TempMod {
   valor: number;
   ate: number;
 }
+
+const ASSEMBLY_LINE_DELAY_MS = 120;
+const SHATTER_COLOR = 0x9fdcff;
+const ASSEMBLY_LINE_COLOR = 0x9ad94f;
 
 /**
  * Mundo de ação (GDD 4.1). Cuida do FLUXO: mapa → sala → ondas → porta → mapa; Left/Right Shift;
@@ -49,7 +69,9 @@ export class WorldScene extends Phaser.Scene {
   private boss?: Enemy;
   private bossBar?: Phaser.GameObjects.Container;
   private moldura?: Phaser.GameObjects.Graphics;
-  private colorFx?: Phaser.FX.ColorMatrix;
+  private transitionFx!: TimeTransitionFx;
+  private hitStop!: HitStop;
+  private juice!: CombatJuice;
   private pauseText!: Phaser.GameObjects.Text;
   private pauseMenu!: MenuList;
   private pauseBg!: Phaser.GameObjects.Rectangle;
@@ -93,11 +115,18 @@ export class WorldScene extends Phaser.Scene {
 
     this.physics.world.setBounds(BOUNDS.x, BOUNDS.y, BOUNDS.width, BOUNDS.height);
     this.hero = new Hero(this, 40, 136, hero(activeHeroId(run)), this.era);
-    this.arena = new Arena(this, this.hero, this.hooks());
+    this.hitStop = new HitStop(this);
+    this.juice = new CombatJuice(this, {
+      hitStop: (ms) => this.hitStop.request(ms),
+      shake: (spec) => this.shake(spec.durationMs, shakeIntensity(spec, GAME_WIDTH)),
+      screenShakeEnabled: () => save.data.opcoes.tremorTela,
+    });
+    this.arena = new Arena(this, this.hero, this.hooks(), this.juice);
     this.s.buffs.attach(this.buffWorld(), () => this.buffContexto());
+    this.s.synergies.useClock(() => this.time.now);
     this.buildRoomFor(this.node); // sala de entrada vazia no início do capítulo
 
-    if (this.game.renderer.type === Phaser.WEBGL) this.colorFx = this.cameras.main.postFX.addColorMatrix();
+    this.transitionFx = new TimeTransitionFx(this, this.cameras.main);
     this.pauseBg = this.add.rectangle(GAME_WIDTH / 2, 135, GAME_WIDTH, 270, COLORS.noite, 0.65).setDepth(99).setVisible(false);
     this.pauseText = chalkText(this, GAME_WIDTH / 2, 96, 'PAUSA', { size: 14, align: 'center' })
       .setOrigin(0.5)
@@ -131,6 +160,7 @@ export class WorldScene extends Phaser.Scene {
     });
     this.events.on(Phaser.Scenes.Events.WAKE, (_sys: unknown, data?: { nodeId?: string }) => this.onWakeFromMap(data?.nodeId));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.hitStop.release();
       this.subs.dispose();
       this.s.buffs.detach();
       this.events.off(Phaser.Scenes.Events.RESUME);
@@ -147,6 +177,7 @@ export class WorldScene extends Phaser.Scene {
   update(time: number, delta: number): void {
     this.hero.syncVisuals(time);
     if (this.pausado || this.emTransicao) return;
+    if (this.hitStop.holds(time)) return;
     this.tempMods = this.tempMods.filter((m) => m.ate > time);
     this.updateMovement(time);
     this.updateBuffsPorTempo(time);
@@ -166,6 +197,8 @@ export class WorldScene extends Phaser.Scene {
       onEnemyGone: (e, recompensa) => this.onEnemyGone(e, recompensa),
       onPlayerHit: (e, crit, dano) => {
         this.s.party.registrarAcerto(this.time.now);
+        this.tryShatter(e, crit);
+        if (!e.active) return;
         const p = { alvo: e, dano, crit, x: e.x, y: e.y };
         bus.emit('player:hit', p);
         if (crit) bus.emit('player:crit', p);
@@ -178,7 +211,31 @@ export class WorldScene extends Phaser.Scene {
       ricochetes: () => this.s.buffs.add('ricochetes'),
       temMoral: (id) => this.s.buffs.temMoral(id),
       revelarMoral: (id) => this.s.buffs.revelar(id),
+      playerAreaBonus: () => areaBonus(this.s.synergies, this.time.now),
     };
+  }
+
+  private tryShatter(e: Enemy, crit: boolean): void {
+    const now = this.time.now;
+    const shatter = shatterHit(this.s.synergies, this.hero.def.id, e, crit, now);
+    if (!shatter) return;
+    const { x, y } = e;
+    e.thaw(now);
+    this.arena.explode(x, y, shatter.radius, shatter.damage, { feriHeroi: false, feriInimigos: true, doJogador: true, semGatilho: true, cor: SHATTER_COLOR });
+    for (const neighbor of this.arena.enemiesInRadius(x, y, shatter.radius)) {
+      if (!neighbor.active) continue;
+      neighbor.aplicarLento(shatter.slow, shatter.slowMs, now);
+    }
+  }
+
+  private scheduleAssemblyLine(e: Enemy): void {
+    const explosion = assemblyLineExplosion(this.s.synergies, e, this.time.now);
+    if (!explosion) return;
+    const { x, y } = e;
+    this.time.delayedCall(ASSEMBLY_LINE_DELAY_MS, () => {
+      if (!this.scene.isActive() || !this.salaAtiva) return;
+      this.arena.explode(x, y, explosion.radius, explosion.damage, { feriHeroi: false, feriInimigos: true, doJogador: true, semGatilho: true, cor: ASSEMBLY_LINE_COLOR });
+    });
   }
 
   private hitHero(dano: number, origem?: Phaser.Math.Vector2, atacante?: Enemy): boolean {
@@ -201,6 +258,7 @@ export class WorldScene extends Phaser.Scene {
     this.salaComDano = true;
     this.hero.flash(COLORS.perigo);
     this.shake(60, 0.004);
+    this.juice.heroHurt();
     this.arena.floatText(this.hero.x, this.hero.y - 12, `-${d}`, INK.perigo);
     const heroi = this.s.run.heroes[this.s.party.activeId];
     // B15 Déjà Vu: o golpe letal pode ser desfeito voltando 3 s no tempo.
@@ -213,6 +271,7 @@ export class WorldScene extends Phaser.Scene {
   // ------------------------------------------------------------------ mapa e salas
 
   private openMap(): void {
+    this.hitStop.release();
     this.saindo = true;
     this.s.time.setActionSub('EXPLORANDO');
     this.hero.setVelocity(0, 0);
@@ -331,6 +390,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private onEnemyGone(e: Enemy, recompensa: boolean): void {
+    this.scheduleAssemblyLine(e);
     const { run, giz } = this.s;
     const { xp, notas } = BALANCE.recompensas;
     const contaAbate = !e.grupo || --e.grupo.restantes === 0; // Enxame: o grupo vale 1 abate
@@ -434,6 +494,7 @@ export class WorldScene extends Phaser.Scene {
 
     this.subs.add(bus.on('party:swapIn', (e) => this.onSwapIn(e.heroId, e.perfect, e.forced)));
     this.subs.add(bus.on('party:entryFired', (e) => this.onEntry(e.perfect)));
+    this.subs.add(bus.on('party:synergy', (e) => this.onSynergy(e.id, e.level)));
     this.subs.add(bus.on('party:wiped', () => this.onWipe()));
 
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
@@ -497,7 +558,7 @@ export class WorldScene extends Phaser.Scene {
         const d = Math.min(alcance, Phaser.Math.Distance.Between(h.x, h.y, ponto.x, ponto.y) || alcance);
         return new Phaser.Math.Vector2(h.x + mira.x * d, h.y + mira.y * d);
       },
-      dano: (base, tipo, alvo) => this.rollDamage(base, tipo, alvo),
+      dano: (base, tipo, alvo, source) => this.rollDamage(base, tipo, alvo, source),
       addTempMod: (stat, valor, ms) => this.tempMods.push({ stat, valor, ate: this.time.now + ms }),
       dash: (dir, distancia, ms) => this.doDash(dir, distancia, ms),
     };
@@ -519,7 +580,7 @@ export class WorldScene extends Phaser.Scene {
   private attack(pontoMouse: Phaser.Math.Vector2 | null): void {
     const now = this.time.now;
     if (now < this.attackReadyAt || this.emTransicao || this.hero.carregandoDesde !== null) return;
-    this.attackReadyAt = now + this.hero.def.ataque.cadencia * 1000;
+    this.attackReadyAt = now + (this.hero.def.ataque.cadencia * 1000) / this.s.synergies.attackSpeedMultiplier(now, this.hero.def.id);
     this.miraMouse = pontoMouse;
     const c = this.ctx(pontoMouse);
     if (!this.hero.bloqueando(now)) this.hero.facing.copy(c.mira);
@@ -540,15 +601,27 @@ export class WorldScene extends Phaser.Scene {
       return;
     }
     this.miraMouse = pontoMouse;
-    if (KITS[id].habilidade(this.ctx(pontoMouse))) {
-      dados.habilidadeProntaEm = now + this.hero.def.habilidade.cdS * 1000;
-      bus.emit('player:skill');
-      this.hero.playAction('skill');
-      this.arena.floatText(this.hero.x, this.hero.y - 20, this.hero.def.habilidade.nome, INK.azul, 8);
+    const reinforced = this.s.synergies.beginSkill(now, id);
+    if (!KITS[id].habilidade(this.ctx(pontoMouse))) {
+      this.s.synergies.refundSkill(reinforced);
+      return;
     }
+    dados.habilidadeProntaEm = now + this.hero.def.habilidade.cdS * 1000;
+    bus.emit('player:skill');
+    this.hero.playAction('skill');
+    this.arena.floatText(this.hero.x, this.hero.y - 20, this.hero.def.habilidade.nome, INK.azul, 8);
   }
 
-  private rollDamage(base: number, tipo: 'melee' | 'projetil' | 'habilidade', alvo?: Enemy): { dano: number; crit: boolean } {
+  private onSynergy(id: string, level: SynergyLevel): void {
+    if (!this.scene.isActive()) return;
+    const synergy = this.s.synergies.definition(id);
+    if (!synergy) return;
+    const floatText = (x: number, y: number, text: string, color: string, size: number) => this.arena.floatText(x, y, text, color, size);
+    showSynergyFeedback(this, floatText, this.hero, synergy, save.data.opcoes.reduzirFlashes);
+    playSynergyChime(this.sound, level, save.data.opcoes.volume.sfx);
+  }
+
+  private rollDamage(base: number, tipo: 'melee' | 'projetil' | 'habilidade', alvo?: Enemy, source: DamageSource = {}): { dano: number; crit: boolean } {
     const { buffs } = this.s;
     const q = { alvo: alvo ? { ref: alvo, controlado: alvo.controlado(this.time.now) } : undefined, real: true };
     const critBase = this.hero.def.id === 'duda' ? 0.15 : BALANCE.critico.base;
@@ -559,8 +632,18 @@ export class WorldScene extends Phaser.Scene {
     }
     const porTipo = tipo === 'melee' ? buffs.mul('danoMelee') : tipo === 'projetil' ? buffs.mul('danoProjetil') : 1;
     const virada = this.virada ? 1 + BALANCE.salas.viradaBonus : 1;
-    const dano = Math.round(base * buffs.mul('dano', q) * porTipo * this.tempMult('dano') * virada * (crit ? BALANCE.critico.mult : 1));
+    const dano = Math.round(base * buffs.mul('dano', q) * porTipo * this.tempMult('dano') * virada * this.synergyDamageMultiplier(tipo, alvo, source, crit));
     return { dano, crit };
+  }
+
+  private synergyDamageMultiplier(tipo: 'melee' | 'projetil' | 'habilidade', target: Enemy | undefined, source: DamageSource, crit: boolean): number {
+    const now = this.time.now;
+    const synergies = this.s.synergies;
+    const critMultiplier = crit ? BALANCE.critico.mult + critMultiplierBonus(synergies, this.hero.def.id, target, now) : 1;
+    const isProjectile = source.projectile === true || tipo === 'projetil';
+    const projectileMultiplier = isProjectile ? projectileDamageMultiplier(synergies, target, now) : 1;
+    const skillMultiplier = tipo === 'habilidade' ? synergies.skillDamageMultiplier(now, this.hero.def.id) : 1;
+    return critMultiplier * projectileMultiplier * skillMultiplier * partyDamageMultiplier(synergies, now);
   }
 
   private tempMult(stat: TempMod['stat']): number {
@@ -669,6 +752,7 @@ export class WorldScene extends Phaser.Scene {
 
   /** Transição de saída (GDD 3.2.3): freio → dessaturação → lousa. */
   private goToPresent(motivo: PresentMotivo): void {
+    this.hitStop.release();
     this.emTransicao = true;
     this.s.party.bloquear('transicao');
     this.hero.carregandoDesde = null;
@@ -680,12 +764,14 @@ export class WorldScene extends Phaser.Scene {
     const reduzir = save.data.opcoes.reduzirFlashes;
     const ms = reduzir ? BALANCE.timeShift.reduzirFlashesMs : BALANCE.timeShift.saidaMs;
     if (!reduzir) this.tweenZoom(1.08, ms / 2);
-    this.tweenGray(0, 1, ms);
+    this.transitionFx.play({ direction: 'exit', durationMs: ms, reduceFlashes: reduzir, hueStartDegrees: 0 });
 
     this.time.delayedCall(ms, () => {
       this.s.time.send('congelamentoConcluido');
       bus.emit('time:presentEnter', { motivo });
       this.scene.launch(SCENE_KEYS.classroom, { motivo });
+      this.scene.bringToTop(SCENE_KEYS.classroom);
+      this.transitionFx.finish();
       this.scene.pause();
     });
   }
@@ -698,7 +784,8 @@ export class WorldScene extends Phaser.Scene {
     bus.emit('time:returnStart');
 
     // Convergência (Cap. 3): cada retorno do Presente inverte a era (GDD 3.4).
-    if (this.voltandoDoPresente && run.capitulo === 3 && run.era) this.setEra(run.era === 'PASSADO' ? 'FUTURO' : 'PASSADO');
+    const eraFlipped = this.voltandoDoPresente && run.capitulo === 3 && run.era !== null;
+    if (eraFlipped) this.setEra(this.era === 'PASSADO' ? 'FUTURO' : 'PASSADO');
     this.voltandoDoPresente = false;
     this.room?.paint(this.era);
     this.hero.setEra(this.era);
@@ -708,7 +795,8 @@ export class WorldScene extends Phaser.Scene {
     const reduzir = save.data.opcoes.reduzirFlashes;
     const ms = reduzir ? BALANCE.timeShift.reduzirFlashesMs : BALANCE.timeShift.retornoMs;
     this.tweenZoom(1, ms);
-    this.tweenGray(this.colorFx ? 1 : 0, 0, ms);
+    const hueStartDegrees = returnHueStartDegrees(this.era, eraFlipped);
+    this.transitionFx.play({ direction: 'return', durationMs: ms, reduceFlashes: reduzir, hueStartDegrees });
 
     this.time.delayedCall(ms, () => {
       const now = this.time.now;
@@ -720,21 +808,6 @@ export class WorldScene extends Phaser.Scene {
       for (const e of this.arena.ativos()) e.atordoadoAte = Math.max(e.atordoadoAte, now + BALANCE.timeShift.atordoamentoInimigosMs);
       bus.emit('time:returnEnd');
       if (!this.node) this.openMap(); // início do capítulo: escolher o primeiro nó
-    });
-  }
-
-  private tweenGray(from: number, to: number, ms: number): void {
-    const fx = this.colorFx;
-    if (!fx) return;
-    const proxy = { v: from };
-    this.tweens.add({
-      targets: proxy,
-      v: to,
-      duration: ms,
-      onUpdate: () => {
-        fx.reset();
-        if (proxy.v > 0) fx.grayscale(proxy.v);
-      },
     });
   }
 
@@ -863,6 +936,7 @@ export class WorldScene extends Phaser.Scene {
 
   private togglePause(): void {
     if (this.emTransicao) return;
+    this.hitStop.release();
     this.pausado = !this.pausado;
     this.pauseText.setVisible(this.pausado);
     this.pauseMenu.setVisible(this.pausado);
@@ -922,7 +996,6 @@ export class WorldScene extends Phaser.Scene {
     this.attackReadyAt = this.dashReadyAt = this.dashingUntil = this.invulUntil = this.avisoRecargaEm = 0;
     this.salaAtiva = this.salaComDano = this.pausado = this.emTransicao = this.saindo = this.virada = false;
     this.voltandoDoPresente = false;
-    this.colorFx = undefined;
     this.room = undefined;
     this.node = undefined;
     this.plan = undefined;
