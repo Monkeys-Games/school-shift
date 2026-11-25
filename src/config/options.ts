@@ -201,6 +201,7 @@ export const OPTIONS: OptionDef[] = [
     label: 'Tremor de tela',
     kind: 'toggle',
     efeito: 'nenhum',
+    dica: 'Tremor da câmera em golpes, dano e explosões.',
     get: (o) => o.tremorTela,
     set: (o, v) => (o.tremorTela = v),
   },
