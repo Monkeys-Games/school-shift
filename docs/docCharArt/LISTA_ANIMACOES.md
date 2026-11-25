@@ -20,7 +20,7 @@
 - **Taxa:** 8 a 12 fps, interpolação constante (como pixel art à mão). Efeitos curtos podem rodar a 12 a 16 fps.
 - **Direções do herói (GDD 11.3):** baixo, cima e lado; o lado é espelhado (3 direções). O spike B-02 manteve as 3 direções (GDD 11.10, C-05); as 4 direções não foram testadas e custariam só o render.
 - **Dano:** tint branco por código (0 quadros).
-- **Nomes de tag (Aseprite):** `aluno_<id>_<era>_<acao>_<dir>` (padrão do workflow) e `inimigo_<id>_<era>_<acao>_<dir>` (aprovado pelo time; ex.: `inimigo_e01_passado_walk_side`). Tudo em minúsculas. Ações sem direção omitem o `_<dir>` (ex.: `aluno_cida_passado_death`). Chefes: `chefe_<id>_f<fase>_<acao>`, com o id do código e a fase a partir de 1 (ex.: `chefe_b1_f2_trono`). Para o resto: `fx_<nome>`, `ui_<nome>`, `prop_<nome>`.
+- **Nomes de tag (Aseprite):** `aluno_<id>_<era>_<acao>_<dir>` (padrão do workflow) e `inimigo_<id>_<era>_<acao>_<dir>` (aprovado pelo time; ex.: `inimigo_e01_passado_walk_side`). Tudo em minúsculas. Ações sem direção omitem o `_<dir>` (ex.: `aluno_cida_passado_death`). Chefes: `chefe_<id>_f<fase>_<acao>`, com o id do código e a fase a partir de 1 (ex.: `chefe_b1_f2_trono`). VFX: `fx<id>[_<era>]_<nome>[_<dir>]` (ex.: `fx03_poof`, `fx07_passado_flecha`; ver seção 3.1). Para o resto: `ui_<nome>`, `prop_<nome>`.
 - **Vocabulário do carregador (A-07, já na `develop`):** qualquer nome de ação vale e entra no jogo sem mexer em código. Heróis usam `idle`, `walk`, `attack`, `skill`, `entry`, `death`, `dash` e `skill_hold`. Repetem em loop: `idle`, `walk`, `stunned`, `skill_hold`, `trono`, `espectro`, `superaquecer` e `vulneravel`; as demais tocam uma vez. Se a fase de um chefe não tiver `idle`, o jogo usa a animação em loop da fase. Direções: `down`, `up` e `side` (olhando para a direita; a esquerda é espelhada), ou `left` e `right` próprios; ações sem direção também são espelhadas para a esquerda. Fonte: `docs/WORKFLOW_EQUIPE.md`, seção 1.
 - **Duas eras:** quando o asset existe nas duas eras, a base é Passado e o Futuro é repasse (recolor + overlays, DA-20) salvo indicação.
 
@@ -120,6 +120,18 @@ Os alunos também precisam de uma versão **"desenhada em giz"** que se colore a
 | FX09 | Cura, escudo, congelado, lento, sangramento | [AS] | 4 cada | 16×16 a 32×32 | única |
 | FX13 | Confete de giz (Moral M10, vitória) | [COD] partícula | — | 4×4 | única |
 | FX14 | Balão de Moral | [AS] + texto | 5 | 160×32 | única |
+
+**Atlas `fx` (B-06):** `public/assets/atlases/fx.png` + `fx.json`, gerado por `art/tools/fx/build_fx.py` a partir dos arquivos em `art/source/fx/`. Os quadros são nomeados `<chave>_<n>` (sem tags no JSON), então o loader cria uma animação por chave. A chave segue o padrão dos heróis: `fx<id>_<era>_<nome>`, sem a era quando o efeito vale para todas, e com a direção no fim quando houver.
+
+| ID | Chave no atlas | Quadros × tempo |
+|---|---|---|
+| FX03 | `fx03_poof` | 8 × 50 ms |
+| FX05 | `fx05_passado_faiscas`, `fx05_futuro_faiscas` | 4 × 50 ms |
+| FX06 | `fx06_smear_down`, `fx06_smear_up`, `fx06_smear_side` | 3 × 40 ms |
+| FX07 | `fx07_passado_flecha`, `fx07_futuro_raio`, `fx07_passado_orbe_runico`, `fx07_futuro_orbe_dados`, `fx07_passado_onda_sonora`, `fx07_futuro_onda_sonora` | 2 × 80 a 100 ms |
+| FX08 | `fx08_passado_explosao`, `fx08_futuro_explosao` | 6 × 70 ms |
+
+Os projéteis (FX07) apontam para a direita; o código gira o sprite na direção do tiro. Nenhuma chave do `fx` termina numa ação de loop, então todas tocam uma vez: quem integrar (A-10) passa `repeat: -1` nos projéteis.
 
 ### 3.2 VFX por shader ou código (Pessoa A; B entrega referência de paleta)
 
