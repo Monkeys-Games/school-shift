@@ -5,9 +5,16 @@ import bpy
 from model_kit import block, boolean_cut, capsule_between, create_materials, ellipsoid, only_in, reset_scene, tapered
 
 MATERIALS = {
-    'cloth': 'LGg', 'leather': 'aBb', 'boot': 'Bbd', 'belt': 'bdd', 'gold': 'Yyy',
-    'skin': 'TSs', 'hair': 'eiI', 'wood': 'aBb', 'quiver': 'Bbd', 'shaft': 'Ccc',
-    'fletch': 'RRr', 'clip': 'Wwv', 'cuff': 'aaB', 'string': 'CCC',
+    'passado': {
+        'cloth': 'LGg', 'leather': 'aBb', 'boot': 'Bbd', 'belt': 'bdd', 'gold': 'Yyy',
+        'skin': 'TSs', 'hair': 'eiI', 'wood': 'aBb', 'quiver': 'Bbd', 'shaft': 'Ccc',
+        'fletch': 'RRr', 'clip': 'Wwv', 'cuff': 'aaB', 'string': 'CCC',
+    },
+    'futuro': {
+        'cloth': '!54', 'leather': '744', 'boot': '544', 'belt': '444', 'gold': '+88',
+        'skin': 'TSs', 'hair': 'eiI', 'wood': '544', 'quiver': '744', 'shaft': '++8',
+        'fletch': '99!', 'clip': '+87', 'cuff': '887', 'string': '888',
+    },
 }
 
 
@@ -117,8 +124,8 @@ def build_quiver(coll):
         capsule_between(f'fletch_{index}', (end[0] - 0.1, end[1] - 0.8, top - 3.6), end, 1.0, coll, 'fletch')
 
 
-def build():
-    create_materials(MATERIALS)
+def build(era='passado'):
+    create_materials(MATERIALS[era])
     colls = reset_scene()
     build_head(colls['corpo'])
     build_body(colls['corpo'])

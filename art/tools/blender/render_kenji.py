@@ -19,8 +19,10 @@ importlib.reload(kenji_model)
 importlib.reload(pixel_rig)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(TOOLS_DIR)))
+ERA = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else 'passado'
+PREFIX = f'aluno_kenji_{ERA}'
 BLEND_PATH = os.path.join(ROOT, 'art', 'source', 'alunos', 'aluno_kenji_passado.blend')
-RENDER_DIR = os.path.join(tempfile.gettempdir(), 'school_shift_blender', 'kenji')
+RENDER_DIR = os.path.join(tempfile.gettempdir(), 'school_shift_blender', f'kenji_{ERA}')
 
 BOW_PARTS = ['bow', 'bow_tip_top', 'bow_tip_bottom', 'bow_band_top', 'bow_band_bottom', 'bow_string', 'glove'] + kenji_model.TOGGLED_PARTS
 QUIVER_PARTS = ['quiver', 'quiver_rim', 'quiver_band'] + [f'{part}_{i}' for part in ('shaft', 'fletch') for i in range(3)]
@@ -266,34 +268,34 @@ def keyed_poses():
 
 
 ANIMATIONS = {
-    'idle': {'frames': IDLE_FRAMES, 'durations': IDLE_DURATIONS, 'tag': 'aluno_kenji_passado_idle_{view}', 'direction': 'pingpong'},
-    'walk': {'frames': WALK_FRAMES, 'durations': [WALK_DURATION] * len(WALK_FRAMES), 'tag': 'aluno_kenji_passado_walk_{view}', 'direction': 'forward'},
+    'idle': {'frames': IDLE_FRAMES, 'durations': IDLE_DURATIONS, 'tag': PREFIX + '_idle_{view}', 'direction': 'pingpong'},
+    'walk': {'frames': WALK_FRAMES, 'durations': [WALK_DURATION] * len(WALK_FRAMES), 'tag': PREFIX + '_walk_{view}', 'direction': 'forward'},
     'attack': {
-        'frames': ATTACK_FRAMES, 'durations': ATTACK_DURATIONS, 'tag': 'aluno_kenji_passado_attack_{view}',
+        'frames': ATTACK_FRAMES, 'durations': ATTACK_DURATIONS, 'tag': PREFIX + '_attack_{view}',
         'direction': 'forward', 'side_variant': False,
     },
     'skill_hold': {
-        'frames': HOLD_FRAMES, 'durations': HOLD_DURATIONS, 'tag': 'aluno_kenji_passado_skill_hold_{view}',
+        'frames': HOLD_FRAMES, 'durations': HOLD_DURATIONS, 'tag': PREFIX + '_skill_hold_{view}',
         'direction': 'forward', 'side_variant': False,
     },
     'skill': {
-        'frames': SKILL_FRAMES, 'durations': SKILL_DURATIONS, 'tag': 'aluno_kenji_passado_skill_{view}',
+        'frames': SKILL_FRAMES, 'durations': SKILL_DURATIONS, 'tag': PREFIX + '_skill_{view}',
         'direction': 'forward', 'side_variant': False,
     },
-    'dash': {'frames': DASH_FRAMES, 'durations': DASH_DURATIONS, 'tag': 'aluno_kenji_passado_dash_{view}', 'direction': 'forward'},
+    'dash': {'frames': DASH_FRAMES, 'durations': DASH_DURATIONS, 'tag': PREFIX + '_dash_{view}', 'direction': 'forward'},
     'entry': {
-        'frames': [REST_FRAME] * len(ENTRY_STAGES), 'durations': ENTRY_DURATIONS, 'tag': 'aluno_kenji_passado_entry',
+        'frames': [REST_FRAME] * len(ENTRY_STAGES), 'durations': ENTRY_DURATIONS, 'tag': PREFIX + '_entry',
         'direction': 'forward', 'side_variant': False, 'views': ['down'], 'stages': ENTRY_STAGES,
     },
     'death': {
-        'frames': DEATH_FRAMES, 'durations': DEATH_DURATIONS, 'tag': 'aluno_kenji_passado_death',
+        'frames': DEATH_FRAMES, 'durations': DEATH_DURATIONS, 'tag': PREFIX + '_death',
         'direction': 'forward', 'side_variant': False, 'views': ['down'], 'face_turns': DEATH_FACE_TURNS,
     },
 }
 
 
 def main():
-    kenji_model.build()
+    kenji_model.build(ERA)
     rig, rest_local = pixel_rig.build_rig(PIVOTS, {**DETAIL_ANCHORS, **AIM_POINTS})
     pixel_rig.key_all(rig, rest_local, FEET, keyed_poses(), kenji_model.TOGGLED_PARTS, KenjiExtras())
     scene = bpy.context.scene
@@ -301,7 +303,8 @@ def main():
     scene.frame_end = DEATH_FRAMES[-1]
     count = pixel_rig.render_animations(RENDER_DIR, ANIMATIONS, REST_FRAME, list(DETAIL_ANCHORS))
     scene.frame_set(REST_FRAME)
-    bpy.ops.wm.save_as_mainfile(filepath=BLEND_PATH)
+    if ERA == 'passado':
+        bpy.ops.wm.save_as_mainfile(filepath=BLEND_PATH)
     print('rendered', count, 'frames to', RENDER_DIR)
 
 
