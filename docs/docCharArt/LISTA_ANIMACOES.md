@@ -121,6 +121,18 @@ Os alunos também precisam de uma versão **"desenhada em giz"** que se colore a
 | FX13 | Confete de giz (Moral M10, vitória) | [COD] partícula | — | 4×4 | única |
 | FX14 | Balão de Moral | [AS] + texto | 5 | 160×32 | única |
 
+**Atlas `fx` (B-06):** `public/assets/atlases/fx.png` + `fx.json`, gerado por `art/tools/fx/build_fx.py` a partir dos arquivos em `art/source/fx/`. Os quadros são nomeados `<chave>_<n>` (sem tags no JSON), então o loader cria uma animação por chave. A chave segue o padrão dos heróis: `fx<id>_<era>_<nome>`, sem a era quando o efeito vale para todas, e com a direção no fim quando houver.
+
+| ID | Chave no atlas | Quadros × tempo |
+|---|---|---|
+| FX03 | `fx03_poof` | 8 × 50 ms |
+| FX05 | `fx05_passado_faiscas`, `fx05_futuro_faiscas` | 4 × 50 ms |
+| FX06 | `fx06_smear_down`, `fx06_smear_up`, `fx06_smear_side` | 3 × 40 ms |
+| FX07 | `fx07_passado_flecha`, `fx07_futuro_raio`, `fx07_passado_orbe_runico`, `fx07_futuro_orbe_dados`, `fx07_passado_onda_sonora`, `fx07_futuro_onda_sonora` | 2 × 80 a 100 ms |
+| FX08 | `fx08_passado_explosao`, `fx08_futuro_explosao` | 6 × 70 ms |
+
+Os projéteis (FX07) apontam para a direita; o código gira o sprite na direção do tiro. Nenhuma chave do `fx` termina numa ação de loop, então todas tocam uma vez: quem integrar (A-10) passa `repeat: -1` nos projéteis.
+
 ### 3.2 VFX por shader ou código (Pessoa A; B entrega referência de paleta)
 
 | ID | Nome | Ferramenta | Duração |
