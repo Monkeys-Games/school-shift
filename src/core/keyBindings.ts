@@ -102,13 +102,16 @@ export function clearKey(binds: Binds, action: RebindableAction, slot: BindSlot)
   return { ok: true, binds: next, displaced: null };
 }
 
+const withoutOneHandCodes = (codes: readonly string[]) => codes.filter((code) => !ONE_HAND_CODES.includes(code));
+
 export function effectiveBinds(binds: Binds, oneHand: boolean): Binds {
   if (!oneHand) return binds;
   const next = cloneBinds(binds);
-  for (const [action, codes] of Object.entries(ONE_HAND_OVERRIDES) as [Action, string[]][]) {
-    for (const other of GAMEPLAY_ACTIONS) next[other] = next[other].filter((code) => !codes.includes(code));
-    next[action] = [...codes];
+  for (const action of GAMEPLAY_ACTIONS) {
+    const kept = withoutOneHandCodes(next[action]);
+    next[action] = kept.length > 0 ? kept : withoutOneHandCodes(DEFAULT_BINDS[action]);
   }
+  for (const [action, codes] of Object.entries(ONE_HAND_OVERRIDES) as [Action, string[]][]) next[action] = [...codes];
   return next;
 }
 

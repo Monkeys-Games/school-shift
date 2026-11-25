@@ -117,6 +117,19 @@ describe('clearKey', () => {
 });
 
 describe('effectiveBinds (one-hand mode, GDD 14.1)', () => {
+  it('keeps every action reachable when one-hand mode takes its only key', () => {
+    const custom = { ...defaultBinds(), moveUp: ['KeyR'] };
+    const binds = effectiveBinds(custom, true);
+    expect(binds.moveUp).toEqual(['KeyW', 'ArrowUp']);
+    expect(binds.skill).toEqual(['KeyR']);
+    expect(custom.moveUp).toEqual(['KeyR']);
+  });
+
+  it('keeps the remaining custom keys of an action that loses only one of them', () => {
+    const binds = effectiveBinds({ ...defaultBinds(), moveUp: ['KeyR', 'KeyI'] }, true);
+    expect(binds.moveUp).toEqual(['KeyI']);
+  });
+
   it('keeps the binds as they are when the mode is off', () => {
     const binds = defaultBinds();
     expect(effectiveBinds(binds, false)).toBe(binds);
