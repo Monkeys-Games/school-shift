@@ -1,8 +1,10 @@
 // Lista de opções do menu (dados puros, sem Phaser).
 // Para adicionar uma opção nova: acrescente uma linha em OPTIONS (e o campo em SaveData.opcoes,
 // com valor padrão em defaultSave). A OptionsScene desenha e navega sozinha.
+import { COLOR_FILTERS, type ColorFilter } from '@/core/colorFilters';
+import { REBINDABLE_ACTIONS, effectiveBinds, isOneHandLocked, type BindSlot, type RebindableAction } from '@/core/keyBindings';
+import { keyLabel } from '@/core/keyNames';
 import type { SaveData } from '@/core/SaveManager';
-import { ACTIONS, type Action } from './binds';
 
 export type Opcoes = SaveData['opcoes'];
 
@@ -15,7 +17,7 @@ export const OPTION_TABS = [
 export type OptionTab = (typeof OPTION_TABS)[number]['id'];
 
 /** Efeito colateral que a cena aplica depois de mudar a opção. */
-export type OptionEffect = 'display' | 'audio' | 'fps' | 'nenhum';
+export type OptionEffect = 'display' | 'audio' | 'fps' | 'binds' | 'colorFilter' | 'nenhum';
 
 interface Base {
   id: string;
@@ -51,7 +53,12 @@ export interface SliderOption extends Base {
 /** Botão que dispara uma ação da cena (ex.: tela cheia). */
 export interface ActionOption extends Base {
   kind: 'action';
-  action: 'telaCheia';
+  action: 'telaCheia' | 'restaurarTeclas';
+}
+
+export interface BindOption extends Base {
+  kind: 'bind';
+  action: RebindableAction;
 }
 
 /** Linha só de leitura (ex.: teclas atuais, enquanto o remapeamento não existe). */
@@ -60,45 +67,69 @@ export interface InfoOption extends Base {
   value(o: Opcoes): string;
 }
 
-export type OptionDef = ChoiceOption | ToggleOption | SliderOption | ActionOption | InfoOption;
+export type OptionDef = ChoiceOption | ToggleOption | SliderOption | ActionOption | InfoOption | BindOption;
 
-const NOMES_ACAO: Partial<Record<Action, string>> = {
+export const ACTION_NAMES: Record<RebindableAction, string> = {
+  moveUp: 'Mover para cima',
+  moveDown: 'Mover para baixo',
+  moveLeft: 'Mover para a esquerda',
+  moveRight: 'Mover para a direita',
   attack: 'Atacar',
   skill: 'Habilidade',
   dash: 'Dash',
   timeShift: 'Ir para a aula',
   partySwap: 'Trocar aluno',
+  hero1: 'Aluno 1',
+  hero2: 'Aluno 2',
+  hero3: 'Aluno 3',
+  hero4: 'Aluno 4',
   interact: 'Interagir',
-  pause: 'Pausa',
 };
 
-/** "KeyW" → "W", "ShiftLeft" → "L-Shift"… */
-export function keyLabel(code: string): string {
-  if (code.startsWith('Key')) return code.slice(3);
-  if (code.startsWith('Digit')) return code.slice(5);
-  const map: Record<string, string> = {
-    ShiftLeft: 'L-Shift',
-    ShiftRight: 'R-Shift',
-    Space: 'Espaço',
-    Escape: 'Esc',
-    Enter: 'Enter',
-    ArrowUp: '↑',
-    ArrowDown: '↓',
-    ArrowLeft: '←',
-    ArrowRight: '→',
-  };
-  return map[code] ?? code;
-}
+const BIND_HINT = 'Enter troca a tecla · ←→ escolhe principal ou alternativa · Backspace apaga';
+const ONE_HAND_HINT = 'Definida pelo modo uma mão (aba Acessibilidade).';
 
-const bindRows: InfoOption[] = ACTIONS.filter((a) => NOMES_ACAO[a]).map((a) => ({
-  id: `bind.${a}`,
+const COLOR_FILTER_LABELS: Record<ColorFilter, string> = {
+  nenhum: 'Desligado',
+  protanopia: 'Protanopia',
+  deuteranopia: 'Deuteranopia',
+  tritanopia: 'Tritanopia',
+};
+
+const bindRows: BindOption[] = REBINDABLE_ACTIONS.map((action) => ({
+  id: `bind.${action}`,
   tab: 'controles',
-  label: NOMES_ACAO[a]!,
+  label: ACTION_NAMES[action],
+  kind: 'bind',
+  efeito: 'binds',
+  dica: BIND_HINT,
+  action,
+}));
+
+const pauseRow: InfoOption = {
+  id: 'bind.pause',
+  tab: 'controles',
+  label: 'Pausa',
   kind: 'info',
   efeito: 'nenhum',
-  dica: 'Remapear teclas: em breve.',
-  value: (o) => o.binds[a].map(keyLabel).join(' / '),
-}));
+  value: (o) => o.binds.pause.map(keyLabel).join(' / '),
+};
+
+export function bindHint(def: BindOption, o: Opcoes): string {
+  return isOneHandLocked(def.action, o.umaMao) ? ONE_HAND_HINT : BIND_HINT;
+}
+
+export function bindValueLabel(def: BindOption, o: Opcoes, selectedSlot: BindSlot | null, capturing: boolean): string {
+  const codes = effectiveBinds(o.binds, o.umaMao)[def.action];
+  const slots = [0, 1] as const;
+  return slots
+    .map((slot) => {
+      const code = codes[slot];
+      const name = capturing && slot === selectedSlot ? '...' : code ? keyLabel(code) : '-';
+      return slot === selectedSlot ? `[${name}]` : name;
+    })
+    .join(' / ');
+}
 
 export const OPTIONS: OptionDef[] = [
   {
@@ -144,6 +175,16 @@ export const OPTIONS: OptionDef[] = [
   volume('audio.musica', 'Música', 'musica'),
   volume('audio.sfx', 'Efeitos sonoros', 'sfx'),
   ...bindRows,
+  pauseRow,
+  {
+    id: 'bind.restaurar',
+    tab: 'controles',
+    label: 'Restaurar padrão',
+    kind: 'action',
+    action: 'restaurarTeclas',
+    efeito: 'binds',
+    dica: 'Volta todas as teclas para o padrão do jogo.',
+  },
   {
     id: 'acess.flashes',
     tab: 'acessibilidade',
@@ -160,8 +201,50 @@ export const OPTIONS: OptionDef[] = [
     label: 'Tremor de tela',
     kind: 'toggle',
     efeito: 'nenhum',
+    dica: 'Tremor da câmera em golpes, dano e explosões.',
     get: (o) => o.tremorTela,
     set: (o, v) => (o.tremorTela = v),
+  },
+  {
+    id: 'acess.hitStop',
+    tab: 'acessibilidade',
+    label: 'Congelar no golpe',
+    kind: 'toggle',
+    efeito: 'nenhum',
+    dica: 'A ação para por um instante a cada golpe e quando o aluno toma dano.',
+    get: (o) => o.hitStop,
+    set: (o, v) => (o.hitStop = v),
+  },
+  {
+    id: 'acess.daltonismo',
+    tab: 'acessibilidade',
+    label: 'Filtro de daltonismo',
+    kind: 'choice',
+    efeito: 'colorFilter',
+    dica: 'Ajusta as cores da tela inteira para separar melhor vermelho, verde e azul.',
+    choices: COLOR_FILTERS.map((value) => ({ value, label: COLOR_FILTER_LABELS[value] })),
+    get: (o) => o.daltonismo,
+    set: (o, v) => (o.daltonismo = v as ColorFilter),
+  },
+  {
+    id: 'acess.umaMao',
+    tab: 'acessibilidade',
+    label: 'Modo uma mão',
+    kind: 'toggle',
+    efeito: 'binds',
+    dica: 'Tudo no lado esquerdo: Q aula, E trocar, R habilidade, F ataca com mira automática, Espaço dash.',
+    get: (o) => o.umaMao,
+    set: (o, v) => (o.umaMao = v),
+  },
+  {
+    id: 'acess.dicas',
+    tab: 'acessibilidade',
+    label: 'Dicas do tutorial',
+    kind: 'toggle',
+    efeito: 'nenhum',
+    dica: 'Balões que ensinam o Shift da esquerda (tempo) e o da direita (turma).',
+    get: (o) => o.dicasTutorial,
+    set: (o, v) => (o.dicasTutorial = v),
   },
 ];
 
@@ -225,8 +308,11 @@ export function optionValueLabel(def: OptionDef, o: Opcoes, extra: { telaCheia?:
       return `${'■'.repeat(cheios)}${'□'.repeat(10 - cheios)} ${Math.round(v * 100)}%`;
     }
     case 'action':
+      if (def.action === 'restaurarTeclas') return 'Enter';
       return extra.telaCheia ? 'Sair' : 'Entrar';
     case 'info':
       return def.value(o);
+    case 'bind':
+      return bindValueLabel(def, o, null, false);
   }
 }

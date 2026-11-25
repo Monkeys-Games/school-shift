@@ -46,3 +46,42 @@ describe('SaveManager synergy journal migration', () => {
     expect(written.diario.duplas).toBeUndefined();
   });
 });
+
+describe('SaveManager accessibility options', () => {
+  it('starts with the filters off, two hands and the tutorial hints on', () => {
+    const { opcoes, tutorial } = defaultSave();
+    expect(opcoes.daltonismo).toBe('nenhum');
+    expect(opcoes.umaMao).toBe(false);
+    expect(opcoes.dicasTutorial).toBe(true);
+    expect(opcoes.hitStop).toBe(true);
+    expect(tutorial).toEqual([]);
+  });
+
+  it('turns hit-stop on for an older save and keeps a saved choice', () => {
+    expect(migrate({ version: 1, opcoes: {} as never }).opcoes.hitStop).toBe(true);
+    expect(migrate({ version: SAVE_VERSION, opcoes: { hitStop: false } as never }).opcoes.hitStop).toBe(false);
+  });
+
+  it('drops a hit-stop value that is not true or false', () => {
+    expect(migrate({ version: SAVE_VERSION, opcoes: { hitStop: 'no' } as never }).opcoes.hitStop).toBe(true);
+  });
+
+  it('fills the new options in an older save and keeps its key changes', () => {
+    const migrated = migrate({ version: 1, opcoes: { binds: { attack: ['KeyU'] } } as never });
+    expect(migrated.opcoes.daltonismo).toBe('nenhum');
+    expect(migrated.opcoes.dicasTutorial).toBe(true);
+    expect(migrated.opcoes.binds.attack).toEqual(['KeyU']);
+    expect(migrated.opcoes.binds.skill).toEqual(defaultSave().opcoes.binds.skill);
+  });
+
+  it('drops an unknown color filter, broken binds and learned hints that are not names', () => {
+    const migrated = migrate({
+      version: SAVE_VERSION,
+      opcoes: { daltonismo: 'sepia', binds: { dash: [] } } as never,
+      tutorial: ['move', 4] as never,
+    });
+    expect(migrated.opcoes.daltonismo).toBe('nenhum');
+    expect(migrated.opcoes.binds.dash).toEqual(defaultSave().opcoes.binds.dash);
+    expect(migrated.tutorial).toEqual(['move']);
+  });
+});

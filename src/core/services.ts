@@ -9,6 +9,8 @@ import { SynergySystem, partyHasPair } from '@/systems/SynergySystem';
 import { EventBus } from './EventBus';
 import type { GameEvents } from './events';
 import { InputManager } from './InputManager';
+import { effectiveBinds } from './keyBindings';
+import { OnboardingGuide } from './onboarding';
 import { Rng, randomSeed } from './Rng';
 import { createRunState, type RunState } from './RunState';
 import { SaveManager } from './SaveManager';
@@ -18,7 +20,12 @@ import { recordSynergyDiscovery } from './synergyJournal';
 
 export const bus = new EventBus<GameEvents>();
 export const save = new SaveManager();
-export const input = new InputManager(bus, save.data.opcoes.binds);
+export const activeBinds = () => effectiveBinds(save.data.opcoes.binds, save.data.opcoes.umaMao);
+export const input = new InputManager(bus, activeBinds());
+export const applyBinds = () => {
+  input.setBinds(activeBinds());
+  bus.emit('settings:bindsChanged');
+};
 export const telemetry = new Telemetry(bus);
 
 // Diário de Classe (meta, GDD 8.2): Morais descobertas ficam marcadas entre runs (GDD 3.1 Q3, camada 6).
@@ -34,6 +41,13 @@ bus.on('party:synergy', ({ id, level }) => {
   save.data.estrelas += stars;
   save.save();
   bus.emit('synergy:discovered', { id, level, stars });
+});
+
+export const onboarding = new OnboardingGuide(bus, {
+  enabled: () => save.data.opcoes.dicasTutorial,
+  learned: () => save.data.tutorial,
+  persist: () => save.save(),
+  gizFull: () => current?.giz.cheio ?? false,
 });
 
 /** Tudo o que pertence a UMA run. Recriado a cada "nova aula". */

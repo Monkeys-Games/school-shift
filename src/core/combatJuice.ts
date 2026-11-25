@@ -23,6 +23,7 @@ export interface HitImpact {
 
 export interface JuiceOptions {
   screenShake: boolean;
+  hitStop: boolean;
 }
 
 export interface AngleRange {
@@ -42,11 +43,15 @@ export function hitImpact(report: HitReport, options: JuiceOptions): HitImpact {
   const weight = hitWeight(report);
   return {
     weight,
-    hitStopMs: JUICE.hitStopMs[weight],
+    hitStopMs: options.hitStop ? JUICE.hitStopMs[weight] : 0,
     shake: options.screenShake ? JUICE.shake[weight] : null,
     sparks: JUICE.sparks[weight],
     numberSize: JUICE.damageNumber.size[weight],
   };
+}
+
+export function heroHurtHitStopMs(options: JuiceOptions): number {
+  return options.hitStop ? JUICE.hitStopMs.heroHurt : 0;
 }
 
 export function sparkAngles(fromX: number, fromY: number, toX: number, toY: number): AngleRange {

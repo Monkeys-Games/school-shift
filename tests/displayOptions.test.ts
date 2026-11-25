@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { computeLayout, MAX_BACK_W } from '@/core/displayLayout';
-import { OPTIONS, optionValueLabel, optionsOf, stepOption, OPTION_TABS } from '@/config/options';
+import { OPTIONS, bindHint, bindValueLabel, optionValueLabel, optionsOf, stepOption, OPTION_TABS, type BindOption } from '@/config/options';
 import { defaultSave, migrate } from '@/core/SaveManager';
 
 describe('computeLayout', () => {
@@ -70,5 +70,50 @@ describe('opções', () => {
     expect(m.opcoes.tremorTela).toBe(true);
     expect(m.opcoes.volume).toEqual({ geral: 1, musica: 0.5, sfx: 1 });
     expect(m.opcoes.reduzirFlashes).toBe(true);
+  });
+});
+
+describe('accessibility and controls options (A-14)', () => {
+  const find = (id: string) => OPTIONS.find((option) => option.id === id)!;
+
+  it('every rebindable action has a row in the Controls tab, plus the pause and restore', () => {
+    const ids = optionsOf('controles').map((option) => option.id);
+    expect(ids).toContain('bind.timeShift');
+    expect(ids).toContain('bind.hero4');
+    expect(ids).toContain('bind.pause');
+    expect(ids.at(-1)).toBe('bind.restaurar');
+  });
+
+  it('shows both keys and marks the slot being edited', () => {
+    const o = defaultSave().opcoes;
+    const row = find('bind.dash') as BindOption;
+    expect(optionValueLabel(row, o)).toBe('Espaço / L');
+    expect(bindValueLabel(row, o, 1, false)).toBe('Espaço / [L]');
+    expect(bindValueLabel(row, o, 0, true)).toBe('[...] / L');
+    expect(bindValueLabel(find('bind.attack') as BindOption, o, 1, false)).toBe('J / [-]');
+  });
+
+  it('shows the one-hand keys and explains why they are locked', () => {
+    const o = defaultSave().opcoes;
+    o.umaMao = true;
+    const row = find('bind.timeShift') as BindOption;
+    expect(optionValueLabel(row, o)).toBe('Q / -');
+    expect(bindHint(row, o)).toContain('modo uma mão');
+    expect(bindHint(find('bind.moveUp') as BindOption, o)).not.toContain('modo uma mão');
+  });
+
+  it('cycles the color filter through the three types and back to off', () => {
+    const o = defaultSave().opcoes;
+    const filter = find('acess.daltonismo');
+    const seen = [1, 2, 3, 4].map(() => (stepOption(filter, o, 1), o.daltonismo));
+    expect(seen).toEqual(['protanopia', 'deuteranopia', 'tritanopia', 'nenhum']);
+  });
+
+  it('toggles the one-hand mode and the tutorial hints', () => {
+    const o = defaultSave().opcoes;
+    stepOption(find('acess.umaMao'), o, 1);
+    stepOption(find('acess.dicas'), o, 1);
+    expect([o.umaMao, o.dicasTutorial]).toEqual([true, false]);
+    expect(find('acess.umaMao').efeito).toBe('binds');
   });
 });

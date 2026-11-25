@@ -4,6 +4,7 @@ import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '@/config/constants';
 import { computeLayout, type DisplayLayout } from '@/core/displayLayout';
 import { save } from '@/core/services';
+import { applyColorFilter } from '@/systems/ColorFilterFx';
 
 let game: Phaser.Game | null = null;
 let layout: DisplayLayout = currentLayout();
@@ -50,16 +51,25 @@ export function initDisplay(g: Phaser.Game): void {
   applyFps();
 }
 
+export function applyColorFilters(): void {
+  if (!game) return;
+  for (const scene of runningScenes(game)) applyColorFilter(scene, save.data.opcoes.daltonismo);
+}
+
+function runningScenes(g: Phaser.Game): Phaser.Scene[] {
+  return g.scene.scenes.filter((scene) => {
+    const status = scene.sys.settings.status;
+    return status >= Phaser.Scenes.RUNNING && status <= Phaser.Scenes.SLEEPING;
+  });
+}
+
 /** Recalcula tudo a partir das opções salvas e aplica sem recarregar a página. */
 export function applyDisplay(): void {
   if (!game) return;
   layout = currentLayout();
   game.scale.resize(layout.backW, layout.backH);
   game.scale.setZoom(layout.cssW / layout.backW);
-  for (const scene of game.scene.scenes) {
-    const st = scene.sys.settings.status;
-    if (st >= Phaser.Scenes.RUNNING && st <= Phaser.Scenes.SLEEPING) setupScene(scene);
-  }
+  for (const scene of runningScenes(game)) setupScene(scene);
 }
 
 function setupScene(scene: Phaser.Scene): void {
@@ -69,6 +79,7 @@ function setupScene(scene: Phaser.Scene): void {
     cam.setZoom(layout.zoom);
     cam.centerOn(GAME_WIDTH / 2, GAME_HEIGHT / 2);
   }
+  applyColorFilter(scene, save.data.opcoes.daltonismo);
   sweepTexts(scene.children.list);
 }
 

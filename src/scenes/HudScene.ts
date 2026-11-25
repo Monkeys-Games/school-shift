@@ -3,11 +3,16 @@ import { BALANCE } from '@/config/balance';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH, SCENE_KEYS } from '@/config/constants';
 import { Subscriptions } from '@/core/EventBus';
 import type { ShiftDenyReason } from '@/core/events';
-import { bus, session, type Session } from '@/core/services';
+import { preferNonShiftKeys } from '@/core/keyBindings';
+import { keysLabel } from '@/core/keyNames';
+import type { OnboardingHint } from '@/core/onboarding';
+import { hintContent, type HintAnchor } from '@/core/onboardingHints';
+import { activeBinds, bus, save, session, type Session } from '@/core/services';
 import { ENEMY_BUFFS, hero } from '@/data/content';
 import type { HeroId, SynergyLevel } from '@/data/types';
 import { discoveryToastText, highestDiscoveryLevel, type SynergyDiscovery } from '@/core/synergyJournal';
 import { relogio } from '@/ui/clock';
+import { drawKeycapHint } from '@/ui/keycapHint';
 import { SYNERGY_LEVEL_STYLE } from '@/ui/synergyFeedback';
 import { chalkText, hexToNumber, INK } from '@/ui/text';
 
@@ -15,6 +20,13 @@ const SYNERGY_LINK_LIFT_Y = 18;
 const SYNERGY_LINK_HOLD_MS = 500;
 const SYNERGY_LINK_FADE_MS = 400;
 const SYNERGY_LINK_WIDTH: Record<SynergyLevel, number> = { par: 1, trio: 2, quarteto: 2 };
+
+const HINT_VISIBLE_MS = 7000;
+const HINT_POSITION: Record<HintAnchor, { x: number; y: number }> = {
+  left: { x: 8, y: GAME_HEIGHT - 58 },
+  center: { x: GAME_WIDTH / 2, y: 84 },
+  right: { x: GAME_WIDTH - 8, y: GAME_HEIGHT - 78 },
+};
 
 const DENY_TEXT: Partial<Record<ShiftDenyReason, string>> = {
   gizInsuficiente: 'Giz insuficiente',
@@ -47,6 +59,10 @@ export class HudScene extends Phaser.Scene {
   private temporarios!: Phaser.GameObjects.Text;
   private lastDenyAt = -Infinity;
   private pendingDiscoveries: SynergyDiscovery[] = [];
+  private timeKeysLabel!: Phaser.GameObjects.Text;
+  private swapKeysLabel!: Phaser.GameObjects.Text;
+  private skillKeys = '';
+  private onboardingHint?: { hint: OnboardingHint; view: Phaser.GameObjects.Container; timer: Phaser.Time.TimerEvent };
 
   constructor() {
     super(SCENE_KEYS.hud);
@@ -56,16 +72,15 @@ export class HudScene extends Phaser.Scene {
     this.s = session();
     this.portraits = [];
     this.pendingDiscoveries = [];
+    this.onboardingHint = undefined;
 
-    // Esquerda: tempo
-    chalkText(this, 8, GAME_HEIGHT - 26, 'L-SHIFT / T  · aula', { size: 7, color: INK.apagado });
+    this.timeKeysLabel = chalkText(this, 8, GAME_HEIGHT - 26, '', { size: 7, color: INK.apagado });
     this.add.rectangle(8, GAME_HEIGHT - 14, 92, 8, 0x000000, 0.6).setOrigin(0, 0.5).setStrokeStyle(1, COLORS.giz);
     this.gizBar = this.add.rectangle(9, GAME_HEIGHT - 14, 0, 6, COLORS.giz).setOrigin(0, 0.5);
     this.gizLabel = chalkText(this, 104, GAME_HEIGHT - 19, '', { size: 8 });
     this.gizIcon = chalkText(this, 8, GAME_HEIGHT - 40, '◷', { size: 10 });
 
-    // Direita: party
-    chalkText(this, GAME_WIDTH - 8, GAME_HEIGHT - 44, 'R-SHIFT / E · trocar', { size: 7, color: INK.apagado }).setOrigin(1, 0);
+    this.swapKeysLabel = chalkText(this, GAME_WIDTH - 8, GAME_HEIGHT - 44, '', { size: 7, color: INK.apagado }).setOrigin(1, 0);
     for (let i = 0; i < BALANCE.party.tamanho; i++) {
       const x = GAME_WIDTH - 8 - (BALANCE.party.tamanho - i) * 24 + 12;
       const y = GAME_HEIGHT - 20;
@@ -85,7 +100,11 @@ export class HudScene extends Phaser.Scene {
     this.toast = chalkText(this, GAME_WIDTH / 2, 58, '', { size: 9, color: INK.dourado, align: 'center' }).setOrigin(0.5).setAlpha(0);
 
     this.subs.add(bus.on('time:shiftDenied', ({ reason }) => this.onDenied(reason)));
-    this.subs.add(bus.on('ui:hintStickyKeys', () => this.showToast('Muitos Shifts seguidos? Use E para trocar e T para a aula.')));
+    this.refreshKeyLabels();
+    this.subs.add(bus.on('ui:hintStickyKeys', () => this.showToast(this.stickyKeysText())));
+    this.subs.add(bus.on('settings:bindsChanged', () => this.scene.isActive() && this.refreshKeyLabels()));
+    this.subs.add(bus.on('onboarding:hint', ({ hint }) => this.showOnboardingHint(hint)));
+    this.subs.add(bus.on('onboarding:learned', ({ hint }) => this.onboardingHint?.hint === hint && this.hideOnboardingHint()));
     this.subs.add(bus.on('party:synergy', ({ heroes, level }) => this.linkPortraits(heroes, level)));
     this.subs.add(bus.on('synergy:discovered', ({ id, stars }) => this.onSynergyDiscovered(id, stars)));
     this.subs.add(bus.on('giz:changed', ({ desperdicio }) => desperdicio > 0 && this.showToast(`Giz esfarelou (+${desperdicio} perdido)`, INK.apagado)));
@@ -120,7 +139,7 @@ export class HudScene extends Phaser.Scene {
     const resto = run.heroes[ativoId].habilidadeProntaEm - time;
     const nome = hero(ativoId).habilidade.nome;
     const livres = party.trocasLivres > 0 ? `   Refrão: ${party.trocasLivres} troca(s) livre(s)` : '';
-    this.habilidade.setText(`K · ${nome} ${resto > 0 ? `${(resto / 1000).toFixed(1)}s` : '✓'}${livres}`);
+    this.habilidade.setText(`${this.skillKeys} · ${nome} ${resto > 0 ? `${(resto / 1000).toFixed(1)}s` : '✓'}${livres}`);
     this.habilidade.setColor(resto > 0 ? INK.apagado : INK.azul);
 
     const temp = this.s.buffs.temporariosAtivos();
@@ -180,6 +199,36 @@ export class HudScene extends Phaser.Scene {
     this.lastDenyAt = now;
     this.showToast(texto, INK.perigo);
     this.tweens.add({ targets: this.gizIcon, x: { from: 6, to: 10 }, duration: 40, yoyo: true, repeat: 3, onComplete: () => this.gizIcon.setX(8) });
+  }
+
+  private refreshKeyLabels(): void {
+    const binds = activeBinds();
+    this.timeKeysLabel.setText(`${keysLabel(binds.timeShift)} · aula`.toUpperCase());
+    this.swapKeysLabel.setText(`${keysLabel(binds.partySwap)} · trocar`.toUpperCase());
+    this.skillKeys = keysLabel(binds.skill);
+  }
+
+  private stickyKeysText(): string {
+    const binds = activeBinds();
+    return `Muitos Shifts seguidos? Use ${keysLabel(preferNonShiftKeys(binds.partySwap))} para trocar e ${keysLabel(preferNonShiftKeys(binds.timeShift))} para a aula.`;
+  }
+
+  private showOnboardingHint(hint: OnboardingHint): void {
+    if (!this.scene.isActive()) return;
+    this.hideOnboardingHint();
+    const content = hintContent(hint, activeBinds());
+    const at = HINT_POSITION[content.anchor];
+    const view = drawKeycapHint(this, at.x, at.y, content, save.data.opcoes.reduzirFlashes);
+    const timer = this.time.delayedCall(HINT_VISIBLE_MS, () => this.hideOnboardingHint());
+    this.onboardingHint = { hint, view, timer };
+  }
+
+  private hideOnboardingHint(): void {
+    if (!this.onboardingHint) return;
+    this.onboardingHint.timer.remove();
+    this.tweens.killTweensOf(this.onboardingHint.view.list);
+    this.onboardingHint.view.destroy();
+    this.onboardingHint = undefined;
   }
 
   private showToast(texto: string, color: string = INK.dourado): void {

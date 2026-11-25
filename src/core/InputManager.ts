@@ -13,6 +13,7 @@ export class InputManager {
   private shiftTaps: number[] = [];
   private held = new Set<string>();
   private codeToActions = new Map<string, Action[]>();
+  private keyCapture: ((code: string) => void) | null = null;
 
   constructor(
     private bus: EventBus<GameEvents>,
@@ -37,6 +38,18 @@ export class InputManager {
     }
   }
 
+  captureNextKey(onKey: (code: string) => void): void {
+    this.keyCapture = onKey;
+  }
+
+  cancelKeyCapture(): void {
+    this.keyCapture = null;
+  }
+
+  get capturingKey(): boolean {
+    return this.keyCapture !== null;
+  }
+
   /** Ação contínua (movimento): alguma tecla dessa ação está pressionada? */
   isDown(action: Action): boolean {
     for (const code of this.held) {
@@ -57,6 +70,7 @@ export class InputManager {
     // Nunca capturar combinações com Ctrl/Meta (Ctrl+W, Ctrl+Shift+T… são do navegador).
     if (e.ctrlKey || e.metaKey) return;
     const code = this.resolveCode(e);
+    if (this.keyCapture) return this.deliverCapturedKey(e, code);
     const actions = this.codeToActions.get(code);
     if (!actions) return;
     e.preventDefault();
@@ -65,6 +79,16 @@ export class InputManager {
     if ((SHIFT_CODES as readonly string[]).includes(code)) this.trackStickyKeys(performance.now());
     for (const action of actions) this.bus.emit(`input:${action}`);
   };
+
+  private deliverCapturedKey(e: KeyboardEvent, code: string): void {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (e.repeat) return;
+    const onKey = this.keyCapture;
+    this.keyCapture = null;
+    this.held.clear();
+    onKey?.(code);
+  }
 
   private onKeyUp = (e: KeyboardEvent): void => {
     this.held.delete(this.resolveCode(e));
@@ -93,6 +117,7 @@ export class InputManager {
 
   private onFocusLost = (): void => {
     this.held.clear();
+    this.keyCapture = null;
     this.bus.emit('game:autoPause');
   };
 }
