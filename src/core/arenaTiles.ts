@@ -1,3 +1,5 @@
+import type { RoomTemplate } from '@/data/types';
+
 export interface ArenaTile {
   frame: string;
   col: number;
@@ -11,21 +13,20 @@ export interface ArenaSize {
   marginRows: number;
 }
 
-export interface ArenaObstacle {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  tipo: 'baixo' | 'alto';
-}
+export type ArenaObstacle = RoomTemplate['obstaculos'][number];
 
 const FLOOR_VARIANTS = [0, 0, 1, 2, 3, 0, 3] as const;
 const DUNGEON_VARIANTS = 2;
 const WALL_VARIANTS = 2;
 const ROCK_VARIANTS = 2;
+const HAY_ONE_IN = 3;
+const COL_OFFSET = 1013;
+const ROW_OFFSET = 2027;
+const COL_PRIME = 73856093;
+const ROW_PRIME = 19349663;
 
 function hash(col: number, row: number): number {
-  const mixed = Math.imul(col + 1013, 73856093) ^ Math.imul(row + 2027, 19349663);
+  const mixed = Math.imul(col + COL_OFFSET, COL_PRIME) ^ Math.imul(row + ROW_OFFSET, ROW_PRIME);
   return mixed >>> 0;
 }
 
@@ -67,7 +68,7 @@ export function arenaGroundTiles(size: ArenaSize): ArenaTile[] {
 
 function obstacleFrame(obstacle: ArenaObstacle, col: number, row: number): string {
   if (obstacle.tipo === 'alto') return row === obstacle.y ? 'pr01_pilar_topo_0' : 'pr01_pilar_corpo_0';
-  return pick(col, row, 3) === 0 ? 'pr01_feno_0' : `pr01_pedras_${pick(row, col, ROCK_VARIANTS)}`;
+  return pick(col, row, HAY_ONE_IN) === 0 ? 'pr01_feno_0' : `pr01_pedras_${pick(row, col, ROCK_VARIANTS)}`;
 }
 
 export function obstacleTiles(obstacle: ArenaObstacle): ArenaTile[] {

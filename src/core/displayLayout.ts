@@ -1,11 +1,6 @@
 // Cálculo puro do tamanho da tela (sem Phaser), para poder testar.
-//
-// O jogo é pensado em 480×270 (coordenadas lógicas). Para não borrar, o canvas é desenhado na
-// resolução real da tela (backW × backH) e as câmeras dão zoom de backW/480. Assim textos e
-// formas ficam nítidos, e a pixel art continua com pixels duros (pixelArt: true).
 import { GAME_HEIGHT, GAME_WIDTH } from '@/config/constants';
 
-/** 'preencher': ocupa a janela inteira com zoom inteiro; a sobra mostra o entorno da sala. 'inteira': só escalas inteiras, com bordas. */
 export type ModoEscala = 'preencher' | 'inteira';
 /** 'alta': resolução nativa da tela. 'media': metade (mais leve). 'retro': 480×270 esticado. */
 export type QualidadeRender = 'alta' | 'media' | 'retro';

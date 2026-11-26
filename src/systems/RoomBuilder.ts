@@ -1,6 +1,3 @@
-// GDD 9.4 / 9.5 — monta uma sala a partir de um template: mesma colisão nas duas eras, só a "pele"
-// muda. Quando os .tmj do Tiled chegarem, troque `build` para ler as camadas
-// `paredes`, `spawns` e `portas` e ligar só a camada `deco_<era>`.
 import Phaser from 'phaser';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH, type Era } from '@/config/constants';
 import type { RoomTemplate } from '@/data/types';
