@@ -307,6 +307,17 @@ Troca de Turno do Final Verdadeiro e ilustrações dos Finais A/B: **pós-1.0** 
 | CL02 | Relógio, lousa (camada de giz), objetos dos alunos | [AS] | ponteiros por código; giz [COD] | — |
 | MP01 | Mapa do capítulo (pergaminho / holograma) + 7 ícones de nó | [AS] | ícone ativo | 2 |
 
+**Arena do Passado (primeira versão):** `art/tools/tiles/build_tiles.py` gera um atlas por ID em `public/assets/atlases/` (fontes em `art/source/tiles/`), com os quadros nomeados `<chave>_<n>`, no mesmo padrão do atlas `fx`:
+
+| ID | Atlas | Chaves | Tamanho |
+|---|---|---|---|
+| TS01 | `ts01_terreno_passado` | `ts01_piso` (4 variações), `ts01_piso_sombra` (sombra da parede de cima, da esquerda e do canto), `ts01_masmorra` (entorno da sala, 2) | 16×16 |
+| TS02 | `ts02_paredes_passado` | `ts02_parede_frente` (face de tijolos da parede de cima, 2), `ts02_parede_topo` (topo das outras paredes, 2) | 16×16 |
+| PR01 | `pr01_props_passado` | `pr01_pedras` (2), `pr01_feno` (obstáculo baixo), `pr01_pilar_topo`, `pr01_pilar_corpo` (obstáculo alto) | 16×16 |
+| PR04 | `pr04_portas_passado` | `pr04_porta_fechada`, `pr04_porta_aberta` | 16×32 (a porta ocupa 1×2 tiles na parede lateral) |
+
+O `RoomBuilder` desenha a sala e o entorno com esses tiles quando a era é o Passado; o entorno preenche a sobra da tela no modo "preencher". No Futuro ainda ficam os retângulos provisórios até a TS03/TS04 (B-09). Faltam do GDD: os ~48 tiles de terreno (grama, terra), o autotile de 2 estilos de parede, os outros props e os quadros "fechando" das portas.
+
 ---
 
 ## 7. UI / HUD e menus

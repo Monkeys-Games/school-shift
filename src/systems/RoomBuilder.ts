@@ -1,10 +1,11 @@
 // GDD 9.4 / 9.5 — monta uma sala a partir de um template: mesma colisão nas duas eras, só a "pele"
-// muda. Hoje desenha retângulos; quando os .tmj do Tiled chegarem, troque `build` para ler as camadas
+// muda. Quando os .tmj do Tiled chegarem, troque `build` para ler as camadas
 // `paredes`, `spawns` e `portas` e ligar só a camada `deco_<era>`.
 import Phaser from 'phaser';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH, type Era } from '@/config/constants';
 import type { RoomTemplate } from '@/data/types';
 import { chalkText } from '@/ui/text';
+import { ARENA_BACKGROUND, canPaintArena, paintArena, type PaintedArena } from '@/systems/ArenaPainter';
 
 export const TILE = 16;
 export const ROOM_COLS = 30;
@@ -66,6 +67,9 @@ export function buildRoom(scene: Phaser.Scene, template: RoomTemplate, era: Era,
   ];
 
   const yPorta = (PORTA_LINHA + 0.5) * TILE;
+  const arena: PaintedArena | null = canPaintArena(scene)
+    ? paintArena(scene, { tile: TILE, cols: ROOM_COLS, rows: ROOM_ROWS, doorY: yPorta, obstacles: template.obstaculos })
+    : null;
   const portaEntrada = scene.add.rectangle(TILE / 2, yPorta, TILE, TILE * 2, 0x000000).setDepth(-4);
   const portaSaida = scene.add.rectangle(GAME_WIDTH - TILE / 2, yPorta, TILE, TILE * 2, 0x000000).setDepth(-4);
   const seta = chalkText(scene, GAME_WIDTH - TILE * 2.2, yPorta, '►', { size: 12, color: '#f2c14e' })
@@ -88,9 +92,20 @@ export function buildRoom(scene: Phaser.Scene, template: RoomTemplate, era: Era,
     setPortas(abertas) {
       room.portasAbertas = abertas;
       portaSaida.setFillStyle(abertas ? COLORS.dourado : 0x2a1a10);
+      arena?.setExitOpen(abertas);
       seta.setVisible(abertas);
     },
     paint(e) {
+      const tiled = arena !== null && e === 'PASSADO';
+      arena?.setVisible(tiled);
+      chao.setVisible(!tiled);
+      portaEntrada.setVisible(!tiled);
+      portaSaida.setVisible(!tiled);
+      if (tiled) {
+        scene.cameras.main.setBackgroundColor(ARENA_BACKGROUND);
+        for (const { r } of rects) r.setFillStyle(0, 0).setStrokeStyle();
+        return;
+      }
       const p = PELE[e];
       chao.setFillStyle(p.chao);
       scene.cameras.main.setBackgroundColor(p.parede);
@@ -101,6 +116,7 @@ export function buildRoom(scene: Phaser.Scene, template: RoomTemplate, era: Era,
       baixos.destroy(true);
       altos.destroy(true);
       for (const o of objetos) o.destroy();
+      arena?.destroy();
     },
   };
   room.paint(era);
