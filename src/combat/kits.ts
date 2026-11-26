@@ -2,7 +2,7 @@
 // (dispara ao entrar via Right Shift). Os números vêm da tabela de kits; cadência e CD da habilidade
 // ficam em heroes.json. `mult` da Entrada = 1,5 na Troca Perfeita.
 import Phaser from 'phaser';
-import { COLORS } from '@/config/constants';
+import { COLORS, HERO_CALLOUT_OFFSET_Y } from '@/config/constants';
 import type { Session } from '@/core/services';
 import type { HeroId } from '@/data/types';
 import type { Enemy } from '@/entities/Enemy';
@@ -289,7 +289,7 @@ export const KITS: Record<HeroId, Kit> = {
     entrada: (c, mult) => {
       // Bênção: cura 12% HP máx dos 4 alunos da party.
       c.s.party.healParty(0.12 * mult);
-      c.arena.floatText(c.hero.x, c.hero.y - 20, '+cura', INK.dourado, 8);
+      c.arena.floatText(c.hero.x, c.hero.y - HERO_CALLOUT_OFFSET_Y, '+cura', INK.dourado, 8);
     },
   },
 
@@ -300,7 +300,7 @@ export const KITS: Record<HeroId, Kit> = {
       // Canção de Marcha: +20% dano e +15% velocidade para a party por 6 s (persiste após a troca).
       c.addTempMod('dano', 0.2, 6000);
       c.addTempMod('velocidade', 0.15, 6000);
-      c.arena.floatText(c.hero.x, c.hero.y - 20, '♪ Canção de Marcha', INK.dourado, 8);
+      c.arena.floatText(c.hero.x, c.hero.y - HERO_CALLOUT_OFFSET_Y, '♪ Canção de Marcha', INK.dourado, 8);
       return true;
     },
     entrada: (c, mult) => {
