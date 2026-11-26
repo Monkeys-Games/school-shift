@@ -138,7 +138,7 @@ export const OPTIONS: OptionDef[] = [
     label: 'Modo de tela',
     kind: 'choice',
     efeito: 'display',
-    dica: 'Preencher ocupa a janela; Escala inteira deixa os pixels perfeitos (com bordas).',
+    dica: 'Preencher ocupa a janela toda e mostra o entorno da sala; Escala inteira mostra só a sala, com bordas.',
     choices: [
       { value: 'preencher', label: 'Preencher' },
       { value: 'inteira', label: 'Escala inteira' },
