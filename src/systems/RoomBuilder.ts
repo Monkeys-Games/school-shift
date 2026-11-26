@@ -40,8 +40,9 @@ export interface RoomActors {
 
 export function buildRoom(scene: Phaser.Scene, template: RoomTemplate, era: Era, actors: RoomActors): BuiltRoom {
   const objetos: Phaser.GameObjects.GameObject[] = [];
+  const moldura = scene.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0).setDepth(-11);
   const chao = scene.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH - TILE * 2, ROOM_ROWS * TILE - TILE * 2, 0).setDepth(-10);
-  objetos.push(chao);
+  objetos.push(moldura, chao);
 
   const baixos = scene.physics.add.staticGroup();
   const altos = scene.physics.add.staticGroup();
@@ -96,6 +97,7 @@ export function buildRoom(scene: Phaser.Scene, template: RoomTemplate, era: Era,
       const tiled = arena !== null && e === 'PASSADO';
       arena?.setVisible(tiled);
       chao.setVisible(!tiled);
+      moldura.setVisible(!tiled);
       portaEntrada.setVisible(!tiled);
       portaSaida.setVisible(!tiled);
       if (tiled) {
@@ -105,7 +107,8 @@ export function buildRoom(scene: Phaser.Scene, template: RoomTemplate, era: Era,
       }
       const p = PELE[e];
       chao.setFillStyle(p.chao);
-      scene.cameras.main.setBackgroundColor(p.parede);
+      moldura.setFillStyle(p.parede);
+      scene.cameras.main.setBackgroundColor(ARENA_BACKGROUND);
       for (const { r, tipo } of rects) r.setFillStyle(tipo === 'alto' ? p.alto : p.baixo).setStrokeStyle(1, 0x000000, 0.6);
     },
     destroy() {
