@@ -18,8 +18,9 @@ importlib.reload(livia_model)
 importlib.reload(pixel_rig)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(TOOLS_DIR)))
+ERA = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else 'passado'
 BLEND_PATH = os.path.join(ROOT, 'art', 'source', 'alunos', 'aluno_livia_passado.blend')
-RENDER_DIR = os.path.join(tempfile.gettempdir(), 'school_shift_blender', 'livia_passado')
+RENDER_DIR = os.path.join(tempfile.gettempdir(), 'school_shift_blender', f'livia_{ERA}')
 
 STAFF_PARTS = [
     'staff_shaft', 'staff_band_low', 'staff_band_high', 'staff_cup', 'staff_orb', livia_model.CAST_GLOW, 'hand_staff',
@@ -44,7 +45,7 @@ VIEWS = {**pixel_rig.VIEWS, 'side': pixel_rig.MIRRORED_SIDE}
 DETAIL_ANCHORS = {'face': ('head', (0, -10.5, 44)), 'hem': ('hips', (0, -8, 4))}
 FEET = ['boot_-1', 'boot_1']
 REST_FRAME = 1
-PREFIX = 'aluno_livia_passado'
+PREFIX = f'aluno_livia_{ERA}'
 
 
 IDLE_FRAMES = [11, 12, 13, 14]
@@ -247,14 +248,16 @@ ANIMATIONS = {
 
 
 def main():
-    livia_model.build()
+    livia_model.build(ERA)
     rig, rest_local = pixel_rig.build_rig(PIVOTS, DETAIL_ANCHORS)
     pixel_rig.key_all(rig, rest_local, FEET, keyed_poses(), livia_model.TOGGLED_PARTS)
     scene = bpy.context.scene
     scene.frame_start = REST_FRAME
     scene.frame_end = DEATH_FRAMES[-1]
     count = pixel_rig.render_animations(RENDER_DIR, ANIMATIONS, REST_FRAME, list(DETAIL_ANCHORS), VIEWS)
-    bpy.ops.wm.save_as_mainfile(filepath=BLEND_PATH)
+    scene.frame_set(REST_FRAME)
+    if ERA == 'passado':
+        bpy.ops.wm.save_as_mainfile(filepath=BLEND_PATH)
     print('rendered', count, 'frames to', RENDER_DIR)
 
 

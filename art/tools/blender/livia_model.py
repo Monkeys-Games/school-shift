@@ -1,8 +1,14 @@
 from model_kit import block, capsule_between, create_materials, ellipsoid, reset_scene, tapered
 
 MATERIALS = {
-    'hair': 'eiI', 'skin': 'TSs', 'robe': 'MpP', 'gold': 'Yyz', 'leather': 'aBb', 'boot': 'Bbd',
-    'wood': 'Bbd', 'orb': 'FfE', 'satchel': 'aBb',
+    'passado': {
+        'hair': 'eiI', 'skin': 'TSs', 'robe': 'MpP', 'gold': 'Yyz', 'leather': 'aBb', 'boot': 'Bbd',
+        'wood': 'Bbd', 'orb': 'FfE', 'satchel': 'aBb',
+    },
+    'futuro': {
+        'hair': 'eiI', 'skin': 'TSs', 'robe': '123', 'gold': '+99', 'leather': '744', 'boot': '544',
+        'wood': '612', 'orb': '+87', 'satchel': '744',
+    },
 }
 
 STAFF_X = -12
@@ -59,8 +65,8 @@ def build_staff(coll, hand_coll):
     ellipsoid('hand_staff', (STAFF_X, STAFF_Y - 0.3, HAND_Z), (2.3, 2.3, 2.5), hand_coll, 'skin')
 
 
-def build():
-    create_materials(MATERIALS)
+def build(era='passado'):
+    create_materials(MATERIALS[era])
     colls = reset_scene()
     build_head(colls['corpo'])
     build_body(colls['corpo'])
