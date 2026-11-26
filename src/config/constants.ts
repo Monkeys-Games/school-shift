@@ -5,6 +5,8 @@
 export const GAME_WIDTH = 480;
 export const GAME_HEIGHT = 270;
 
+export const HERO_ART_DENSITY = 2;
+
 export const SCENE_KEYS = {
   boot: 'Boot',
   preload: 'Preload',

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { availableActions, baseActionOrder, LOOPING_ACTIONS, resolveAnim, type AnimAction, type ResolvedAnim } from '@/core/animations';
+import { artScaleFor, availableActions, baseActionOrder, LOOPING_ACTIONS, resolveAnim, type AnimAction, type ResolvedAnim } from '@/core/animations';
 import { atlasAnimationKeys } from '@/systems/AtlasLoader';
 
 export interface HitboxSpec {
@@ -11,6 +11,7 @@ export interface HitboxSpec {
 export class SpriteAnimator {
   private prefix = '';
   private art = false;
+  private artScale = 1;
   private actions: ReadonlySet<AnimAction> = new Set();
   private oneShotKey: string | null = null;
   private lastFrameWidth = -1;
@@ -38,6 +39,7 @@ export class SpriteAnimator {
     this.placeholderKey = placeholderKey;
     this.oneShotKey = null;
     this.actions = availableActions(atlasAnimationKeys(), prefix);
+    this.artScale = artScaleFor(prefix);
     this.art = baseActionOrder(this.actions, false).length > 0;
     this.sprite.anims.stop();
     if (!this.art) this.showPlaceholder();
@@ -89,7 +91,7 @@ export class SpriteAnimator {
     this.sprite.setFlipX(flipX);
     const anims = this.sprite.anims;
     if (anims.getName() !== key || !anims.isPlaying || this.oneShotKey === key) anims.play(key, true);
-    if (this.sprite.scaleX !== 1 || this.sprite.scaleY !== 1) this.sprite.setScale(1);
+    if (this.sprite.scaleX !== this.artScale || this.sprite.scaleY !== this.artScale) this.sprite.setScale(this.artScale);
     this.syncHitbox();
   }
 
