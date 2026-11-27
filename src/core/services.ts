@@ -5,7 +5,7 @@ import { BuffSystem } from '@/systems/BuffSystem';
 import { GizMeter } from '@/systems/GizMeter';
 import { NarrationSystem } from '@/systems/NarrationSystem';
 import { PartySystem } from '@/systems/PartySystem';
-import { SynergySystem, partyHasPair } from '@/systems/SynergySystem';
+import { SynergySystem, partyHasPair, teamComboWeight } from '@/systems/SynergySystem';
 import { EventBus } from './EventBus';
 import type { GameEvents } from './events';
 import { InputManager } from './InputManager';
@@ -82,7 +82,12 @@ export function startRun(opts: { seed?: string; partyInicial?: HeroId[] } = {}):
     // X10 Maldição do Giz reduz o ganho; B23 Pacto do Giz aumenta.
     giz: new GizMeter(run, bus, () => buffs.mul('gizGanho') * (1 - buffs.enemyMods().gizPenalidade)),
     buffs,
-    narration: new NarrationSystem(NARRATIVE_SCENES, hero, (party) => partyHasPair(party, SYNERGIES)),
+    narration: new NarrationSystem(
+      NARRATIVE_SCENES,
+      hero,
+      (party) => partyHasPair(party, SYNERGIES),
+      (team) => teamComboWeight(team, SYNERGIES),
+    ),
     synergies,
   };
   buffs.link({ party: current.party, giz: current.giz });
