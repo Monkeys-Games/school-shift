@@ -71,6 +71,11 @@ export const TURMA: HeroId[] = ['cida', 'kenji', 'livia', 'duda', 'bene', 'rafa'
 /** Party fixa da primeira run / tutorial (GDD 7.6 Cena 0: 1 tank, 1 à distância, 1 controle, 1 corpo a corpo). */
 export const PARTY_TUTORIAL: HeroId[] = ['cida', 'kenji', 'livia', 'duda'];
 
+export const KEEP_PARTY_TEXT = {
+  volunteers: '…e os quatro voluntários seguem juntos: {party}.',
+  sameParty: '…e a mesma turma do capítulo anterior segue junta: {party}.',
+} as const;
+
 /** Chefe do capítulo (GDD 4.2): Cap. 1/2 pela era; Cap. 3 é sempre O Apagador. */
 export function bossFor(capitulo: number, era: Era): EnemyDef {
   const id = capitulo === 3 ? 'B3' : era === 'PASSADO' ? 'B1' : 'B2';

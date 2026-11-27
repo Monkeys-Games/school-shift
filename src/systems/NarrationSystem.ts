@@ -2,7 +2,7 @@
 // (1) lista os alunos na carteira; (2) gera duplas distintas, preferindo alunos cuja tag favorita é
 // a tag da opção; (3) descarta opções cuja Moral já esteja ativa na run (F12).
 import type { Tag } from '@/config/constants';
-import { carteira, type RunState } from '@/core/RunState';
+import { activeHeroId, carteira, type RunState } from '@/core/RunState';
 import { shuffle, type RandomFn } from '@/core/Rng';
 import type { HeroDef, HeroId, NarrativeScene } from '@/data/types';
 import { planRecomposition } from './PartySystem';
@@ -13,8 +13,13 @@ export interface BuiltOption {
   pista: string | null;
   tag: Tag;
   exagero: 0 | 1 | 2;
-  moral: string;
-  dupla: [HeroId, HeroId];
+  moral: string | null;
+  dupla: [HeroId, HeroId] | null;
+}
+
+export interface OpeningRules {
+  keepPartyText: string;
+  grantMorals: boolean;
 }
 
 export interface BuiltScene {
@@ -24,6 +29,8 @@ export interface BuiltScene {
 }
 
 const PISTA = /__(.+?)__/;
+const KEEP_PARTY_EXAGERO = 0;
+const PARTY_PLACEHOLDER = '{party}';
 
 export class NarrationSystem {
   constructor(
@@ -33,41 +40,56 @@ export class NarrationSystem {
   ) {}
 
   /** Escolhe uma cena da era atual ainda não usada e monta até `maxOpcoes` opções. */
-  build(run: RunState, rnd: RandomFn, maxOpcoes = 3): BuiltScene {
+  build(run: RunState, rnd: RandomFn, maxOpcoes = 3, opening: OpeningRules | null = null): BuiltScene {
     const cena = this.pickScene(run, rnd);
     const naCarteira = carteira(run);
     if (naCarteira.length < 2) throw new Error('A carteira precisa de pelo menos 2 alunos');
 
     let opcoes = cena.opcoes.filter((o) => !run.morais.includes(o.moral));
     if (opcoes.length < 2) opcoes = [...cena.opcoes]; // todas as Morais já ativas: não trava a cena
-    opcoes = opcoes.slice(0, maxOpcoes);
+    opcoes = opcoes.slice(0, opening ? maxOpcoes - 1 : maxOpcoes);
+    const grantMorals = opening?.grantMorals ?? true;
 
     const pares = shuffle(rnd, this.pairsKeepingSynergy(run, allPairs(naCarteira)));
     const usados = new Set<string>();
 
+    const pairOptions = opcoes.map((o): BuiltOption => {
+      const dupla = this.pickPair(pares, usados, o.tag);
+      const [a, b] = dupla.map((id) => this.heroDef(id).nome);
+      const preenchido = o.texto.replaceAll('{a}', a).replaceAll('{b}', b);
+      return {
+        texto: preenchido.replace(/__(.+?)__/g, '$1'),
+        pista: grantMorals ? (PISTA.exec(preenchido)?.[1] ?? null) : null,
+        tag: o.tag,
+        exagero: o.exagero,
+        moral: grantMorals ? o.moral : null,
+        dupla,
+      };
+    });
+
     return {
       id: cena.id,
       abertura: cena.abertura,
-      opcoes: opcoes.map((o) => {
-        const dupla = this.pickPair(pares, usados, o.tag);
-        const [a, b] = dupla.map((id) => this.heroDef(id).nome);
-        const preenchido = o.texto.replaceAll('{a}', a).replaceAll('{b}', b);
-        return {
-          texto: preenchido.replace(/__(.+?)__/g, '$1'),
-          pista: PISTA.exec(preenchido)?.[1] ?? null,
-          tag: o.tag,
-          exagero: o.exagero,
-          moral: o.moral,
-          dupla,
-        };
-      }),
+      opcoes: opening ? [this.keepPartyOption(run, opening), ...pairOptions] : pairOptions,
     };
   }
 
   /** Registra a escolha na run (Moral oculta ativa, cena usada). */
   aplicarEscolha(run: RunState, cenaId: string, opcao: BuiltOption): void {
-    if (!run.morais.includes(opcao.moral)) run.morais.push(opcao.moral);
+    if (opcao.moral && !run.morais.includes(opcao.moral)) run.morais.push(opcao.moral);
     if (!run.cenasUsadas.includes(cenaId)) run.cenasUsadas.push(cenaId);
+  }
+
+  private keepPartyOption(run: RunState, opening: OpeningRules): BuiltOption {
+    const names = run.party.map((id) => this.heroDef(id).nome);
+    return {
+      texto: opening.keepPartyText.replaceAll(PARTY_PLACEHOLDER, joinNames(names)),
+      pista: null,
+      tag: this.heroDef(activeHeroId(run)).tagFavorita,
+      exagero: KEEP_PARTY_EXAGERO,
+      moral: null,
+      dupla: null,
+    };
   }
 
   private pairsKeepingSynergy(run: RunState, candidates: [HeroId, HeroId][]): [HeroId, HeroId][] {
@@ -109,4 +131,9 @@ function allPairs(ids: HeroId[]): [HeroId, HeroId][] {
     for (let j = i + 1; j < ids.length; j++) out.push([ids[i], ids[j]]);
   }
   return out;
+}
+
+function joinNames(names: string[]): string {
+  if (names.length < 2) return names.join('');
+  return `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`;
 }

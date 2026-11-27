@@ -24,6 +24,10 @@ cartas de buff + Ficha do Vilão → **ação** (ondas de inimigos) → Giz chei
 **recomposição da party** (regra do GDD 3.1 Q4) → retorno com invulnerabilidade. **Right Shift / E / roda / 1–4** trocam de aluno
 (CD global, Troca Perfeita, Entrada com CD por herói, troca forçada na morte). Party caída → Salvo pelo Sinal (com Giz cheio) ou derrota.
 
+Na **Aula de Abertura** de cada capítulo, a primeira opção mantém a party (os 4 voluntários no Cap. 1, a party do capítulo anterior no
+Cap. 2 e no 3) e as outras duas chamam uma dupla, que entra na hora com a mesma regra da volta do Presente. A abertura do Cap. 1 não
+ativa Moral: elas aparecem ao longo da run.
+
 **Atalho de teste (temporário):** na sala, apertar **Z + X** juntas coloca em campo o próximo dos 8 alunos da turma (ordem do
 `heroes.json`), com a mesma regra de quem entra na recomposição (pelo menos 50% de HP e habilidade pronta) e a Entrada disparada com
 o CD de 6 s, para testar o kit de todos na mesma run. Quem estava em campo vai para o banco ou troca de lugar com quem entrou. O
@@ -171,8 +175,10 @@ e capturam input. Novas cenas narrativas: basta soltar um `.json` em `src/data/s
 
 - **Lista fechada de gatilhos/efeitos (GDD 15.3) não cobre o catálogo 7.2.** Acrescentei e marquei com `(+)` em `config/constants.ts`:
   gatilhos `player:skill` (B09) e `party:heroDown` (B19); efeitos `spawnDecoy` (B14), `revive` (B19) e `selfDamage` (B23).
-- **Aula de Abertura do Cap. 1:** o GDD diz que a abertura sempre inclui uma cena normal (que chama uma dupla), mas os 4 voluntários
-  acabaram de ser escolhidos. Implementei a roleta **sem** recomposição nessa primeira abertura.
+- **Aula de Abertura:** o GDD diz que a abertura sempre inclui uma cena normal (que chama uma dupla). Ficou assim: a 1ª opção mantém a
+  party e as outras 2 trazem uma dupla, em todos os capítulos. A opção de manter a party gira a roleta na tag favorita do aluno em campo,
+  com Exagero 0, e não tem Moral. Na abertura do Cap. 1 nenhuma opção ativa Moral. Com isso a party do tutorial (GDD 7.6) deixa de ser
+  fixa: o Ciclo Completo só continua se o jogador escolher manter os voluntários.
 - **Left Shift no mapa:** o mapa não é "ação", então o Left Shift só funciona dentro das salas (inclusive depois de limpas, antes de sair).
 - **Salas por enquanto em JSON**, não em Tiled: só 6 layouts de combate, então eles se repetem quando um capítulo tem mais de 6 salas de combate (a regra 9.3 pede 12 layouts).
 - **Interpretações de buffs** (GDD ambíguo): Segunda Chance revive 1× por aluno por capítulo; o Pacto do Giz cobra HP só no Left Shift

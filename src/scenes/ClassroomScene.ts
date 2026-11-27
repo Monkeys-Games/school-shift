@@ -5,9 +5,9 @@ import type { PresentMotivo } from '@/core/events';
 import { carteira } from '@/core/RunState';
 import { hintContent } from '@/core/onboardingHints';
 import { activeBinds, bus, save, session, type Session } from '@/core/services';
-import { BUFFS, ENEMY_BUFFS, hero, moral } from '@/data/content';
+import { BUFFS, ENEMY_BUFFS, hero, KEEP_PARTY_TEXT, moral } from '@/data/content';
 import type { HeroId, MoralDef } from '@/data/types';
-import type { BuiltOption, BuiltScene } from '@/systems/NarrationSystem';
+import type { BuiltOption, BuiltScene, OpeningRules } from '@/systems/NarrationSystem';
 import { spinWheel, type WheelResult } from '@/systems/RouletteSystem';
 import { relogio } from '@/ui/clock';
 import { drawKeycapHint } from '@/ui/keycapHint';
@@ -138,16 +138,15 @@ export class ClassroomScene extends Phaser.Scene {
   private showNarration(): void {
     this.setStep('NARRACAO');
     const max = this.motivo === 'sinal' ? 2 : 3; // GDD 3.2.5: Salvo pelo Sinal tem só 2 opções
-    this.built = this.s.narration.build(this.s.run, this.s.rng.stream('narracao'), max);
+    this.built = this.s.narration.build(this.s.run, this.s.rng.stream('narracao'), max, this.openingRules());
     this.say(this.built.abertura);
 
     this.built.opcoes.forEach((o, i) => {
-      const [a, b] = o.dupla.map((id) => hero(id).nome);
       const exagero = '●'.repeat(o.exagero) + '○'.repeat(2 - o.exagero);
       // Camadas 1 e 6: a pista sublinhada a giz; ✓ se a Moral já foi descoberta em alguma run.
-      const visto = save.data.diario.morais.includes(o.moral) ? ' ✓' : '';
+      const visto = o.moral && save.data.diario.morais.includes(o.moral) ? ' ✓' : '';
       const pista = o.pista ? ` · ✎ "${o.pista}"${visto}` : '';
-      const linha = `${i + 1}) ${o.texto}\n   ${TAG_INFO[o.tag].nome} · Exagero ${exagero} · entram ${a} + ${b}${pista}`;
+      const linha = `${i + 1}) ${o.texto}\n   ${TAG_INFO[o.tag].nome} · Exagero ${exagero} · ${whoEnters(o)}${pista}`;
       this.optionButton(i, 66 + i * 46, linha, TAG_INFO[o.tag].cor, () => this.chooseOption(i), () => this.drawTurma(this.reacoes(o)));
     });
   }
@@ -179,7 +178,7 @@ export class ClassroomScene extends Phaser.Scene {
       ponteirosVilao: 1 + paradoxo,
     });
     this.drawWheel(this.wheel, GAME_WIDTH / 2, 118, 70);
-    const m = moral(this.chosen.moral);
+    const m = this.chosen.moral ? moral(this.chosen.moral) : undefined;
     if (m) this.layer.add(chalkText(this, 18, 30, `Rabisco na lousa:\n${RABISCO[m.icone]}`, { size: 8, color: INK.apagado }));
     this.layer.add(
       chalkText(this, GAME_WIDTH / 2, 212, 'SHIFT (ou Espaço / clique) para frear', { size: 8, align: 'center' }).setOrigin(0.5),
@@ -282,20 +281,31 @@ export class ClassroomScene extends Phaser.Scene {
     const { run, party } = this.s;
     const nome = (id: Parameters<typeof hero>[0]) => hero(id).nome;
 
-    if (this.motivo === 'abertura' && run.capitulo === 1) {
-      // Os 4 voluntários acabaram de ser escolhidos: não há troca na primeira abertura.
-      this.say(`E com esses quatro voluntários — ${run.party.map(nome).join(', ')} — a história começa!`);
+    const dupla = this.chosen.dupla;
+    if (!dupla) {
+      this.say(this.keepPartyLine(run.party.map(nome).join(', ')));
     } else if (this.motivo === 'sinal') {
-      party.emergencyRecompose(this.chosen.dupla);
+      party.emergencyRecompose(dupla);
       this.say('Pessoal, acorda! A história precisa de vocês!');
     } else {
-      const r = party.recompose(this.chosen.dupla);
+      const r = party.recompose(dupla);
       const [a, b] = r.entram.map(nome);
       const [x, y] = r.saem.map(nome);
       this.say(`Agora… ${a} e ${b}, vocês também foram!\n\nValeu, ${x}. Senta aí, ${y}.`);
     }
     this.drawTurma();
     this.hint('Enter / clique — voltar para a história');
+  }
+
+  private openingRules(): OpeningRules | null {
+    if (this.motivo !== 'abertura') return null;
+    const firstChapter = this.s.run.capitulo === 1;
+    return { keepPartyText: firstChapter ? KEEP_PARTY_TEXT.volunteers : KEEP_PARTY_TEXT.sameParty, grantMorals: !firstChapter };
+  }
+
+  private keepPartyLine(names: string): string {
+    if (this.s.run.capitulo === 1) return `E com esses quatro voluntários — ${names} — a história começa!`;
+    return `A turma continua a mesma — ${names}. Vamos lá!`;
   }
 
   private finish(): void {
@@ -388,7 +398,7 @@ export class ClassroomScene extends Phaser.Scene {
     const r = new Map<HeroId, string>();
     for (const id of this.s.run.turma) if (hero(id).tagFavorita === o.tag) r.set(id, BOLHA[id]);
     if (o.exagero >= 2) r.set('rafa', BOLHA.rafa);
-    for (const id of o.dupla) if (!r.has(id)) r.set(id, '?');
+    for (const id of o.dupla ?? []) if (!r.has(id)) r.set(id, '?');
     return r;
   }
 
@@ -414,4 +424,10 @@ export class ClassroomScene extends Phaser.Scene {
     if (bolha) partes.push(chalkText(this, 0, -16, bolha, { size: 9, align: 'center' }).setOrigin(0.5));
     return this.add.container(x, y, partes);
   }
+}
+
+function whoEnters(option: BuiltOption): string {
+  if (!option.dupla) return 'ninguém entra';
+  const [a, b] = option.dupla.map((id) => hero(id).nome);
+  return `entram ${a} + ${b}`;
 }
