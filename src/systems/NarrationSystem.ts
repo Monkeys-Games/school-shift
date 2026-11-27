@@ -44,7 +44,7 @@ export class NarrationSystem {
     const cena = this.pickScene(run, rnd);
     if (carteira(run).length < 2) throw new Error('A carteira precisa de pelo menos 2 alunos');
 
-    const stories = pickStories(cena, run, maxOpcoes);
+    const stories = pickStories(cena, run, maxOpcoes, opening !== null);
     const lineups = this.lineupsFor(run, rnd, stories, opening);
     return {
       id: cena.id,
@@ -125,10 +125,14 @@ export class NarrationSystem {
   }
 }
 
-function pickStories(cena: NarrativeScene, run: RunState, max: number): NarrativeOption[] {
-  const fresh = cena.opcoes.filter((o) => !run.morais.includes(o.moral));
-  const stories = fresh.length < 2 ? [...cena.opcoes] : fresh;
-  return stories.slice(0, max);
+const MIN_STORIES = 2;
+
+function pickStories(cena: NarrativeScene, run: RunState, max: number, fillAllSlots: boolean): NarrativeOption[] {
+  const isFresh = (story: NarrativeOption) => !run.morais.includes(story.moral);
+  const fresh = cena.opcoes.filter(isFresh);
+  const minimum = fillAllSlots ? max : MIN_STORIES;
+  if (fresh.length >= minimum) return fresh.slice(0, max);
+  return [...fresh, ...cena.opcoes.filter((story) => !isFresh(story))].slice(0, max);
 }
 
 function allPairs(ids: HeroId[]): [HeroId, HeroId][] {

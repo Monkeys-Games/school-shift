@@ -103,6 +103,25 @@ describe('NarrationSystem: chapter openings', () => {
     for (const o of cena.opcoes) expect(o.moral).toBeTruthy();
   });
 
+  it('still offers three options when a story Moral is already active, filling with it last', () => {
+    const run = makeRun();
+    run.era = 'PASSADO';
+    run.morais = ['M01'];
+    const cena = new NarrationSystem([ponte] as NarrativeScene[], heroDef).build(run, new Rng('N').stream('narracao'), 3, 'chapterStart');
+    expect(cena.opcoes.map((o) => o.lineup.kind)).toEqual(['keep', 'pair', 'pair']);
+    expect(cena.opcoes.map((o) => o.moral).at(-1)).toBe('M01');
+  });
+
+  it('keeps the Moral list unchanged when the chosen story repeats an active Moral', () => {
+    const run = makeRun();
+    run.era = 'PASSADO';
+    run.morais = ['M01'];
+    const narration = new NarrationSystem([ponte] as NarrativeScene[], heroDef);
+    const cena = narration.build(run, new Rng('N').stream('narracao'), 3, 'chapterStart');
+    narration.aplicarEscolha(run, cena.id, cena.opcoes[2]);
+    expect(run.morais).toEqual(['M01']);
+  });
+
   it('records the Moral of the kept party', () => {
     const { run, narration, cena } = buildOpening('chapterStart');
     narration.aplicarEscolha(run, cena.id, cena.opcoes[0]);
