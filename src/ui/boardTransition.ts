@@ -3,7 +3,7 @@ import { COLORS, GAME_HEIGHT, GAME_WIDTH, SCENE_KEYS } from '@/config/constants'
 import { boardCameraAt, type Rect } from '@/core/boardZoom';
 import { baseZoom } from '@/ui/display';
 
-export type TitleMenuItem = 'jogar' | 'controles' | 'opcoes' | 'creditos';
+export type TitleMenuItem = 'jogar' | 'opcoes' | 'creditos';
 
 export interface TitleSceneData {
   fromBoard?: TitleMenuItem;

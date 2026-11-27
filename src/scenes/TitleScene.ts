@@ -10,10 +10,10 @@ import { drawChalkPanel, drawTitleBackdrop } from '@/ui/titleBackdrop';
 const GAME_TITLE = 'School Shift';
 const BOARD_CENTER = { x: 242, y: 25 } as const;
 const BOARD_SHADE = { width: 150, height: 34, alpha: 0.55 } as const;
-const MENU_PANEL = { x: 243, y: 223, width: 112, height: 66 } as const;
+const MENU_PANEL = { x: 243, y: 216, width: 112, height: 52 } as const;
 const MENU_TOP_Y = 202;
 const MENU_SPACING = 14;
-const MENU_ORDER: readonly TitleMenuItem[] = ['jogar', 'controles', 'opcoes', 'creditos'];
+const MENU_ORDER: readonly TitleMenuItem[] = ['jogar', 'opcoes', 'creditos'];
 
 export class TitleScene extends Phaser.Scene {
   private menu!: MenuList;
@@ -36,7 +36,6 @@ export class TitleScene extends Phaser.Scene {
       MENU_TOP_Y,
       [
         { label: () => 'Começar a aula', onConfirm: () => this.enterBoard(() => this.startClass()) },
-        { label: () => 'Controles', onConfirm: () => this.enterBoard(() => this.scene.start(SCENE_KEYS.controls)) },
         { label: () => 'Opções', onConfirm: () => this.enterBoard(() => openOptions(this)) },
         { label: () => 'Créditos', onConfirm: () => this.enterBoard(() => this.scene.start(SCENE_KEYS.credits)) },
       ],
