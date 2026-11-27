@@ -340,7 +340,7 @@ Se o último herói vivo cair **com Giz em 100**, o sinal da escola toca, o mund
 
 | Item | Valor |
 |---|---|
-| Input | `ShiftRight` → próximo aluno vivo da party (ciclo pelos 4) ✅ confirmado pelo time · alternativas `E` (próximo), `1`–`4` (direto), roda do mouse · gamepad `RB` |
+| Input | `ShiftRight` → próximo aluno vivo da party (ciclo pelos 4) ✅ confirmado pelo time · alternativa `E` (próximo), também no modo uma mão · sem roda do mouse e sem `1`–`4` · gamepad `RB` (DA-32) |
 | Cooldown global | **0,8 s** |
 | Animação de troca | 150 ms (sai em poof de giz, entra "desenhado") |
 | Invulnerabilidade | 250 ms a partir do input |
@@ -1462,8 +1462,7 @@ Regra de ouro: **nenhuma ação exige segurar Shift**; toda ação em Shift tem 
 | Habilidade | Clique direito | `K` | `Y` / `△` | Sim |
 | Dash | Espaço | `L` | `A` / `✕` | Sim |
 | **Troca de Linha Temporal** | **Left Shift** | `T` | **LB** (esquerda = tempo) | Sim |
-| **Troca de Personagem** (próximo) | **Right Shift** | `E`, roda do mouse | **RB** (direita = party) | Sim |
-| Aluno direto | `1` `2` `3` `4` | — | D-pad ← ↑ → ↓ | Sim |
+| **Troca de Personagem** (próximo) | **Right Shift** | `E` (DA-32) | **RB** (direita = party) | Sim |
 | Interagir | `F` | — | `B` / `○` | Sim |
 | Pausa | `P` | `Esc` (fora de tela cheia) | Start | Não |
 | Presente: escolher opção | `1`–`3` (`4` com a Quarta Opção) / clique | Setas + Enter | D-pad + `A` | — |
@@ -1492,7 +1491,7 @@ Regra de ouro: **nenhuma ação exige segurar Shift**; toda ação em Shift tem 
 │ Morais: ? ? ✓                         └────┘ └────┘ └────┘ └────┘           │
 │                                       ████▒▒ ██▒▒▒▒ █████▒ ███▒▒▒           │
 └────────────────────────────────────────────────────────────────────────────┘
-  CIDA = em campo (moldura maior)  ·  anel de CD global ao redor do próximo retrato  ·  1–4 trocam direto
+  CIDA = em campo (moldura maior)  ·  anel de CD global ao redor do próximo retrato
 ```
 
 **Presente — Narração**
@@ -1589,7 +1588,7 @@ Reforços: os keycaps ficam visíveis na HUD nas 3 primeiras salas; se o jogador
 | Área | Recurso |
 |---|---|
 | **Daltonismo** | Tags com **forma + ícone + cor** (▲ ■ ◆ ● ✖); telégrafos inimigos usam forma e animação, não só vermelho; filtro opcional Protanopia/Deuteranopia/Tritanopia na HUD; paleta testada com simulador de daltonismo |
-| **Alternativa ao Shift** | `T`/`E` ativos por padrão; modo uma mão; rebind total; gamepad LB/RB; opção "Shift alterna em vez de disparar" desnecessária (já é toque único) |
+| **Alternativa ao Shift** | `T`/`E` ativos por padrão (a troca de aluno é só Right Shift ou `E`, DA-32); modo uma mão; rebind total; gamepad LB/RB; opção "Shift alterna em vez de disparar" desnecessária (já é toque único) |
 | **Flashes** | "Reduzir flashes": transição vira fade de 300 ms, sem aberração cromática, sem flash da Troca Perfeita, screen shake desligado; aviso de fotossensibilidade na primeira execução |
 | **Movimento** | Desligar screen shake e zoom de câmera separadamente |
 | **Leitura** | Texto em 2 tamanhos (8/16 px); texto do Presente nunca avança sozinho; contraste mínimo 4,5:1 nas caixas |
@@ -1778,7 +1777,7 @@ O resultado da roleta é **sorteado pelo stream `roleta` no início do giro**; o
 3. **Disparo no keydown, ignorando `e.repeat`.** Nunca depender de keyup do Shift: no Windows, com os dois Shifts pressionados, soltar um pode **não** gerar keyup. Limpar o estado de teclas no `blur`.
 4. **`preventDefault`** nas teclas mapeadas (evita rolagem com Espaço/setas e atalhos); listener com `{ passive: false }`. **Nunca** mapear combinações com Ctrl (Ctrl+W fecha a aba, Ctrl+Shift+Q/W/T são atalhos do navegador).
 5. **Foco do canvas:** `tabindex="0"` no canvas, foco no primeiro clique, overlay "Clique para continuar" quando perder o foco; `user-select: none` e `touch-action: none` no container.
-6. **Shift + clique:** Shift+clique pode iniciar seleção de texto ou abrir link em nova janela → `preventDefault` em `mousedown`. No **Firefox, Shift + clique direito força o menu de contexto nativo** mesmo com `contextmenu` cancelado → a Habilidade também aceita `K`; documentar na dica de controles. Shift + roda do mouse vira rolagem horizontal (`deltaX`) → somar `deltaX` e `deltaY` ao usar a roda para trocar herói.
+6. **Shift + clique:** Shift+clique pode iniciar seleção de texto ou abrir link em nova janela → `preventDefault` em `mousedown`. No **Firefox, Shift + clique direito força o menu de contexto nativo** mesmo com `contextmenu` cancelado → a Habilidade também aceita `K`; documentar na dica de controles.
 7. **Teclas de Aderência (Windows):** 5 toques em Shift abrem o diálogo do sistema (o navegador **não** consegue bloquear). Mitigações: (a) `E`/`T` ativos por padrão; (b) contador de toques em Shift: ≥ 4 em 3 s → dica não-bloqueante "Use `E` para trocar"; (c) auto-pausa em `blur`/`visibilitychange` (o diálogo rouba o foco); (d) texto no tutorial e em Opções explicando como desativar o atalho em *Configurações → Acessibilidade → Teclado*; (e) CD global do Right Shift (0,8 s) reduz o ritmo natural de toques. Validar no Dia 1 se outra tecla entre os Shifts zera a contagem do Windows — se sim, documentar como dica. **Segurar Right Shift por 8 s ativa as Teclas de Filtragem** → reforça a regra "nunca segurar Shift".
 8. **ABNT2:** o Right Shift é mais curto por causa da tecla `/?` (`code: 'IntlRo'`), fácil de apertar sem querer. Oferecer em Opções "Usar a tecla `/?` como troca de personagem" (desligado por padrão). **Notebooks** sem Right Shift confortável: alternativas já ativas.
 9. **Tela cheia:** o navegador consome `Esc` para sair de tela cheia → pausar também no evento `fullscreenchange`; `P` é a pausa principal.
@@ -2090,6 +2089,7 @@ Escala 1–5 quando aplicável; perguntas abertas no fim.
 | DA-30 | Twist: a etiqueta da caixa de giz foi escrita pelo próprio Teodoro (laço no tempo) | 10.4 | Sem twist; só o mistério do Esquecimento |
 | DA-32 | Party da última vitória: o save guarda a party que venceu o chefe final e a oferece na abertura da run seguinte. Pendente até o chefe final existir; até lá, a vaga é outra equipe aleatória | 3.1, 7.6, 15.3 | Party da última run, vencida ou não |
 | DA-31 | Sinergias são core: 8 Traços (1 por aluno), níveis Par/Trio/Quarteto, Coringas (Bené e Rafa) e garantia de 1 Par por run; só efeito de combate, fora da narração | 3.3.5, 5.3 | Só os 8 Pares |
+| DA-32 | Troca de aluno só pelo Right Shift ou pelo `E`: sem roda do mouse e sem `1`–`4` (troca direta) | 3.3.1, 14.1 | Roda do mouse e `1`–`4` também trocam |
 
 (DA-13 foi substituída pela confirmação C-03; a DA-27 foi confirmada pela C-05; o número DA-28 não é usado.)
 
@@ -2120,7 +2120,7 @@ Escala 1–5 quando aplicável; perguntas abertas no fim.
 |---|---|---|
 | Mover / Atacar / Habilidade / Dash | WASD / Clique esq. / Clique dir. / Espaço | Setas / J / K / L |
 | **Ir para a aula (tempo)** | **Left Shift** (precisa de Giz cheio) | T · LB |
-| **Trocar de aluno (party de 4)** | **Right Shift** (cicla) | E · roda do mouse · 1–4 · RB |
+| **Trocar de aluno (party de 4)** | **Right Shift** (cicla) | E · RB |
 | Pausa | P | Esc |
 
 **Core loop:** lutar → trocar de aluno (Right Shift, habilidade de entrada, Troca Perfeita) → limpar sala (Giz, XP, Notas) → escolher caminho no mapa → com Giz cheio, Left Shift → narrar (tag, dupla de alunos que entra, Exagero, Moral oculta) → roleta 3+1 → 2 alunos voltam para a carteira e 2 entram na história → voltar à ação. 3 capítulos (Passado, Futuro, Convergência) com chefe; run de 15–20 min; Estrelas Douradas desbloqueiam melhorias e cenas.

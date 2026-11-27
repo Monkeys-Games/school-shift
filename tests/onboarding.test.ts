@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_BINDS } from '@/config/binds';
 import { effectiveBinds } from '@/core/keyBindings';
 import { OnboardingGuide } from '@/core/onboarding';
-import { hintContent } from '@/core/onboardingHints';
+import { hintContent, stickyKeysTip } from '@/core/onboardingHints';
 import { recordingBus } from './helpers';
 
 function guide(opts: { enabled?: boolean; learned?: string[]; gizFull?: boolean } = {}) {
@@ -131,5 +131,31 @@ describe('hintContent', () => {
   it('puts the time hint on the left and the party hint on the right, like the keyboard', () => {
     expect(hintContent('timeShift', DEFAULT_BINDS).anchor).toBe('left');
     expect(hintContent('partySwap', DEFAULT_BINDS).anchor).toBe('right');
+  });
+});
+
+describe('stickyKeysTip', () => {
+  it('suggests the keys that are not Shift by default', () => {
+    expect(stickyKeysTip(DEFAULT_BINDS)).toBe('Muitos Shifts seguidos? Use E para trocar e T para a aula.');
+  });
+
+  it('points to the options to pick a party swap key when only Right Shift swaps', () => {
+    expect(stickyKeysTip({ ...DEFAULT_BINDS, partySwap: ['ShiftRight'] })).toBe(
+      'Muitos Shifts seguidos? Use T para a aula e escolha outra tecla para trocar de aluno em Opções > Controles.',
+    );
+  });
+
+  it('suggests the extra keys when the player has them', () => {
+    expect(stickyKeysTip({ ...DEFAULT_BINDS, partySwap: ['ShiftRight', 'KeyZ'] })).toBe('Muitos Shifts seguidos? Use Z para trocar e T para a aula.');
+  });
+
+  it('suggests the one-hand keys', () => {
+    expect(stickyKeysTip(effectiveBinds(DEFAULT_BINDS, true))).toBe('Muitos Shifts seguidos? Use E para trocar e Q para a aula.');
+  });
+
+  it('points to the options for every action that only has Shift', () => {
+    expect(stickyKeysTip({ ...DEFAULT_BINDS, partySwap: ['ShiftRight'], timeShift: ['ShiftLeft'] })).toBe(
+      'Muitos Shifts seguidos? Escolha outra tecla para trocar de aluno e ir para a aula em Opções > Controles.',
+    );
   });
 });

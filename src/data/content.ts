@@ -7,9 +7,12 @@ import enemyBuffsJson from './enemyBuffs.json';
 import enemiesJson from './enemies.json';
 import bossesJson from './bosses.json';
 import synergiesJson from './synergies.json';
+import endingsJson from './endings.json';
 import type { Era } from '@/config/constants';
 import type {
   BuffDef,
+  EndingDef,
+  EndingId,
   EnemyBuffDef,
   EnemyDef,
   HeroDef,
@@ -27,6 +30,7 @@ export const ENEMY_BUFFS = enemyBuffsJson as EnemyBuffDef[];
 export const ENEMIES = enemiesJson as EnemyDef[];
 export const BOSSES = bossesJson as EnemyDef[];
 export const SYNERGIES = synergiesJson as SynergyDef[];
+export const ENDINGS = endingsJson as EndingDef[];
 
 const sceneModules = import.meta.glob<NarrativeScene>('./scenes/*.json', { eager: true, import: 'default' });
 export const NARRATIVE_SCENES: NarrativeScene[] = Object.values(sceneModules);
@@ -50,6 +54,10 @@ export function hero(id: HeroId): HeroDef {
 
 export function buff(id: string): BuffDef | undefined {
   return BUFFS.find((b) => b.id === id);
+}
+
+export function ending(id: EndingId): EndingDef | undefined {
+  return ENDINGS.find((e) => e.id === id);
 }
 
 export function moral(id: string): MoralDef | undefined {
