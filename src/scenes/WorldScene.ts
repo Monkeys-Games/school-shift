@@ -488,7 +488,7 @@ export class WorldScene extends Phaser.Scene {
 
   private bindInput(): void {
     const ativo = (fn: () => void) => () => {
-      if (this.scene.isActive() && !this.pausado) fn();
+      if (this.scene.isActive() && !this.pausado && !this.emTransicao) fn();
     };
     const { party } = this.s;
     this.subs.add(bus.on('input:partySwap', ativo(() => party.swapNext(this.time.now))));
@@ -739,7 +739,7 @@ export class WorldScene extends Phaser.Scene {
     if (perfect) {
       this.shake(80, 2 / GAME_WIDTH);
       this.fx.perfectSwapRing(this.hero.x, this.hero.y);
-      if (save.data.opcoes.hitStop) this.hitStop.request(BALANCE.partySwap.trocaPerfeitaHitStopMs);
+      if (save.data.opcoes.hitStop) this.requestHitStop(BALANCE.partySwap.trocaPerfeitaHitStopMs);
     }
   }
 
