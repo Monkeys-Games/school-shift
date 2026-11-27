@@ -28,7 +28,8 @@ import { playSynergyChime } from '@/systems/SynergySfx';
 import { showSynergyFeedback } from '@/ui/synergyFeedback';
 import type { SynergyLevel } from '@/data/types';
 import { chalkText, INK } from '@/ui/text';
-import { baseZoom } from '@/ui/display';
+import { baseZoom, setContentSpan } from '@/ui/display';
+import { BACK_WALL_RISE } from '@/core/arenaTiles';
 import { TimeTransitionFx } from '@/systems/TimeTransitionFx';
 import { returnHueStartDegrees } from '@/core/timeTransitionFx';
 import { openOptions } from '@/scenes/OptionsScene';
@@ -119,6 +120,7 @@ export class WorldScene extends Phaser.Scene {
     }
 
     this.physics.world.setBounds(BOUNDS.x, BOUNDS.y, BOUNDS.width, BOUNDS.height);
+    setContentSpan(this, { top: -BACK_WALL_RISE * TILE, bottom: ROOM_ROWS * TILE });
     this.hero = new Hero(this, 40, 136, hero(activeHeroId(run)), this.era);
     this.hitStop = new HitStop(this);
     this.fx = new CombatFx(this, { era: () => this.era, reduceFlashes: () => save.data.opcoes.reduzirFlashes });

@@ -2,7 +2,7 @@
 // textos, volume e contador de FPS. As cenas continuam usando coordenadas 480×270.
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '@/config/constants';
-import { computeLayout, type DisplayLayout } from '@/core/displayLayout';
+import { cameraCenterY, computeLayout, type ContentSpan, type DisplayLayout } from '@/core/displayLayout';
 import { save } from '@/core/services';
 import { applyColorFilter } from '@/systems/ColorFilterFx';
 
@@ -73,13 +73,25 @@ export function applyDisplay(): void {
   for (const scene of runningScenes(game)) setupScene(scene);
 }
 
+const contentSpans = new WeakMap<Phaser.Scene, ContentSpan>();
+
+export function setContentSpan(scene: Phaser.Scene, span: ContentSpan): void {
+  contentSpans.set(scene, span);
+  if (layout) frameCameras(scene);
+}
+
+function frameCameras(scene: Phaser.Scene): void {
+  const span = contentSpans.get(scene);
+  const centerY = span ? cameraCenterY(layout.backH / layout.zoom, span) : GAME_HEIGHT / 2;
+  for (const cam of scene.cameras.cameras) cam.centerOn(GAME_WIDTH / 2, centerY);
+}
+
 function setupScene(scene: Phaser.Scene): void {
   for (const cam of scene.cameras.cameras) {
     cam.setSize(layout.backW, layout.backH);
-    // Efeitos de zoom (ex.: transição de tempo) reaplicam baseZoom() × fator a cada quadro.
     cam.setZoom(layout.zoom);
-    cam.centerOn(GAME_WIDTH / 2, GAME_HEIGHT / 2);
   }
+  frameCameras(scene);
   applyColorFilter(scene, save.data.opcoes.daltonismo);
   sweepTexts(scene.children.list);
 }
