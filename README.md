@@ -44,6 +44,12 @@ Crítico e abate tremem a tela (desligável em "Tremor de tela"); golpe comum n�
 O congelamento pode ser desligado em "Congelar no golpe" (aba Acessibilidade).
 Vários acertos no mesmo quadro (explosão em grupo) dão um congelamento só.
 
+**Efeitos de combate (A-10):** o atlas `fx` entra no combate pela era: poof de giz na troca (FX03), faíscas no impacto (FX05,
+lascas no Passado e glitch no Futuro), rastro de golpe nos ataques corpo a corpo (FX06), projéteis do Kenji (flecha/raio), da
+Lívia (orbe rúnico/de dados) e a onda sonora do Rafa (FX07), e explosões do tamanho da área de dano (FX08). A Troca Perfeita
+tem anel dourado (FX04, desenhado por código, some com "Reduzir flashes") e 2 quadros de congelamento. Os inimigos avisam o
+golpe com um cone no chão e a investida com uma seta (FX11). Sem o atlas, cada efeito volta ao desenho por código.
+
 **Buffs e Morais (GDD 7, 15.3):** o `BuffSystem` interpreta os JSONs — passivos, condições de estado (HP < 30%, alunos vivos,
 parado, mesmo alvo, alvo controlado, elite/chefe), gatilhos do bus (troca, acerto, crítico, dash, dano, habilidade, abate, sala…)
 com efeitos temporários e acumuláveis, cura, escudo, explosão, reflexo, torreta, isca, revive e Déjà Vu. As **Morais** ficam
@@ -103,6 +109,7 @@ src/
 │  ├─ animations.ts        nomes das animações do atlas e escolha por ação e direção
 │  ├─ timeTransitionFx.ts  curvas da transição do Left Shift (dessaturação, aberração, hue)
 │  ├─ combatJuice.ts       peso do golpe: hit-stop, tremor, faíscas e tamanho do número por tipo de acerto
+│  ├─ combatFx.ts          nomes das animações do atlas `fx` por era, posição do smear, escala da explosão, ponta da seta
 │  ├─ displayLayout.ts     contas de escala e resolução interna (zoom inteiro que preenche a janela)
 │  ├─ arenaTiles.ts        qual tile do TS01/TS02/PR01 vai em cada célula da sala e do entorno
 │  ├─ keyBindings.ts       troca de teclas, modo uma mão e saneamento das teclas do save
@@ -121,6 +128,7 @@ src/
 │                          HitStop (congela física e relógio da cena)
 ├─ combat/                 Arena (dano, status, projéteis, zonas, lasers, telégrafos) · kits.ts (os 8 kits do GDD 5.2)
 │                          · CombatJuice (números de dano, faíscas de impacto, pedidos de hit-stop e tremor)
+│                          · CombatFx (sprites do atlas `fx` com fallback por código) · Telegraphs (linha, círculo, retângulo, cone, seta)
 ├─ entities/               Hero (um corpo, troca o def no Right Shift), Enemy (atributos e status),
 │                          SpriteAnimator (animação do atlas ou placeholder, caixa de colisão fixa; heróis de 64 px em escala 0,5)
 │  └─ behaviors/           um comportamento por inimigo: basic (E01–E06), elites (EL1, EL2), bosses (B1–B3)
@@ -144,7 +152,7 @@ e capturam input. Novas cenas narrativas: basta soltar um `.json` em `src/data/s
 |---|---|---|
 | Salas | trocar os templates JSON por `.tmj` do Tiled (`RoomBuilder` já separa colisão e pele); tilesets do Futuro (TS03/TS04, B-09; o Passado já usa TS01/TS02); chegar a 12 layouts; perigos, coberturas destrutíveis e interativos por era; salas Pequena/Grande com câmera que segue | 9.4–9.5 |
 | Mapa | eventos reais (6 × 2 eras), itens restantes da loja (Página Arrancada, Apagador, Bilhete), escolha de 3 buffs após Elite, limite de elites por capítulo (6.4) | 7.5, 9.2 |
-| Inimigos | buffs do vilão agindo no mundo (aura, Blindagem, Explosivos…); animações de ataque e telégrafo ligadas aos comportamentos (A-10); pathfinding em volta de obstáculos; gamepad | 6, 7.4 |
+| Inimigos | buffs do vilão agindo no mundo (aura, Blindagem, Explosivos…); animações de ataque dos inimigos ligadas aos comportamentos; pathfinding em volta de obstáculos; gamepad | 6, 7.4 |
 | Heróis | tela do Diário com as sinergias como "????" (meta-progressão); Nível da Lenda (8.1); números das sinergias a calibrar no playtest | 5.3, 8.1, 8.2 |
 | Buffs | Apagador (consumível) e o resto da loja; Morais ainda sem efeito visual próprio além do balão; balancear valores | 7.4, 7.5 |
 | Presente | Atenção da turma, reações no hover, Diário de Classe, nível da Lenda (XP já é contado) | 5.5, 3.1 Q3, 8.1 |
@@ -165,6 +173,12 @@ e capturam input. Novas cenas narrativas: basta soltar um `.json` em `src/data/s
 - **Juice de combate (A-09), números que o GDD não define:** a faixa de 40–80 ms foi dividida por peso do golpe (comum, crítico,
   abate, abate de elite/chefe); o aluno tomando dano também congela 50 ms; golpe comum não treme a tela; depois de um congelamento,
   golpes iguais ou mais leves esperam 120 ms para congelar de novo (abate sempre passa). Tudo em `BALANCE.combatJuice`.
+- **Efeitos de combate (A-10):** o atlas `fx` não trouxe o FX04, então o anel da Troca Perfeita segue desenhado por código; os
+  "2 quadros de hit-stop" da Troca Perfeita (GDD 3.3.1) viraram 33 ms (`BALANCE.partySwap.trocaPerfeitaHitStopMs`, desligável em
+  "Congelar no golpe"). A onda sonora do Rafa é um sprite que percorre o cone do golpe; o frasco da Tati, a torreta e o ricochete
+  não têm sprite no FX07 e continuam no placeholder. Projéteis com arte mantêm a caixa de colisão do placeholder. Os efeitos só
+  crescem em escala inteira, para os pixels da arte não ficarem desiguais: a explosão de raio 40 (80 px de dano) é desenhada com
+  96 px. Frames de 64 px no FX08 (B-06) deixariam o desenho mais perto da área de dano.
 - **Turma de 8 vs. 6** (F19): o corte fica em `TURMA`, em `src/data/content.ts`.
 - **Sinergias (A-18), números que o GDD não define:** Coquetel no Ringue dura 3 s como os outros Pares; o Reforço vale por 3 s depois
   de usar a Habilidade (cobre o tiro carregado do Kenji) e não afeta áreas de dano direto; "envenenado" é uma marca de 3 s nos
