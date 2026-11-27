@@ -140,7 +140,7 @@ describe('sfx router', () => {
     bus.emit('party:swapIn', { heroId: 'cida', perfect: false, forced: false });
     bus.emit('player:hit', hit);
     expect(played).toContain('arrowThunk');
-    expect(played.at(-1)).toBe('impact');
+    expect(played.slice(-2)).toEqual(['impact', 'impactSnap']);
   });
 
   it('plays the weapon sound on the strike frame of the animation', () => {
@@ -169,13 +169,13 @@ describe('sfx router', () => {
     }
   });
 
-  it('plays the impact once per hit, adding the crit ring on criticals', () => {
+  it('plays the thud and snap once per hit, adding the crit ring on criticals', () => {
     const { bus, played, advance } = setup();
     bus.emit('player:hit', hit);
     advance(100);
     bus.emit('player:hit', { ...hit, crit: true });
     bus.emit('player:crit', { ...hit, crit: true });
-    expect(played).toEqual(['impact', 'impact', 'crit']);
+    expect(played).toEqual(['impact', 'impactSnap', 'impact', 'impactSnap', 'crit']);
   });
 
   it('throttles rapid repeats of the same sound', () => {
@@ -185,7 +185,7 @@ describe('sfx router', () => {
     bus.emit('player:hit', hit);
     advance(SFX.impact.minGapMs);
     bus.emit('player:hit', hit);
-    expect(played).toEqual(['impact', 'impact']);
+    expect(played.filter((id) => id === 'impact')).toHaveLength(2);
   });
 
   it('ticks the roulette once per slice, then creaks on the brake and clacks on the stop', () => {

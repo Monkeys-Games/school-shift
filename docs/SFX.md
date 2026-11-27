@@ -40,7 +40,7 @@ Ordem dos parâmetros (a mesma do Designer): volume, randomness, frequency, atta
 | `party:swapDenied` (exceto `mesmoHeroi`) | `swapDenied` |
 | `party:heroDown` | `heroDown` |
 | `player:attack` | A arma do aluno na era atual, conforme `docs/docCharArt/AUDIO_PERSONAGENS.md`: camadas tocadas juntas no quadro do golpe (ex.: Kenji no Passado = `bowString` + `arrowWhoosh` a 120 ms). O último golpe do combo da Duda e do Jonas sai mais grave |
-| `player:hit` / `player:crit` | Som de acerto da arma, quando o aluno tem um (Kenji: `arrowThunk` / `laserHit`); senão `impact`. O crítico soma `crit` |
+| `player:hit` / `player:crit` | Som de acerto da arma, quando o aluno tem um (Kenji: `arrowThunk` / `laserHit`); senão `impact` (pancada grave curta) com `impactSnap` (estalo seco). O crítico soma `crit` |
 | `player:damaged` | `heroHurt` |
 | `player:dash` | `dash` |
 | `player:blocked` (golpe no escudo da Dona Cida) | Passado: `shieldClang` (+ `reflectTing` se refletiu um projétil). Futuro: `plasmaBlock` (+ `reflectZap`) |

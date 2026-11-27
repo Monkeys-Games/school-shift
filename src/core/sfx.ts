@@ -83,7 +83,8 @@ export const SFX = {
   gasHiss: { gddId: 'SFX33', zzfx: [0.35, 0.05, 100, 0.02, 0.3, 0.2, 4, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1500] },
   clothGrab: { gddId: 'SFX33', zzfx: [0.4, 0.1, 400, 0, 0.03, 0.06, 4, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1500] },
   clawLock: { gddId: 'SFX33', zzfx: [0.5, 0.05, 700, 0, 0.01, 0.05, 5, 0.3, 0, 0, -300, 0.025, 0, 0, 0, 0.02, 0, 1, 0, 0, 0] },
-  impact: { gddId: 'SFX25', zzfx: [1, 0.1, 150, 0, 0.01, 0.08, 4, 1, -5, 0, 0, 0, 0, 0.5, 0, 0, 0, 1, 0, 0, -1200], minGapMs: 40 },
+  impact: { gddId: 'SFX25', zzfx: [0.9, 0.05, 240, 0, 0.01, 0.08, 0, 1, -6, 0, 0, 0, 0, 0.3, 0, 0, 0, 1, 0, 0, -1500], minGapMs: 40 },
+  impactSnap: { gddId: 'SFX25', zzfx: [0.5, 0.05, 1200, 0, 0.005, 0.025, 0, 1, 0, 0, 0, 0, 0, 3, 0, 0, 0, 1, 0, 0, 500], minGapMs: 40 },
   crit: { gddId: 'SFX26', zzfx: [0.9, 0, 2200, 0, 0.02, 0.2, 1, 1, 0, 0, 0, 0, 0, 0, 3, 0, 0.04, 0.5, 0, 0, 0], minGapMs: 60 },
   heroHurt: { gddId: 'SFX27', zzfx: [1, 0.1, 180, 0, 0.03, 0.12, 2, 1.5, -3, 0, 0, 0, 0, 0.3, 0, 0.1, 0, 1, 0, 0, -1500], minGapMs: 80 },
   heroDown: { gddId: 'SFX28', zzfx: [1, 0, 400, 0, 0.1, 0.5, 1, 1, -1.2, 0, 0, 0, 0, 0, 0, 0, 0.1, 0.7, 0.05, 0, 0] },
@@ -101,6 +102,7 @@ export const SFX_IDS = Object.keys(SFX) as SfxId[];
 
 const SILENT_SHIFT_DENIALS: ReadonlySet<ShiftDenyReason> = new Set(['antiDuploToque', 'transicao']);
 const ROULETTE_MIN_PITCH = 0.9;
+const MELEE_HIT: readonly SfxId[] = ['impact', 'impactSnap'];
 
 export interface SfxCue {
   rate?: number;
@@ -147,9 +149,9 @@ export class SfxRouter {
     on('party:heroDown', () => this.fire('heroDown'));
 
     on('player:attack', (attack) => this.onAttack(attack));
-    on('player:hit', ({ crit }) => !crit && this.fire(this.hitSound()));
+    on('player:hit', ({ crit }) => !crit && this.playHit());
     on('player:crit', () => {
-      this.fire(this.hitSound());
+      this.playHit();
       this.fire('crit');
     });
     on('player:damaged', () => this.fire('heroHurt'));
@@ -190,9 +192,13 @@ export class SfxRouter {
     this.fire('rouletteTick', { rate });
   }
 
-  private hitSound(): SfxId {
-    if (!this.activeHero) return 'impact';
-    return ATTACK_SOUNDS[this.activeHero].hit?.[this.era] ?? 'impact';
+  private playHit(): void {
+    for (const id of this.hitSounds()) this.fire(id);
+  }
+
+  private hitSounds(): readonly SfxId[] {
+    const heroHit = this.activeHero && ATTACK_SOUNDS[this.activeHero].hit?.[this.era];
+    return heroHit ? [heroHit] : MELEE_HIT;
   }
 
   private playLayers(layers: readonly SfxLayer[]): void {
