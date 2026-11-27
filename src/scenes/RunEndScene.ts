@@ -5,6 +5,7 @@ import { bus, endRun, save, session } from '@/core/services';
 import { countLabel } from '@/core/countLabel';
 import { endingFor } from '@/core/runEnding';
 import { ending } from '@/data/content';
+import { returnToTitle } from '@/ui/boardTransition';
 import { drawChalkBell, drawChalkStick, drawGlowingCrack } from '@/ui/chalkDoodles';
 import { chalkText, INK } from '@/ui/text';
 
@@ -50,7 +51,7 @@ export class RunEndScene extends Phaser.Scene {
       if (saiu) return;
       saiu = true;
       endRun();
-      this.scene.start(SCENE_KEYS.title);
+      returnToTitle(this);
     };
     // Pequeno atraso para o clique/tecla que matou a party não pular esta tela.
     this.time.delayedCall(600, () => {

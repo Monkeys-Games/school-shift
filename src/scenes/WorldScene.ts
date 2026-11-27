@@ -39,6 +39,7 @@ import { HitStop } from '@/systems/HitStop';
 import { bossHealthFraction } from '@/core/bossHealth';
 import { DebugHeroCycle } from '@/systems/DebugHeroCycle';
 import { PauseOverlay } from '@/ui/pauseOverlay';
+import { returnToTitle } from '@/ui/boardTransition';
 import { relogio } from '@/ui/clock';
 
 const ENXAME_TAMANHO = 6;
@@ -979,7 +980,7 @@ export class WorldScene extends Phaser.Scene {
 
   private voltarAoTitulo(): void {
     if (this.pausado) this.togglePause(); // solta física, relógio e tweens antes de sair
-    this.scene.start(SCENE_KEYS.title);
+    returnToTitle(this);
   }
 
   /** Tremor de câmera respeitando a opção de acessibilidade. */

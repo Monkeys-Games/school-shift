@@ -56,6 +56,10 @@ export function enterFromBoard(scene: Phaser.Scene): void {
   scene.cameras.main.fadeIn(FADE_MS, LOUSA_RGB.r, LOUSA_RGB.g, LOUSA_RGB.b);
 }
 
+export function returnToTitle(scene: Phaser.Scene): void {
+  scene.scene.start(SCENE_KEYS.title, {} satisfies TitleSceneData);
+}
+
 export function leaveToTitle(scene: Phaser.Scene, fromBoard: TitleMenuItem): void {
   const cam = scene.cameras.main;
   cam.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
