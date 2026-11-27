@@ -41,7 +41,7 @@ acompanha o carregamento ("Preparando a aula…") e a câmera se afasta da lousa
 O som do navegador é liberado no primeiro clique ou tecla do jogador.
 
 **Tela inicial:** ilustração da sala (Passado à esquerda, Futuro à direita) com "School Shift" escrito na lousa e o menu no
-corredor: Começar a aula, Controles, Opções e Créditos. Escolher qualquer item dá zoom na lousa e entra na tela; ao voltar, a
+corredor: Começar a aula, Opções e Créditos (os controles ficam na aba Controles das Opções). Escolher qualquer item dá zoom na lousa e entra na tela; ao voltar, a
 câmera faz o caminho contrário e o cursor fica no item de onde o jogador saiu.
 
 **Créditos:** no Título, "Créditos" abre uma tela com a logo da Monkeys Games animada (cai, quica, flutua e pisca; parada com
@@ -87,7 +87,8 @@ fixo com "Reduzir flashes"), elo entre os retratos e acorde sintetizado que cres
 fica no save (`diario.sinergias`) e rende Estrelas (Par 3, Trio 5, Quarteto 10).
 
 **Menu de Opções** (Título e pausa): abas Vídeo (preencher, que ocupa a janela toda com zoom inteiro e mostra o entorno da sala, ou escala inteira, com bordas; resolução interna, tela cheia, FPS), Áudio (volumes),
-Controles e Acessibilidade. Nova opção é uma linha em `src/config/options.ts`.
+Controles e Acessibilidade. Lousa cheia com abas em etiqueta, faixa na linha escolhida, barra de volume, chave liga/desliga e teclas
+desenhadas; Esc fecha. Nova opção é uma linha em `src/config/options.ts`.
 
 **Acessibilidade (A-14, GDD 14.1, 14.3, 14.4):**
 - **Troca de teclas** na aba Controles: Enter captura a próxima tecla, ←→ escolhe a tecla principal ou a alternativa, Backspace apaga,
@@ -139,7 +140,6 @@ src/
 │  ├─ debugHeroCycle.ts    atalho de teste Z + X: próximo aluno da turma em campo (temporário)
 │  ├─ keyBindings.ts       troca de teclas, modo uma mão e saneamento das teclas do save
 │  ├─ keyNames.ts          nome de cada tecla na tela (segue o layout do teclado)
-│  ├─ controlsSummary.ts   texto de controles do Título a partir das teclas atuais
 │  ├─ colorFilters.ts      matrizes de cor dos filtros de daltonismo
 │  ├─ onboarding.ts        quando cada dica do tutorial aparece e some
 │  ├─ onboardingHints.ts   texto, tecla e posição de cada dica
@@ -157,10 +157,11 @@ src/
 ├─ entities/               Hero (um corpo, troca o def no Right Shift), Enemy (atributos e status),
 │                          SpriteAnimator (animação do atlas ou placeholder, caixa de colisão fixa; heróis de 64 px em escala 0,5)
 │  └─ behaviors/           um comportamento por inimigo: basic (E01–E06), elites (EL1, EL2), bosses (B1–B3)
-├─ scenes/                 Boot, Preload, Title, Classroom (Presente), World (ação), Hud, Map, Boletim, RunEnd, Options, Credits (logo da Monkeys animada e equipe), Controls
+├─ scenes/                 Boot, Preload, Title, Classroom (Presente), World (ação), Hud, Map, Boletim, RunEnd, Options, Credits (logo da Monkeys animada e equipe)
 ├─ shaders/                pipelines de WebGL (aberração cromática da transição, ColorFilterPipeline do daltonismo)
 ├─ ui/                     texto "a giz", relógio da aula (GDD 9.6), menus navegáveis, opções de vídeo, synergyFeedback (anel e ícone),
-│                          keycapHint (balão de dica com a tecla desenhada), chalkDoodles (sino, rachadura, estrela e giz desenhados),
+│                          keycapHint (balão de dica com a tecla desenhada), optionWidgets (barra, chave e teclas das Opções), pauseOverlay (quadro da pausa),
+│                          chalkDoodles (sino, rachadura, estrela e giz desenhados),
 │                          titleBackdrop (ilustração da tela inicial), boardTransition (zoom na lousa ao entrar e sair das telas do menu),
 │                          introSequence (abertura do jogo)
 └─ data/                   heroes, buffs, morals, enemyBuffs, enemies, bosses, synergies, credits, endings (.json) + scenes/*.json (cenas narrativas)

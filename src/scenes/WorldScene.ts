@@ -29,7 +29,6 @@ import { showSynergyFeedback } from '@/ui/synergyFeedback';
 import type { SynergyLevel } from '@/data/types';
 import { chalkText, INK } from '@/ui/text';
 import { baseZoom } from '@/ui/display';
-import { MenuList } from '@/ui/menu';
 import { TimeTransitionFx } from '@/systems/TimeTransitionFx';
 import { returnHueStartDegrees } from '@/core/timeTransitionFx';
 import { openOptions } from '@/scenes/OptionsScene';
@@ -39,6 +38,8 @@ import { shakeIntensity } from '@/core/combatJuice';
 import { HitStop } from '@/systems/HitStop';
 import { bossHealthFraction } from '@/core/bossHealth';
 import { DebugHeroCycle } from '@/systems/DebugHeroCycle';
+import { PauseOverlay } from '@/ui/pauseOverlay';
+import { relogio } from '@/ui/clock';
 
 const ENXAME_TAMANHO = 6;
 const HIT_IFRAMES_MS = 250;
@@ -77,9 +78,7 @@ export class WorldScene extends Phaser.Scene {
   private hitStop!: HitStop;
   private juice!: CombatJuice;
   private fx!: CombatFx;
-  private pauseText!: Phaser.GameObjects.Text;
-  private pauseMenu!: MenuList;
-  private pauseBg!: Phaser.GameObjects.Rectangle;
+  private pauseOverlay!: PauseOverlay;
   /** Fator do efeito de zoom da câmera (1 = normal); o zoom real é baseZoom() × fator. */
   private zoomFx = { f: 1 };
   private tempMods: TempMod[] = [];
@@ -137,31 +136,15 @@ export class WorldScene extends Phaser.Scene {
     this.buildRoomFor(this.node); // sala de entrada vazia no início do capítulo
 
     this.transitionFx = new TimeTransitionFx(this, this.cameras.main);
-    this.pauseBg = this.add.rectangle(GAME_WIDTH / 2, 135, GAME_WIDTH, 270, COLORS.noite, 0.65).setDepth(99).setVisible(false);
-    this.pauseText = chalkText(this, GAME_WIDTH / 2, 96, 'PAUSA', { size: 14, align: 'center' })
-      .setOrigin(0.5)
-      .setDepth(100)
-      .setVisible(false);
-    this.pauseMenu = new MenuList(
-      this,
-      GAME_WIDTH / 2,
-      124,
-      [
-        { label: () => 'Continuar', onConfirm: () => this.togglePause() },
-        {
-          label: () => 'Opções',
-          onConfirm: () => {
-            this.pauseMenu.enabled = false;
-            openOptions(this);
-          },
-        },
-        { label: () => 'Voltar ao título (perde a aula)', onConfirm: () => this.voltarAoTitulo() },
-      ],
-      { size: 10, spacing: 16, width: 220 },
-    )
-      .setDepth(100)
-      .setVisible(false);
-    this.events.on('options:closed', () => (this.pauseMenu.enabled = true));
+    this.pauseOverlay = new PauseOverlay(this, {
+      resume: () => this.togglePause(),
+      options: () => {
+        this.pauseOverlay.menuEnabled = false;
+        openOptions(this);
+      },
+      quit: () => this.voltarAoTitulo(),
+    });
+    this.events.on('options:closed', () => (this.pauseOverlay.menuEnabled = true));
 
     this.bindInput();
     this.events.on(Phaser.Scenes.Events.RESUME, () => {
@@ -957,10 +940,8 @@ export class WorldScene extends Phaser.Scene {
     if (this.emTransicao) return;
     this.hitStop.release();
     this.pausado = !this.pausado;
-    this.pauseText.setVisible(this.pausado);
-    this.pauseMenu.setVisible(this.pausado);
-    this.pauseBg.setVisible(this.pausado);
-    if (this.pausado) this.pauseMenu.select(0);
+    if (this.pausado) this.showPause();
+    else this.hidePause();
     if (this.pausado) {
       this.physics.pause();
       this.time.paused = true;
@@ -970,6 +951,22 @@ export class WorldScene extends Phaser.Scene {
       this.time.paused = false;
       this.tweens.resumeAll();
     }
+  }
+
+  private showPause(): void {
+    this.scene.bringToTop();
+    this.pauseOverlay.show(this.pauseInfo());
+  }
+
+  private hidePause(): void {
+    this.pauseOverlay.hide();
+    if (this.scene.isActive(SCENE_KEYS.hud)) this.scene.bringToTop(SCENE_KEYS.hud);
+  }
+
+  private pauseInfo(): string {
+    const { run } = this.s;
+    const era = run.era === 'FUTURO' ? 'Neo-Aurora' : 'Aurora';
+    return `Cap. ${run.capitulo} · ${era} · ◷ ${relogio(run.capitulo, run.camada)}`;
   }
 
   private voltarAoTitulo(): void {
