@@ -229,7 +229,7 @@ No Presente a party é **visível**: os 4 alunos "na história" ficam **de pé a
 | XP / nível | **Compartilhado** ("Nível da Lenda"). Ninguém fica para trás. |
 | Cooldowns | Zerados ao entrar. |
 
-**Party inicial:** na Aula de Abertura da run o professor pede *"quatro voluntários"*; o jogador escolhe 4 dos 8 (o jogo sugere 1 tank, 1 dano à distância, 1 controle, 1 corpo a corpo). Na primeira run (tutorial) os 4 são fixos. ⚠️ DECISÃO ASSUMIDA (DA-29)
+**Party inicial:** na Aula de Abertura da run o professor pede *"quatro voluntários"* e oferece 3 equipes, cada uma com sua história (opção da cena, com Moral): (1) **Voluntários**: Dona Cida, Kenji, Lívia e Duda (1 tank, 1 dano à distância, 1 controle, 1 corpo a corpo); (2) **Party da última vitória**: a party que venceu o chefe final na run anterior; (3) **Equipe aleatória** com peso para combos (mais sinergias possíveis, mais chance; sempre com pelo menos 1 Par). Enquanto o jogador não tiver vencido o chefe final, a opção 2 é trocada por outra equipe aleatória. ⚠️ DECISÃO ASSUMIDA (DA-29, DA-32)
 
 **MVP (turma de 6):** só 2 alunos ficam na carteira, então só existe 1 dupla possível; as opções diferem em tag, Exagero e Moral, não em quem entra.
 
@@ -816,7 +816,7 @@ Formato: fala do professor (incompleta) → opções. Cada opção: **Dupla que 
 
 > **Professor:** "Boa noite, pessoal. Acorda aí, Rafa. Última aula do semestre, então vou contar a melhor história que eu sei. E vou precisar de **quatro voluntários**…"
 
-1. **Escolha dos voluntários:** os 8 alunos aparecem com retrato, arquétipo e papel; o jogador escolhe 4 (sugestão padrão: Dona Cida, Kenji, Lívia, Duda). Os escolhidos vão até a lousa.
+1. **Escolha dos voluntários:** depois da era, a cena normal da abertura mostra 3 equipes completas, cada uma ligada a uma das opções da cena (texto, tag, Exagero e Moral): Voluntários (Dona Cida, Kenji, Lívia, Duda), Party da última vitória (ou outra equipe aleatória, enquanto o chefe final não foi vencido) e uma equipe aleatória com peso para combos. A história cita 2 alunos da equipe. Os escolhidos vão até a lousa.
 2. **Escolha da era:**
 
 | Opção | Resultado |
@@ -824,7 +824,7 @@ Formato: fala do professor (incompleta) → opções. Cada opção: **Dupla que 
 | A) "…a nossa história começa num reino antigo chamado **Aurora**, onde um rei sem rosto roubou a memória do povo." | Cap. 1 = **Passado**. Duda ❗ ("Tem espada?"), Jonas 💪 |
 | B) "…a nossa história começa numa cidade do futuro chamada **Neo-Aurora**, onde uma corporação apaga o passado de todo mundo." | Cap. 1 = **Futuro**. Kenji 💡 ("Tem robô?"), Lívia 👀 |
 
-A abertura de capítulo **sempre** inclui, em seguida, uma cena normal (com roleta).
+A abertura de capítulo **sempre** inclui, em seguida, uma cena normal (com roleta). No Cap. 1 essa cena é a escolha da equipe (acima). Nas aberturas do Cap. 2 e 3, a 1ª opção mantém a party do capítulo anterior e as outras 2 chamam uma dupla; todas têm Moral.
 
 #### Cena 1 — A Ponte do Desfiladeiro (Passado)
 
@@ -1571,7 +1571,7 @@ Regra de ouro: **nenhuma ação exige segurar Shift**; toda ação em Shift tem 
 
 ### 14.3 Onboarding: Left × Right Shift nos primeiros 60 s
 
-A primeira run começa com a **"Primeira Aula"** (roteirizada, depois vira run normal). Os 4 voluntários são fixos nela (Dona Cida, Kenji, Lívia, Duda); a escolha livre aparece a partir da 2ª run. Cada Shift é ensinado **quando o jogador precisa dele**.
+A primeira run começa com a **"Primeira Aula"** (roteirizada, depois vira run normal). Os Voluntários (Dona Cida, Kenji, Lívia, Duda, o Quarteto Ciclo Completo) são a 1ª opção da abertura; o jogador pode trocar por outra equipe, e aí o tutorial do Quarteto não acontece nessa run. Cada Shift é ensinado **quando o jogador precisa dele**.
 
 | Tempo | O que acontece | O que o jogador aprende |
 |---|---|---|
@@ -2086,8 +2086,9 @@ Escala 1–5 quando aplicável; perguntas abertas no fim.
 | DA-25 | 5 tags = 5 matérias; cada tag é a favorita de 1–2 alunos | 7.1 | 3 tags (menos conteúdo) |
 | DA-26 | Variação leve de stats por era (projéteis/HP ±10%) | 6.2 | Stats idênticos |
 | DA-27 | Pipeline 3D → pixel no Blender, condicionado ao spike do D1–D2 | 11.10 | Pixel art à mão |
-| DA-29 | Jogador escolhe os 4 voluntários iniciais (fixos no tutorial) | 3.1, 7.6 | Party inicial sorteada |
+| DA-29 | Abertura da run oferece 3 equipes com história e Moral: Voluntários, Party da última vitória e equipe aleatória com peso para combos | 3.1, 7.6 | Party inicial fixa no tutorial |
 | DA-30 | Twist: a etiqueta da caixa de giz foi escrita pelo próprio Teodoro (laço no tempo) | 10.4 | Sem twist; só o mistério do Esquecimento |
+| DA-32 | Party da última vitória: o save guarda a party que venceu o chefe final e a oferece na abertura da run seguinte. Pendente até o chefe final existir; até lá, a vaga é outra equipe aleatória | 3.1, 7.6, 15.3 | Party da última run, vencida ou não |
 | DA-31 | Sinergias são core: 8 Traços (1 por aluno), níveis Par/Trio/Quarteto, Coringas (Bené e Rafa) e garantia de 1 Par por run; só efeito de combate, fora da narração | 3.3.5, 5.3 | Só os 8 Pares |
 
 (DA-13 foi substituída pela confirmação C-03; a DA-27 foi confirmada pela C-05; o número DA-28 não é usado.)

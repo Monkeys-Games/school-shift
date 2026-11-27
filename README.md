@@ -24,9 +24,9 @@ cartas de buff + Ficha do Vilão → **ação** (ondas de inimigos) → Giz chei
 **recomposição da party** (regra do GDD 3.1 Q4) → retorno com invulnerabilidade. **Right Shift / E / roda / 1–4** trocam de aluno
 (CD global, Troca Perfeita, Entrada com CD por herói, troca forçada na morte). Party caída → Salvo pelo Sinal (com Giz cheio) ou derrota.
 
-Na **Aula de Abertura** de cada capítulo, a primeira opção mantém a party (os 4 voluntários no Cap. 1, a party do capítulo anterior no
-Cap. 2 e no 3) e as outras duas chamam uma dupla, que entra na hora com a mesma regra da volta do Presente. A abertura do Cap. 1 não
-ativa Moral: elas aparecem ao longo da run.
+Na **Aula de Abertura** do Cap. 1 o jogador escolhe a equipe: os Voluntários (Dona Cida, Kenji, Lívia e Duda) ou uma de duas equipes
+aleatórias com peso para combos (mais sinergias possíveis, mais chance). Nas aberturas do Cap. 2 e 3, a primeira opção mantém a party
+e as outras duas chamam uma dupla, que entra na hora com a regra da volta do Presente. Toda opção tem história e Moral.
 
 **Atalho de teste (temporário):** na sala, apertar **Z + X** juntas coloca em campo o próximo dos 8 alunos da turma (ordem do
 `heroes.json`), com a mesma regra de quem entra na recomposição (pelo menos 50% de HP e habilidade pronta) e a Entrada disparada com
@@ -122,6 +122,7 @@ src/
 │  ├─ combatFx.ts          nomes das animações do atlas `fx` por era, posição do smear, escala da explosão, ponta da seta
 │  ├─ displayLayout.ts     contas de escala e resolução interna (zoom inteiro que preenche a janela)
 │  ├─ arenaTiles.ts        qual tile do TS01/TS02/PR01 vai em cada célula da sala e do entorno
+│  ├─ teamDraw.ts          sorteio ponderado das equipes da Aula de Abertura
 │  ├─ debugHeroCycle.ts    atalho de teste Z + X: próximo aluno da turma em campo (temporário)
 │  ├─ keyBindings.ts       troca de teclas, modo uma mão e saneamento das teclas do save
 │  ├─ keyNames.ts          nome de cada tecla na tela (segue o layout do teclado)
@@ -175,10 +176,10 @@ e capturam input. Novas cenas narrativas: basta soltar um `.json` em `src/data/s
 
 - **Lista fechada de gatilhos/efeitos (GDD 15.3) não cobre o catálogo 7.2.** Acrescentei e marquei com `(+)` em `config/constants.ts`:
   gatilhos `player:skill` (B09) e `party:heroDown` (B19); efeitos `spawnDecoy` (B14), `revive` (B19) e `selfDamage` (B23).
-- **Aula de Abertura:** o GDD diz que a abertura sempre inclui uma cena normal (que chama uma dupla). Ficou assim: a 1ª opção mantém a
-  party e as outras 2 trazem uma dupla, em todos os capítulos. A opção de manter a party gira a roleta na tag favorita do aluno em campo,
-  com Exagero 0, e não tem Moral. Na abertura do Cap. 1 nenhuma opção ativa Moral. Com isso a party do tutorial (GDD 7.6) deixa de ser
-  fixa: o Ciclo Completo só continua se o jogador escolher manter os voluntários.
+- **Equipes da Aula de Abertura (DA-29 e DA-32, já no GDD):** o peso de cada equipe aleatória é 1 + 1 por sinergia possível
+  (`BALANCE.party.openingTeamBaseWeight` e `openingTeamWeightPerSynergy`); equipe sem nenhum Par tem peso 0. A opção "Party da última
+  vitória" espera o chefe final: até lá, a vaga é uma segunda equipe aleatória. A história de cada equipe cita 2 alunos dela, de
+  preferência os que gostam da tag da opção.
 - **Left Shift no mapa:** o mapa não é "ação", então o Left Shift só funciona dentro das salas (inclusive depois de limpas, antes de sair).
 - **Salas por enquanto em JSON**, não em Tiled: só 6 layouts de combate, então eles se repetem quando um capítulo tem mais de 6 salas de combate (a regra 9.3 pede 12 layouts).
 - **Interpretações de buffs** (GDD ambíguo): Segunda Chance revive 1× por aluno por capítulo; o Pacto do Giz cobra HP só no Left Shift

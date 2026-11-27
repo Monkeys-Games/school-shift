@@ -192,6 +192,17 @@ export class PartySystem {
     return { entram, saem: saemDeFato, fica: [] };
   }
 
+  replaceParty(team: readonly HeroId[]): Recomposition {
+    const saem = this.run.party.filter((id) => !team.includes(id));
+    const entram = team.filter((id) => !this.run.party.includes(id));
+    for (const id of team) this.enterStory(id);
+    this.run.party = [...team];
+    this.run.ativo = 0;
+    this.cdGlobalAte = 0;
+    this.bus.emit('party:recomposed', { entram, saem });
+    return { entram, saem, fica: team.filter((id) => !entram.includes(id)) };
+  }
+
   enterStory(id: HeroId): void {
     const h = this.run.heroes[id];
     h.hp = Math.max(h.hp, Math.ceil(h.hpMax * BALANCE.party.hpMinimoAoEntrar));

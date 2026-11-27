@@ -4,17 +4,18 @@ import mercado from '@/data/scenes/futuro_mercado.json';
 import { Rng } from '@/core/Rng';
 import { carteira } from '@/core/RunState';
 import type { HeroId, NarrativeScene } from '@/data/types';
-import { NarrationSystem, type BuiltOption, type OpeningRules } from '@/systems/NarrationSystem';
+import { NarrationSystem, type BuiltOption, type OpeningKind } from '@/systems/NarrationSystem';
 import { heroDef, makeRun } from './helpers';
 
 const scenes = [ponte, mercado] as NarrativeScene[];
 
 function pairOf(option: BuiltOption): HeroId[] {
-  return option.dupla ?? [];
+  return option.lineup.kind === 'pair' ? option.lineup.pair : [];
 }
 
-const firstOpening: OpeningRules = { keepPartyText: '…e os quatro seguem juntos: {party}.', grantMorals: false };
-const laterOpening: OpeningRules = { keepPartyText: '…e a mesma turma segue: {party}.', grantMorals: true };
+function teamOf(option: BuiltOption): HeroId[] {
+  return option.lineup.kind === 'team' ? option.lineup.team : [];
+}
 
 describe('NarrationSystem (GDD 7.6)', () => {
   it('monta opções da era atual com duplas distintas vindas da carteira', () => {
@@ -51,53 +52,60 @@ describe('NarrationSystem (GDD 7.6)', () => {
   });
 });
 
-describe('NarrationSystem: opening options', () => {
-  function buildOpening(rules: OpeningRules) {
+describe('NarrationSystem: chapter openings', () => {
+  function buildOpening(kind: OpeningKind, teamWeight?: (team: readonly HeroId[]) => number) {
     const run = makeRun();
     run.era = 'PASSADO';
-    return { run, cena: new NarrationSystem(scenes, heroDef).build(run, new Rng('N').stream('narracao'), 3, rules) };
+    const narration = new NarrationSystem(scenes, heroDef, () => true, teamWeight);
+    return { run, narration, cena: narration.build(run, new Rng('N').stream('narracao'), 3, kind) };
   }
 
-  it('offers keeping the current party first, naming the four students', () => {
-    const { cena } = buildOpening(firstOpening);
-    const [keep] = cena.opcoes;
-    expect(keep.dupla).toBeNull();
-    expect(keep.texto).toBe('…e os quatro seguem juntos: Dona Cida, Kenji, Lívia e Duda.');
+  it('offers the volunteers first and two other full teams at the start of the run', () => {
+    const { run, cena } = buildOpening('runStart');
+    expect(cena.opcoes.map((o) => o.lineup.kind)).toEqual(['keep', 'team', 'team']);
+    const teams = cena.opcoes.slice(1).map(teamOf);
+    for (const team of teams) {
+      expect(team).toHaveLength(4);
+      expect(new Set(team).size).toBe(4);
+      expect([...team].sort()).not.toEqual([...run.party].sort());
+    }
+    expect(teams[0].join('+')).not.toBe(teams[1].join('+'));
   });
 
-  it('fills the other two slots with different pairs from the bench', () => {
-    const { run, cena } = buildOpening(firstOpening);
-    const pairs = cena.opcoes.slice(1).map(pairOf);
-    expect(cena.opcoes).toHaveLength(3);
-    expect(new Set(pairs.map((p) => p.join('+'))).size).toBe(2);
-    for (const pair of pairs) expect(pair.every((id) => carteira(run).includes(id))).toBe(true);
+  it('gives every option a story with a Moral, including the volunteers', () => {
+    const { cena } = buildOpening('runStart');
+    const morals = cena.opcoes.map((o) => o.moral);
+    expect(new Set(morals).size).toBe(3);
+    for (const o of cena.opcoes) expect(o.texto).not.toMatch(/\{a\}|\{b\}|__/);
   });
 
-  it('grants no Moral and shows no clue at the start of the run', () => {
-    const { cena } = buildOpening(firstOpening);
-    for (const o of cena.opcoes) {
-      expect(o.moral).toBeNull();
-      expect(o.pista).toBeNull();
-      expect(o.texto).not.toContain('__');
+  it('names two members of each team in its story', () => {
+    const { run, cena } = buildOpening('runStart');
+    const [volunteers, ...teams] = cena.opcoes;
+    const namedIn = (o: BuiltOption, members: HeroId[]) => members.filter((id) => o.texto.includes(heroDef(id).nome)).length;
+    expect(namedIn(volunteers, run.party)).toBe(2);
+    for (const o of teams) expect(namedIn(o, teamOf(o))).toBe(2);
+  });
+
+  it('draws teams by weight, so a team with weight zero never shows up', () => {
+    const onlyWithJonas = (team: readonly HeroId[]) => (team.includes('jonas') ? 1 : 0);
+    for (const seed of ['A', 'B', 'C', 'D']) {
+      const run = makeRun();
+      run.era = 'PASSADO';
+      const cena = new NarrationSystem(scenes, heroDef, () => true, onlyWithJonas).build(run, new Rng(seed).stream('narracao'), 3, 'runStart');
+      for (const o of cena.opcoes.slice(1)) expect(teamOf(o)).toContain('jonas');
     }
   });
 
-  it('keeps the Morals of the pair options in later chapter openings, but not on the keep option', () => {
-    const { cena } = buildOpening(laterOpening);
-    expect(cena.opcoes[0].moral).toBeNull();
-    for (const o of cena.opcoes.slice(1)) expect(o.moral).not.toBeNull();
+  it('keeps the party first and brings pairs in later chapter openings, all with a Moral', () => {
+    const { cena } = buildOpening('chapterStart');
+    expect(cena.opcoes.map((o) => o.lineup.kind)).toEqual(['keep', 'pair', 'pair']);
+    for (const o of cena.opcoes) expect(o.moral).toBeTruthy();
   });
 
-  it('spins the keep option on the active student favorite tag with no Exagero', () => {
-    const { run, cena } = buildOpening(firstOpening);
-    expect(cena.opcoes[0].tag).toBe(heroDef(run.party[run.ativo]).tagFavorita);
-    expect(cena.opcoes[0].exagero).toBe(0);
-  });
-
-  it('does not record a Moral when the chosen option has none', () => {
-    const { run, cena } = buildOpening(firstOpening);
-    new NarrationSystem(scenes, heroDef).aplicarEscolha(run, cena.id, cena.opcoes[0]);
-    expect(run.morais).toEqual([]);
-    expect(run.cenasUsadas).toContain(cena.id);
+  it('records the Moral of the kept party', () => {
+    const { run, narration, cena } = buildOpening('chapterStart');
+    narration.aplicarEscolha(run, cena.id, cena.opcoes[0]);
+    expect(run.morais).toEqual([cena.opcoes[0].moral]);
   });
 });
