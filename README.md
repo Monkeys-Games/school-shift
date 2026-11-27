@@ -24,6 +24,10 @@ cartas de buff + Ficha do Vilão → **ação** (ondas de inimigos) → Giz chei
 **recomposição da party** (regra do GDD 3.1 Q4) → retorno com invulnerabilidade. **Right Shift / E / roda / 1–4** trocam de aluno
 (CD global, Troca Perfeita, Entrada com CD por herói, troca forçada na morte). Party caída → Salvo pelo Sinal (com Giz cheio) ou derrota.
 
+**Atalho de teste (temporário):** na sala, apertar **Z + X** juntas coloca em campo o próximo dos 8 alunos da turma (ordem do `heroes.json`), com a
+Entrada disparada, cooldowns zerados e o aluno revivido se estiver caído, para testar o kit de todos na mesma run. Quem estava em campo
+vai para o banco ou troca de lugar com quem entrou. Sai do jogo depois dos testes.
+
 **Run completa em 3 capítulos:** cada capítulo tem um **mapa ramificado** (5 camadas + chefe, regras da GDD 9.3) gerado pela seed. Salas de
 **Combate/Elite** são montadas a partir de templates (obstáculos baixos/altos, spawns, portas) com ondas do **SpawnDirector** (orçamento da
 tabela 8.3, pool do 6.4, Enxame = 1 abate, "A Virada" na 3ª onda). Limpar a sala abre a porta → mapa. **Loja**, **Recreio** e **Evento**
@@ -112,6 +116,7 @@ src/
 │  ├─ combatFx.ts          nomes das animações do atlas `fx` por era, posição do smear, escala da explosão, ponta da seta
 │  ├─ displayLayout.ts     contas de escala e resolução interna (zoom inteiro que preenche a janela)
 │  ├─ arenaTiles.ts        qual tile do TS01/TS02/PR01 vai em cada célula da sala e do entorno
+│  ├─ debugHeroCycle.ts    atalho de teste Z + X: próximo aluno da turma em campo (temporário)
 │  ├─ keyBindings.ts       troca de teclas, modo uma mão e saneamento das teclas do save
 │  ├─ keyNames.ts          nome de cada tecla na tela (segue o layout do teclado)
 │  ├─ controlsSummary.ts   texto de controles do Título a partir das teclas atuais
@@ -125,7 +130,7 @@ src/
 │                          SynergySystem + SynergyEffects (sinergias e seus efeitos), SynergySfx (acorde em WebAudio),
 │                          AtlasLoader (atlas do Aseprite),
 │                          TimeTransitionFx (efeito da transição na câmera), ColorFilterFx (filtro de daltonismo nas cenas),
-│                          HitStop (congela física e relógio da cena)
+│                          HitStop (congela física e relógio da cena), DebugHeroCycle (atalho Z + X de teste, temporário)
 ├─ combat/                 Arena (dano, status, projéteis, zonas, lasers, telégrafos) · kits.ts (os 8 kits do GDD 5.2)
 │                          · CombatJuice (números de dano, faíscas de impacto, pedidos de hit-stop e tremor)
 │                          · CombatFx (sprites do atlas `fx` com fallback por código) · Telegraphs (linha, círculo, retângulo, cone, seta)
