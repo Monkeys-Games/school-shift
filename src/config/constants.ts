@@ -19,11 +19,13 @@ export const SCENE_KEYS = {
   hud: 'Hud',
   runEnd: 'RunEnd',
   options: 'Options',
+  credits: 'Credits',
 } as const;
 
 /** Eras de ação. O Presente (sala de aula) não é uma era — é um estado de tempo. */
 export const ERAS = ['PASSADO', 'FUTURO'] as const;
 export type Era = (typeof ERAS)[number];
+export const FINAL_SCENE_ERA = 'FINAL';
 
 /** GDD 7.1 — 5 tags = 5 matérias. */
 export const TAGS = ['bravura', 'engenho', 'astucia', 'coracao', 'caos'] as const;

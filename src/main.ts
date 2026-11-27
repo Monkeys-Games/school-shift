@@ -10,6 +10,7 @@ import { WorldScene } from '@/scenes/WorldScene';
 import { HudScene } from '@/scenes/HudScene';
 import { RunEndScene } from '@/scenes/RunEndScene';
 import { OptionsScene } from '@/scenes/OptionsScene';
+import { CreditsScene } from '@/scenes/CreditsScene';
 import { initDisplay, initialScaleConfig } from '@/ui/display';
 import { initSfx } from '@/systems/SfxPlayer';
 
@@ -24,7 +25,7 @@ const game = new Phaser.Game({
   physics: { default: 'arcade', arcade: { debug: false } },
   input: { mouse: { preventDefaultWheel: true } },
   disableContextMenu: true,
-  scene: [BootScene, PreloadScene, TitleScene, ClassroomScene, WorldScene, HudScene, MapScene, BoletimScene, RunEndScene, OptionsScene],
+  scene: [BootScene, PreloadScene, TitleScene, ClassroomScene, WorldScene, HudScene, MapScene, BoletimScene, RunEndScene, OptionsScene, CreditsScene],
 });
 
 // GDD 15.4 (5, 6) — foco do canvas e Shift+clique.

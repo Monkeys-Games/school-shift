@@ -47,7 +47,7 @@ export class MenuList {
       const t = chalkText(scene, x, y + i * spacing, item.label(), { size, align }).setOrigin(align === 'center' ? 0.5 : 0, 0.5);
       if (!item.inerte) {
         const zona = new Phaser.Geom.Rectangle(align === 'center' ? (t.width - width) / 2 : -8, -2, width, t.height + 4);
-        t.setInteractive(zona, Phaser.Geom.Rectangle.Contains);
+        t.setInteractive({ hitArea: zona, hitAreaCallback: Phaser.Geom.Rectangle.Contains, useHandCursor: true });
         t.on('pointerover', () => this.enabled && this.select(i));
         t.on('pointerup', (p: Phaser.Input.Pointer) => {
           if (!this.enabled) return;

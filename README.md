@@ -21,18 +21,36 @@ Node ≥ 22.6 (o validador roda TypeScript direto no Node).
 Título → **Aula de Abertura** (escolha da era) → narração com dupla chamada pelo nome → **roleta 3+1** com freio no Shift →
 cartas de buff + Ficha do Vilão → **ação** (ondas de inimigos) → Giz cheio → **Left Shift** congela o mundo e volta à aula
 (transição com dessaturação, aberração cromática, zoom e hue-shift da era; versão suave com "Reduzir flashes") →
-**recomposição da party** (regra do GDD 3.1 Q4) → retorno com invulnerabilidade. **Right Shift / E / roda / 1–4** trocam de aluno
+**recomposição da party** (regra do GDD 3.1 Q4) → retorno com invulnerabilidade. **Right Shift / E** trocam de aluno
 (CD global, Troca Perfeita, Entrada com CD por herói, troca forçada na morte). Party caída → Salvo pelo Sinal (com Giz cheio) ou derrota.
 
-**Atalho de teste (temporário):** na sala, apertar **Z + X** juntas coloca em campo o próximo dos 8 alunos da turma (ordem do `heroes.json`), com a
-Entrada disparada, cooldowns zerados e o aluno revivido se estiver caído, para testar o kit de todos na mesma run. Quem estava em campo
-vai para o banco ou troca de lugar com quem entrou. Sai do jogo depois dos testes.
+Na **Aula de Abertura** do Cap. 1 o jogador escolhe a equipe: os Voluntários (Dona Cida, Kenji, Lívia e Duda) ou uma de duas equipes
+aleatórias com peso para combos (mais sinergias possíveis, mais chance). Nas aberturas do Cap. 2 e 3, a primeira opção mantém a party
+e as outras duas chamam uma dupla, que entra na hora com a regra da volta do Presente. Toda opção tem história e Moral. O Cap. 3
+abre sempre com a cena da Convergência, que não aparece antes dele.
+
+**Atalho de teste (temporário):** na sala, apertar **Z + X** juntas coloca em campo o próximo dos 8 alunos da turma (ordem do
+`heroes.json`), com a mesma regra de quem entra na recomposição (pelo menos 50% de HP e habilidade pronta) e a Entrada disparada com
+o CD de 6 s, para testar o kit de todos na mesma run. Quem estava em campo vai para o banco ou troca de lugar com quem entrou. O
+atalho ignora o CD global e a invulnerabilidade da troca, e as sinergias descobertas com ele ficam no save. Sai do jogo depois dos
+testes.
 
 **Run completa em 3 capítulos:** cada capítulo tem um **mapa ramificado** (5 camadas + chefe, regras da GDD 9.3) gerado pela seed. Salas de
 **Combate/Elite** são montadas a partir de templates (obstáculos baixos/altos, spawns, portas) com ondas do **SpawnDirector** (orçamento da
 tabela 8.3, pool do 6.4, Enxame = 1 abate, "A Virada" na 3ª onda). Limpar a sala abre a porta → mapa. **Loja**, **Recreio** e **Evento**
 (provisório) são resolvidos no mapa; **Sala de Aula** é visita grátis ao Presente. **Chefe** com fases (Left Shift bloqueado) → **Boletim** (revela Morais, zera a Ficha do Vilão) → Cap. 2 na era oposta → Cap. 3 (Convergência: a era inverte a cada
-retorno do Presente) → vitória.
+retorno do Presente) → vitória com o **Fim da Aula** (Final A, desenhado a giz).
+
+**Abertura:** a logo da Monkeys Games cai quicando ("Monkeys Games apresenta"), depois a lousa mostra uma linha de giz que
+acompanha o carregamento ("Preparando a aula…") e a câmera se afasta da lousa até o menu.
+O som do navegador é liberado no primeiro clique ou tecla do jogador.
+
+**Tela inicial:** ilustração da sala (Passado à esquerda, Futuro à direita) com "School Shift" escrito na lousa e o menu no
+corredor: Começar a aula, Opções e Créditos (os controles ficam na aba Controles das Opções). Escolher qualquer item dá zoom na lousa e entra na tela; ao voltar, a
+câmera faz o caminho contrário e o cursor fica no item de onde o jogador saiu.
+
+**Créditos:** no Título, "Créditos" abre uma tela com a logo da Monkeys Games animada (cai, quica, flutua e pisca; parada com
+"Reduzir flashes"), a equipe e o agradecimento. A lista da equipe fica em `src/data/credits.json`.
 
 **Combate (GDD 5.2, 6.2, 6.3):** cada aluno tem ataque, **Habilidade** (clique direito / K, com recarga própria na HUD) e **Entrada**
 (Right Shift; +50% na Troca Perfeita) do seu kit. Cada inimigo tem comportamento próprio com telégrafo ≥ 0,4 s: Perseguidor, Atirador,
@@ -74,7 +92,8 @@ fixo com "Reduzir flashes"), elo entre os retratos e acorde sintetizado que cres
 fica no save (`diario.sinergias`) e rende Estrelas (Par 3, Trio 5, Quarteto 10).
 
 **Menu de Opções** (Título e pausa): abas Vídeo (preencher, que ocupa a janela toda com zoom inteiro e mostra o entorno da sala, ou escala inteira, com bordas; resolução interna, tela cheia, FPS), Áudio (volumes),
-Controles e Acessibilidade. Nova opção é uma linha em `src/config/options.ts`.
+Controles e Acessibilidade. Lousa cheia com abas em etiqueta, faixa na linha escolhida, barra de volume, chave liga/desliga e teclas
+desenhadas; Esc fecha. Nova opção é uma linha em `src/config/options.ts`.
 
 **Acessibilidade (A-14, GDD 14.1, 14.3, 14.4):**
 - **Troca de teclas** na aba Controles: Enter captura a próxima tecla, ←→ escolhe a tecla principal ou a alternativa, Backspace apaga,
@@ -113,13 +132,20 @@ src/
 │  ├─ animations.ts        nomes das animações do atlas e escolha por ação e direção
 │  ├─ timeTransitionFx.ts  curvas da transição do Left Shift (dessaturação, aberração, hue)
 │  ├─ combatJuice.ts       peso do golpe: hit-stop, tremor, faíscas e tamanho do número por tipo de acerto
+│  ├─ logoMotion.ts        queda, flutuação, sombra e piscada da logo nos créditos
+│  ├─ boardZoom.ts         conta do zoom da câmera na lousa da tela inicial
+│  ├─ introTimeline.ts     tempo da abertura e progresso da linha de giz do carregamento
+│  ├─ bossHealth.ts        fração da barra de vida do chefe (0 quando o golpe final passa do HP)
+│  ├─ reportCard.ts        os 3 números do Boletim (Salas, Abates, Notas)
+│  ├─ runEnding.ts         último capítulo e qual final aparece (Fim da Aula ou derrota)
+│  ├─ countLabel.ts        número com a palavra no singular ou plural ("1 moral", "2 morais")
 │  ├─ combatFx.ts          nomes das animações do atlas `fx` por era, posição do smear, escala da explosão, ponta da seta
 │  ├─ displayLayout.ts     contas de escala e resolução interna (zoom inteiro que preenche a janela)
 │  ├─ arenaTiles.ts        qual tile do TS01/TS02/PR01 vai em cada célula da sala e do entorno
+│  ├─ teamDraw.ts          sorteio ponderado das equipes da Aula de Abertura
 │  ├─ debugHeroCycle.ts    atalho de teste Z + X: próximo aluno da turma em campo (temporário)
 │  ├─ keyBindings.ts       troca de teclas, modo uma mão e saneamento das teclas do save
 │  ├─ keyNames.ts          nome de cada tecla na tela (segue o layout do teclado)
-│  ├─ controlsSummary.ts   texto de controles do Título a partir das teclas atuais
 │  ├─ colorFilters.ts      matrizes de cor dos filtros de daltonismo
 │  ├─ onboarding.ts        quando cada dica do tutorial aparece e some
 │  ├─ onboardingHints.ts   texto, tecla e posição de cada dica
@@ -137,11 +163,14 @@ src/
 ├─ entities/               Hero (um corpo, troca o def no Right Shift), Enemy (atributos e status),
 │                          SpriteAnimator (animação do atlas ou placeholder, caixa de colisão fixa; heróis de 64 px em escala 0,5)
 │  └─ behaviors/           um comportamento por inimigo: basic (E01–E06), elites (EL1, EL2), bosses (B1–B3)
-├─ scenes/                 Boot, Preload, Title, Classroom (Presente), World (ação), Hud, Map, Boletim, RunEnd, Options
+├─ scenes/                 Boot, Preload, Title, Classroom (Presente), World (ação), Hud, Map, Boletim, RunEnd, Options, Credits (logo da Monkeys animada e equipe)
 ├─ shaders/                pipelines de WebGL (aberração cromática da transição, ColorFilterPipeline do daltonismo)
 ├─ ui/                     texto "a giz", relógio da aula (GDD 9.6), menus navegáveis, opções de vídeo, synergyFeedback (anel e ícone),
-│                          keycapHint (balão de dica com a tecla desenhada)
-└─ data/                   heroes, buffs, morals, enemyBuffs, enemies, bosses, synergies (.json) + scenes/*.json (cenas narrativas)
+│                          keycapHint (balão de dica com a tecla desenhada), optionWidgets (barra, chave e teclas das Opções), pauseOverlay (quadro da pausa),
+│                          chalkDoodles (sino, rachadura, estrela e giz desenhados),
+│                          titleBackdrop (ilustração da tela inicial), boardTransition (zoom na lousa ao entrar e sair das telas do menu),
+│                          introSequence (abertura do jogo)
+└─ data/                   heroes, buffs, morals, enemyBuffs, enemies, bosses, synergies, credits, endings (.json) + scenes/*.json (cenas narrativas)
                            + rooms/*.json (templates de sala 30×17 tiles: 6 de combate, arena, vazia)
 tests/                     Vitest
 tools/validate-data.ts     roda no build
@@ -169,8 +198,11 @@ e capturam input. Novas cenas narrativas: basta soltar um `.json` em `src/data/s
 
 - **Lista fechada de gatilhos/efeitos (GDD 15.3) não cobre o catálogo 7.2.** Acrescentei e marquei com `(+)` em `config/constants.ts`:
   gatilhos `player:skill` (B09) e `party:heroDown` (B19); efeitos `spawnDecoy` (B14), `revive` (B19) e `selfDamage` (B23).
-- **Aula de Abertura do Cap. 1:** o GDD diz que a abertura sempre inclui uma cena normal (que chama uma dupla), mas os 4 voluntários
-  acabaram de ser escolhidos. Implementei a roleta **sem** recomposição nessa primeira abertura.
+- **Equipes da Aula de Abertura (DA-29 e DA-33, já no GDD):** o peso de cada equipe aleatória é 1 + 1 por sinergia possível
+  (`BALANCE.party.openingTeamBaseWeight` e `openingTeamWeightPerSynergy`); equipe sem nenhum Par tem peso 0. A opção "Party da última
+  vitória" espera o caminho jogável até o chefe final e o balanceamento: até lá, a vaga é uma segunda equipe aleatória. A história de cada equipe cita 2 alunos dela, de
+  preferência os que gostam da tag da opção. A Moral vale para a party inteira até o fim da run; toda abertura mostra 3 opções e,
+  se faltar história com Moral nova, completa com uma de Moral já ativa (que não dá Moral nova).
 - **Left Shift no mapa:** o mapa não é "ação", então o Left Shift só funciona dentro das salas (inclusive depois de limpas, antes de sair).
 - **Salas por enquanto em JSON**, não em Tiled: só 6 layouts de combate, então eles se repetem quando um capítulo tem mais de 6 salas de combate (a regra 9.3 pede 12 layouts).
 - **Interpretações de buffs** (GDD ambíguo): Segunda Chance revive 1× por aluno por capítulo; o Pacto do Giz cobra HP só no Left Shift

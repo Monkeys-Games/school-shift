@@ -3,7 +3,7 @@ import ponte from '@/data/scenes/passado_ponte.json';
 import { Rng } from '@/core/Rng';
 import type { HeroId, NarrativeScene } from '@/data/types';
 import { NarrationSystem } from '@/systems/NarrationSystem';
-import { SYNERGY_IDS, partyHasPair } from '@/systems/SynergySystem';
+import { SYNERGY_IDS, partyHasPair, possibleSynergyCount, teamComboWeight } from '@/systems/SynergySystem';
 import { heroDef, makeRun } from './helpers';
 import { SYNERGY_CATALOG, synergyHarness } from './synergyHarness';
 
@@ -216,7 +216,7 @@ describe('NarrationSystem pair guarantee (GDD 5.3)', () => {
     run.era = 'PASSADO';
     const requiresBene = (party: readonly HeroId[]) => party.includes('bene');
     const scene = new NarrationSystem([ponte] as NarrativeScene[], heroDef, requiresBene).build(run, new Rng('N').stream('narracao'));
-    for (const option of scene.opcoes) expect(option.dupla).toContain('bene');
+    for (const option of scene.opcoes) expect(option.lineup.kind === 'pair' && option.lineup.pair).toContain('bene');
   });
 
   it('keeps every duo when none of them would keep a pair', () => {
@@ -224,5 +224,21 @@ describe('NarrationSystem pair guarantee (GDD 5.3)', () => {
     run.era = 'PASSADO';
     const scene = new NarrationSystem([ponte] as NarrativeScene[], heroDef, () => false).build(run, new Rng('N').stream('narracao'));
     expect(scene.opcoes).toHaveLength(3);
+  });
+});
+
+describe('combo weight of a team (opening draw)', () => {
+  it('counts every pair, trio and quartet the team can chain', () => {
+    expect(possibleSynergyCount(['cida', 'kenji', 'livia', 'duda'], CATALOG)).toBe(9);
+    expect(possibleSynergyCount(['bene', 'rafa', 'tati', 'jonas'], CATALOG)).toBe(5);
+  });
+
+  it('weighs a team by its combos on top of a base weight', () => {
+    expect(teamComboWeight(['cida', 'kenji', 'livia', 'duda'], CATALOG)).toBe(10);
+    expect(teamComboWeight(['bene', 'rafa', 'tati', 'jonas'], CATALOG)).toBe(6);
+  });
+
+  it('gives no weight to a team without any pair (GDD 5.3)', () => {
+    expect(teamComboWeight(['cida', 'livia', 'tati'], CATALOG)).toBe(0);
   });
 });

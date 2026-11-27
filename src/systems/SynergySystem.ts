@@ -60,6 +60,21 @@ export function partyHasPair(party: readonly HeroId[], catalog: readonly Synergy
   return catalog.some((synergy) => synergy.nivel === 'par' && isPairPossible(synergy, party));
 }
 
+export function possibleSynergyCount(party: readonly HeroId[], catalog: readonly SynergyDef[]): number {
+  return catalog.filter((synergy) => isSynergyPossible(synergy, party)).length;
+}
+
+export function teamComboWeight(team: readonly HeroId[], catalog: readonly SynergyDef[]): number {
+  if (!partyHasPair(team, catalog)) return 0;
+  const { openingTeamBaseWeight, openingTeamWeightPerSynergy } = BALANCE.party;
+  return openingTeamBaseWeight + openingTeamWeightPerSynergy * possibleSynergyCount(team, catalog);
+}
+
+function isSynergyPossible(synergy: SynergyDef, party: readonly HeroId[]): boolean {
+  const named = synergy.corrente.filter((heroId): heroId is HeroId => heroId !== ANY_HERO);
+  return party.length >= synergy.corrente.length && named.every((heroId) => party.includes(heroId));
+}
+
 function isPairPossible(synergy: SynergyDef, party: readonly HeroId[]): boolean {
   const [from, to] = synergy.corrente;
   if (from === ANY_HERO || !party.includes(from)) return false;

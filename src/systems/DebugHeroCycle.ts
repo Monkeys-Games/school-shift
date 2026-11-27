@@ -2,8 +2,10 @@ import type { EventBus } from '@/core/EventBus';
 import type { GameEvents } from '@/core/events';
 import { cycleActiveHero, DEBUG_HERO_CYCLE_CHORD, KeyChord, type HeroCycleResult } from '@/core/debugHeroCycle';
 import type { RunState } from '@/core/RunState';
+import type { PartySystem } from '@/systems/PartySystem';
 
 export interface DebugHeroCycleOptions {
+  now(): number;
   canCycle(): boolean;
   onCycle(result: HeroCycleResult): void;
 }
@@ -13,6 +15,7 @@ export class DebugHeroCycle {
 
   constructor(
     private readonly run: RunState,
+    private readonly party: PartySystem,
     private readonly bus: EventBus<GameEvents>,
     private readonly options: DebugHeroCycleOptions,
   ) {
@@ -32,9 +35,10 @@ export class DebugHeroCycle {
     e.preventDefault();
     if (!this.chord.press(e.code) || !this.options.canCycle()) return;
     const result = cycleActiveHero(this.run);
+    this.party.enterStory(result.entering);
     this.bus.emit('party:swapOut', { heroId: result.leaving });
     this.bus.emit('party:swapIn', { heroId: result.entering, perfect: false, forced: false });
-    this.bus.emit('party:entryFired', { heroId: result.entering, perfect: false });
+    this.party.fireEntry(result.entering, this.options.now(), false);
     this.options.onCycle(result);
   };
 

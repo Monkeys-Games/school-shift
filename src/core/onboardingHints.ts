@@ -1,5 +1,5 @@
 import type { Binds } from '@/config/binds';
-import { preferShiftKeys } from './keyBindings';
+import { nonShiftKeys, preferShiftKeys } from './keyBindings';
 import { keyLabel, keysLabel } from './keyNames';
 import type { OnboardingHint } from './onboarding';
 
@@ -28,4 +28,23 @@ export function hintContent(hint: OnboardingHint, binds: Binds): HintContent {
     case 'shiftSides':
       return { keys: '', text: 'Esquerda = tempo · Direita = turma', anchor: 'center' };
   }
+}
+
+const STICKY_KEYS_PREFIX = 'Muitos Shifts seguidos?';
+const OPTIONS_PATH = 'Opções > Controles';
+
+export function stickyKeysTip(binds: Binds): string {
+  const swap = nonShiftKeys(binds.partySwap);
+  const time = nonShiftKeys(binds.timeShift);
+  const uses = [
+    swap.length > 0 ? `${keysLabel(swap)} para trocar` : null,
+    time.length > 0 ? `${keysLabel(time)} para a aula` : null,
+  ].filter((use): use is string => use !== null);
+  const missing = [swap.length === 0 ? 'trocar de aluno' : null, time.length === 0 ? 'ir para a aula' : null].filter(
+    (action): action is string => action !== null,
+  );
+  const useText = uses.length > 0 ? `Use ${uses.join(' e ')}` : '';
+  const optionsText = missing.length > 0 ? `escolha outra tecla para ${missing.join(' e ')} em ${OPTIONS_PATH}` : '';
+  const advice = [useText, optionsText].filter((part) => part !== '').join(' e ');
+  return `${STICKY_KEYS_PREFIX} ${advice.charAt(0).toUpperCase()}${advice.slice(1)}.`;
 }
