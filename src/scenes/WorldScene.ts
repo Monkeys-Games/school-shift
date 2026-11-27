@@ -359,7 +359,7 @@ export class WorldScene extends Phaser.Scene {
       playerShots: this.arena.playerShots,
       enemyShots: this.arena.enemyShots,
       onPlayerShotBlocked: (p) => this.arena.endShot(p),
-    });
+    }, node?.camada ?? 0);
     this.hero.setPosition(this.room.entrada.x, this.room.entrada.y).setVelocity(0, 0);
     this.room.setPortas(!node); // a sala de entrada já nasce com a porta aberta
   }

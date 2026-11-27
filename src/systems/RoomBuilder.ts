@@ -2,6 +2,9 @@ import Phaser from 'phaser';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH, type Era } from '@/config/constants';
 import type { RoomTemplate } from '@/data/types';
 import { chalkText } from '@/ui/text';
+import { arenaMood } from '@/core/arenaMood';
+import { textSalt } from '@/core/cellHash';
+import { save } from '@/core/services';
 import { ARENA_BACKGROUND, canPaintArena, paintArena, type PaintedArena } from '@/systems/ArenaPainter';
 
 export const TILE = 16;
@@ -38,7 +41,7 @@ export interface RoomActors {
   onPlayerShotBlocked: (p: Phaser.Physics.Arcade.Image) => void;
 }
 
-export function buildRoom(scene: Phaser.Scene, template: RoomTemplate, era: Era, actors: RoomActors): BuiltRoom {
+export function buildRoom(scene: Phaser.Scene, template: RoomTemplate, era: Era, actors: RoomActors, depth = 0): BuiltRoom {
   const objetos: Phaser.GameObjects.GameObject[] = [];
   const moldura = scene.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0).setDepth(-11);
   const chao = scene.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH - TILE * 2, ROOM_ROWS * TILE - TILE * 2, 0).setDepth(-10);
@@ -66,7 +69,16 @@ export function buildRoom(scene: Phaser.Scene, template: RoomTemplate, era: Era,
 
   const yPorta = (PORTA_LINHA + 0.5) * TILE;
   const arena: PaintedArena | null = canPaintArena(scene)
-    ? paintArena(scene, { tile: TILE, cols: ROOM_COLS, rows: ROOM_ROWS, doorY: yPorta, obstacles: template.obstaculos })
+    ? paintArena(scene, {
+        tile: TILE,
+        cols: ROOM_COLS,
+        rows: ROOM_ROWS,
+        doorY: yPorta,
+        obstacles: template.obstaculos,
+        salt: textSalt(template.id),
+        steadyLight: save.data.opcoes.reduzirFlashes,
+        mood: arenaMood(depth),
+      })
     : null;
   const portaEntrada = scene.add.rectangle(TILE / 2, yPorta, TILE, TILE * 2, 0x000000).setDepth(-4);
   const portaSaida = scene.add.rectangle(GAME_WIDTH - TILE / 2, yPorta, TILE, TILE * 2, 0x000000).setDepth(-4);
