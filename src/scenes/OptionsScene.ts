@@ -192,7 +192,7 @@ export class OptionsScene extends Phaser.Scene {
     const value = chalkText(this, VALUE_RIGHT, 0, '', { size: 9 }).setOrigin(1, 0.5);
     if (def.kind !== 'info') {
       const zone = new Phaser.Geom.Rectangle(-8, -3, PANEL.x + PANEL.w - 20 - LABEL_X, label.height + 6);
-      label.setInteractive(zone, Phaser.Geom.Rectangle.Contains);
+      label.setInteractive({ hitArea: zone, hitAreaCallback: Phaser.Geom.Rectangle.Contains, useHandCursor: true });
       label.on('pointerover', () => !this.capturing && this.setRow(index));
       label.on('pointerup', (pointer: Phaser.Input.Pointer) => this.click(def, index, pointer));
     }
