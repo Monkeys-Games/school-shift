@@ -3,14 +3,23 @@ import { COLORS, GAME_HEIGHT, GAME_WIDTH, SCENE_KEYS } from '@/config/constants'
 import { Subscriptions } from '@/core/EventBus';
 import { advanceChapter } from '@/core/RunState';
 import { bus, session } from '@/core/services';
-import { moral } from '@/data/content';
+import { bossFor, moral } from '@/data/content';
+import { reportCardStats, type ReportCardStat } from '@/core/reportCard';
+import { isFinalChapter } from '@/core/runEnding';
+import { drawChalkCheck, drawChalkStar, drawChalkUnderline } from '@/ui/chalkDoodles';
 import { relogio } from '@/ui/clock';
 import { chalkText, INK } from '@/ui/text';
 
-/**
- * Presente: Boletim do capítulo (GDD 3.2.1, 3.1 Q3). Só resumo, sem roleta (F03). Revela as Morais
- * que ainda não dispararam e emenda na Aula de Abertura do capítulo seguinte (ou na vitória).
- */
+const TITLE_Y = 30;
+const CLOCK_Y = 53;
+const BOSS_Y = 74;
+const STATS_Y = 112;
+const STATS_SPACING = 110;
+const MORALS_TOP_Y = 160;
+const MORALS_LINE_HEIGHT = 14;
+const FOOTER_NOTE_Y = 222;
+const PROMPT_Y = 244;
+
 export class BoletimScene extends Phaser.Scene {
   private subs = new Subscriptions();
 
@@ -23,26 +32,25 @@ export class BoletimScene extends Phaser.Scene {
     const { run } = s;
     const cx = GAME_WIDTH / 2;
     this.add.rectangle(cx, GAME_HEIGHT / 2, GAME_WIDTH - 16, GAME_HEIGHT - 16, COLORS.lousa).setStrokeStyle(4, COLORS.lousaBorda);
-    chalkText(this, cx, 26, `Boletim — Capítulo ${run.capitulo}`, { size: 14, align: 'center', color: INK.dourado }).setOrigin(0.5);
-    chalkText(this, cx, 44, `◷ ${relogio(run.capitulo, 6)}`, { size: 8, align: 'center', color: INK.apagado }).setOrigin(0.5);
+    chalkText(this, cx, TITLE_Y, `Boletim — Capítulo ${run.capitulo}`, { size: 14, align: 'center', color: INK.dourado }).setOrigin(0.5);
+    drawChalkUnderline(this, cx, TITLE_Y + 10, 150);
+    chalkText(this, cx, CLOCK_Y, `◷ ${relogio(run.capitulo, 6)}`, { size: 8, align: 'center', color: INK.apagado }).setOrigin(0.5);
 
-    // GDD 3.1 Q3, camada 5: Morais que não dispararam são reveladas no Boletim (e entram no Diário).
+    const boss = bossFor(run.capitulo, run.era ?? 'PASSADO');
+    const bossLabel = chalkText(this, cx + 6, BOSS_Y, boss.arquetipo, { size: 10, align: 'center' }).setOrigin(0.5);
+    drawChalkCheck(this, bossLabel.x - bossLabel.width / 2 - 10, BOSS_Y);
+
+    this.drawStats(reportCardStats(run));
+
     const novas = run.morais.filter((id) => !run.moraisReveladas.includes(id));
     s.buffs.detach();
     for (const id of novas) s.buffs.revelar(id);
-    const linhas = [
-      `Salas: ${run.caminho.length}   Abates: ${run.abates}   XP: ${run.xp}   Notas: ${run.notas}`,
-      `Buffs: ${Object.values(run.buffs).reduce((a, b) => a + b, 0)}   Visitas à aula: ${run.visitasNoCapitulo}`,
-      '',
-      novas.length ? 'MORAL DA HISTÓRIA:' : '',
-      ...novas.map((id) => `  "${moral(id)?.nome ?? id}" — ${moral(id)?.descricao ?? ''}`),
-      '',
-      'Os inimigos esqueceram o que ouviram: a Ficha do Vilão foi apagada.',
-    ];
-    chalkText(this, 24, 64, linhas.join('\n'), { size: 8, wrap: GAME_WIDTH - 48 });
+    this.drawMorals(novas);
 
-    const ultimo = run.capitulo >= 3;
-    chalkText(this, cx, GAME_HEIGHT - 26, ultimo ? 'Enter / clique — fim da aula' : 'Enter / clique — próximo capítulo', {
+    chalkText(this, cx, FOOTER_NOTE_Y, 'Ficha do Vilão apagada.', { size: 8, align: 'center', color: INK.apagado }).setOrigin(0.5);
+
+    const ultimo = isFinalChapter(run.capitulo);
+    chalkText(this, cx, PROMPT_Y, ultimo ? 'Enter / clique — fim da aula' : 'Enter / clique — próximo capítulo', {
       size: 9,
       align: 'center',
     }).setOrigin(0.5);
@@ -66,5 +74,22 @@ export class BoletimScene extends Phaser.Scene {
       this.input.once('pointerdown', seguir);
     });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.subs.dispose());
+  }
+
+  private drawStats(stats: ReportCardStat[]): void {
+    const firstX = GAME_WIDTH / 2 - ((stats.length - 1) * STATS_SPACING) / 2;
+    stats.forEach((stat, i) => {
+      const x = firstX + i * STATS_SPACING;
+      chalkText(this, x, STATS_Y, String(stat.value), { size: 16, align: 'center' }).setOrigin(0.5);
+      chalkText(this, x, STATS_Y + 15, stat.label, { size: 8, align: 'center', color: INK.apagado }).setOrigin(0.5);
+    });
+  }
+
+  private drawMorals(ids: string[]): void {
+    ids.forEach((id, i) => {
+      const y = MORALS_TOP_Y + i * MORALS_LINE_HEIGHT;
+      const label = chalkText(this, GAME_WIDTH / 2 + 6, y, `"${moral(id)?.nome ?? id}"`, { size: 9, align: 'center', color: INK.dourado }).setOrigin(0.5);
+      drawChalkStar(this, label.x - label.width / 2 - 9, y);
+    });
   }
 }
