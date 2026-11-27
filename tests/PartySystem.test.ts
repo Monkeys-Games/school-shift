@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { carteira } from '@/core/RunState';
+import type { HeroId } from '@/data/types';
 import { PartySystem } from '@/systems/PartySystem';
 import { makeRun, recordingBus } from './helpers';
 
@@ -135,5 +136,33 @@ describe('PartySystem: entering the story and the Entry cooldown', () => {
     expect(run.heroes.bene.entradaProntaEm).toBe(7000);
     expect(party.fireEntry('bene', 6999, false)).toBe(false);
     expect(names().filter((n) => n === 'party:entryFired')).toHaveLength(1);
+  });
+});
+
+describe('PartySystem: replacing the whole party at the start of the run', () => {
+  it('puts the chosen team in the story, first member in the field', () => {
+    const { run, party, log } = setup();
+    const result = party.replaceParty(['bene', 'rafa', 'kenji', 'jonas']);
+    expect(run.party).toEqual(['bene', 'rafa', 'kenji', 'jonas']);
+    expect(party.activeId).toBe('bene');
+    expect(result.entram).toEqual(['bene', 'rafa', 'jonas']);
+    expect(result.saem).toEqual(['cida', 'livia', 'duda']);
+    expect(log.at(-1)).toEqual({ event: 'party:recomposed', payload: { entram: ['bene', 'rafa', 'jonas'], saem: ['cida', 'livia', 'duda'] } });
+  });
+
+  it('orders the newcomers by entry, so the next return sends the first ones back', () => {
+    const { run, party } = setup();
+    party.replaceParty(['bene', 'rafa', 'kenji', 'jonas']);
+    const newcomers: HeroId[] = ['bene', 'rafa', 'jonas'];
+    const order = newcomers.map((id) => run.heroes[id].entrouEm);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+  });
+
+  it('keeps the entry time of members who were already in the story', () => {
+    const { run, party } = setup();
+    const kenjiEntry = run.heroes.kenji.entrouEm;
+    party.replaceParty(['bene', 'rafa', 'kenji', 'jonas']);
+    expect(run.heroes.kenji.entrouEm).toBe(kenjiEntry);
+    expect(run.heroes.bene.entrouEm).toBeGreaterThan(kenjiEntry);
   });
 });
