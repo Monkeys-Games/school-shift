@@ -149,7 +149,7 @@ export class ReiSemRosto extends Chefe {
     if (this.fase === 0 && now >= this.proximaInvestida) return this.inv.mirar(e, a, now, alvo, 600, 220);
     if (dist(e, alvo) < 40) {
       olharPara(e, alvo.x, alvo.y);
-      this.combo.iniciar(e, now);
+      this.combo.iniciar(e, a, now);
     } else e.moverPara(alvo.x, alvo.y, this.fase === 2 ? 70 : e.velocidade, now);
   }
 

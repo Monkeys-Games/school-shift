@@ -39,6 +39,7 @@ export const BALANCE = {
     cdEntradaMs: 6000,
     trocaPerfeitaJanelaMs: 400,
     trocaPerfeitaBonus: 0.5,
+    trocaPerfeitaHitStopMs: 33,
     bufferMs: 150,
     morteSlowMoMs: 600,
     morteTimeScale: 0.3,
