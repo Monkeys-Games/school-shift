@@ -17,8 +17,8 @@ export interface DecorContext {
   reserved?: ReadonlySet<string>;
 }
 
-export const TORCH_ROW = -1;
-export const BANNER_TOP_ROW = -2;
+export const TORCH_ROW = 0;
+export const BANNER_TOP_ROW = -1;
 const TORCH_DISTANCES_FROM_CENTER = [3, 9] as const;
 const MIN_TORCH_COL = 2;
 const DOOR_LANE_HALF_HEIGHT = 1;

@@ -24,8 +24,8 @@ describe('back wall fixtures', () => {
   it('splits each banner into a top and a bottom tile stacked on the wall face', () => {
     const tiles = wallFixtureTiles(SIZE.cols).filter((t) => t.col === 8);
     expect(tiles).toEqual([
-      { frame: 'pr05_estandarte_0', col: 8, row: -2 },
-      { frame: 'pr05_estandarte_1', col: 8, row: -1 },
+      { frame: 'pr05_estandarte_0', col: 8, row: -1 },
+      { frame: 'pr05_estandarte_1', col: 8, row: 0 },
     ]);
   });
 
