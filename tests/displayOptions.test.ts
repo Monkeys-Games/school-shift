@@ -4,19 +4,25 @@ import { OPTIONS, bindHint, bindValueLabel, optionValueLabel, optionsOf, stepOpt
 import { defaultSave, migrate } from '@/core/SaveManager';
 
 describe('computeLayout', () => {
-  it('preencher + alta: canvas na resolução nativa, 16:9, zoom fracionário', () => {
+  it('fills the whole window with an integer zoom so pixel art stays sharp', () => {
     const l = computeLayout({ w: 1366, h: 768 }, 1, 'preencher', 'alta');
-    expect(l.backW % 16).toBe(0);
-    expect(l.cssW).toBe(l.backW); // 1:1, sem re-escala do navegador
-    expect(l.cssW).toBeLessThanOrEqual(1366);
-    expect(l.backH).toBe((l.backW * 270) / 480);
-    expect(l.zoom).toBeCloseTo(l.backW / 480);
+    expect([l.backW, l.backH]).toEqual([1366, 768]);
+    expect([l.cssW, l.cssH]).toEqual([1366, 768]);
+    expect(l.zoom).toBe(2);
   });
 
-  it('considera o devicePixelRatio e limita telas enormes', () => {
+  it('keeps the zoom integer on wide screens and shows more of the room surroundings', () => {
+    const l = computeLayout({ w: 2560, h: 1080 }, 1, 'preencher', 'alta');
+    expect(l.zoom).toBe(4);
+    expect(l.backW / l.zoom).toBeGreaterThan(480);
+  });
+
+  it('limits huge screens with a whole-number downscale', () => {
     const l = computeLayout({ w: 3840, h: 2160 }, 2, 'preencher', 'alta');
     expect(l.backW).toBeLessThanOrEqual(MAX_BACK_W);
     expect(l.cssW).toBe(3840);
+    expect(Number.isInteger((l.cssW * 2) / l.backW)).toBe(true);
+    expect(Number.isInteger(l.zoom)).toBe(true);
   });
 
   it('inteira: escala inteira em pixels do aparelho', () => {
@@ -32,9 +38,11 @@ describe('computeLayout', () => {
     expect([l.backW, l.backH, l.zoom]).toEqual([480, 270, 1]);
   });
 
-  it('janela minúscula nunca fica abaixo de 480 desenhados', () => {
-    const l = computeLayout({ w: 200, h: 100 }, 1, 'preencher', 'alta');
-    expect(l.backW).toBe(480);
+  it('shrinks the zoom below 1 only when the window is smaller than the room, so the room stays whole', () => {
+    const l = computeLayout({ w: 375, h: 812 }, 1, 'preencher', 'alta');
+    expect([l.backW, l.backH]).toEqual([375, 812]);
+    expect(l.zoom).toBeCloseTo(375 / 480);
+    expect(l.backW / l.zoom).toBeCloseTo(480);
   });
 });
 

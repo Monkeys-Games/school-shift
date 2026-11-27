@@ -63,7 +63,7 @@ Par → Trio → Quarteto e somam bônus, cada sinergia 1× por corrente. Feedba
 fixo com "Reduzir flashes"), elo entre os retratos e acorde sintetizado que cresce com o nível. A 1ª descoberta de cada sinergia
 fica no save (`diario.sinergias`) e rende Estrelas (Par 3, Trio 5, Quarteto 10).
 
-**Menu de Opções** (Título e pausa): abas Vídeo (escala inteira ou preencher, resolução interna, tela cheia, FPS), Áudio (volumes),
+**Menu de Opções** (Título e pausa): abas Vídeo (preencher, que ocupa a janela toda com zoom inteiro e mostra o entorno da sala, ou escala inteira, com bordas; resolução interna, tela cheia, FPS), Áudio (volumes),
 Controles e Acessibilidade. Nova opção é uma linha em `src/config/options.ts`.
 
 **Acessibilidade (A-14, GDD 14.1, 14.3, 14.4):**
@@ -103,7 +103,8 @@ src/
 │  ├─ animations.ts        nomes das animações do atlas e escolha por ação e direção
 │  ├─ timeTransitionFx.ts  curvas da transição do Left Shift (dessaturação, aberração, hue)
 │  ├─ combatJuice.ts       peso do golpe: hit-stop, tremor, faíscas e tamanho do número por tipo de acerto
-│  ├─ displayLayout.ts     contas de escala e resolução interna
+│  ├─ displayLayout.ts     contas de escala e resolução interna (zoom inteiro que preenche a janela)
+│  ├─ arenaTiles.ts        qual tile do TS01/TS02/PR01 vai em cada célula da sala e do entorno
 │  ├─ keyBindings.ts       troca de teclas, modo uma mão e saneamento das teclas do save
 │  ├─ keyNames.ts          nome de cada tecla na tela (segue o layout do teclado)
 │  ├─ controlsSummary.ts   texto de controles do Título a partir das teclas atuais
@@ -113,6 +114,7 @@ src/
 │  └─ services.ts          serviços globais + sessão da run
 ├─ systems/                PartySystem, GizMeter, RouletteSystem, NarrationSystem, BuffSystem (interpretador), EnemyBuffs,
 │                          MapGenerator (grafo 9.3), SpawnDirector (8.3/8.4), RoomBuilder (Phaser: monta a sala do template),
+│                          ArenaPainter (desenha a arena do Passado com os tilesets TS01, TS02, PR01 e PR04),
 │                          SynergySystem + SynergyEffects (sinergias e seus efeitos), SynergySfx (acorde em WebAudio),
 │                          AtlasLoader (atlas do Aseprite),
 │                          TimeTransitionFx (efeito da transição na câmera), ColorFilterFx (filtro de daltonismo nas cenas),
@@ -120,7 +122,7 @@ src/
 ├─ combat/                 Arena (dano, status, projéteis, zonas, lasers, telégrafos) · kits.ts (os 8 kits do GDD 5.2)
 │                          · CombatJuice (números de dano, faíscas de impacto, pedidos de hit-stop e tremor)
 ├─ entities/               Hero (um corpo, troca o def no Right Shift), Enemy (atributos e status),
-│                          SpriteAnimator (animação do atlas ou placeholder, caixa de colisão fixa)
+│                          SpriteAnimator (animação do atlas ou placeholder, caixa de colisão fixa; heróis de 64 px em escala 0,5)
 │  └─ behaviors/           um comportamento por inimigo: basic (E01–E06), elites (EL1, EL2), bosses (B1–B3)
 ├─ scenes/                 Boot, Preload, Title, Classroom (Presente), World (ação), Hud, Map, Boletim, RunEnd, Options
 ├─ shaders/                pipelines de WebGL (aberração cromática da transição, ColorFilterPipeline do daltonismo)
@@ -140,7 +142,7 @@ e capturam input. Novas cenas narrativas: basta soltar um `.json` em `src/data/s
 
 | Área | Falta | GDD |
 |---|---|---|
-| Salas | trocar os templates JSON por `.tmj` do Tiled (`RoomBuilder` já separa colisão e pele); chegar a 12 layouts; perigos, coberturas destrutíveis e interativos por era; salas Pequena/Grande com câmera que segue | 9.4–9.5 |
+| Salas | trocar os templates JSON por `.tmj` do Tiled (`RoomBuilder` já separa colisão e pele); tilesets do Futuro (TS03/TS04, B-09; o Passado já usa TS01/TS02); chegar a 12 layouts; perigos, coberturas destrutíveis e interativos por era; salas Pequena/Grande com câmera que segue | 9.4–9.5 |
 | Mapa | eventos reais (6 × 2 eras), itens restantes da loja (Página Arrancada, Apagador, Bilhete), escolha de 3 buffs após Elite, limite de elites por capítulo (6.4) | 7.5, 9.2 |
 | Inimigos | buffs do vilão agindo no mundo (aura, Blindagem, Explosivos…); animações de ataque e telégrafo ligadas aos comportamentos (A-10); pathfinding em volta de obstáculos; gamepad | 6, 7.4 |
 | Heróis | tela do Diário com as sinergias como "????" (meta-progressão); Nível da Lenda (8.1); números das sinergias a calibrar no playtest | 5.3, 8.1, 8.2 |

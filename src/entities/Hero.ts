@@ -12,6 +12,7 @@ import { chalkText } from '@/ui/text';
  * zeram na troca.
  */
 const HERO_HITBOX = { width: 10, height: 10, anchor: 'feet' } as const;
+const LABEL_GAP_ABOVE_HEAD = 3;
 
 function heroPlaceholderKey(heroId: string): string {
   return `hero-${heroId}`;
@@ -47,9 +48,13 @@ export class Hero extends Phaser.Physics.Arcade.Sprite {
     this.setCollideWorldBounds(true);
     this.setDepth(10);
     this.animator = new SpriteAnimator(this, heroPlaceholderKey(def.id), 1, HERO_HITBOX);
-    this.label = chalkText(scene, x, y - 14, '', { size: 7, align: 'center' }).setOrigin(0.5, 1).setDepth(11);
+    this.label = chalkText(scene, x, y - this.labelOffsetY(), '', { size: 7, align: 'center' }).setOrigin(0.5, 1).setDepth(11);
     this.escudoGfx = scene.add.graphics().setDepth(12);
     this.setDef(def);
+  }
+
+  private labelOffsetY(): number {
+    return this.displayHeight / 2 + LABEL_GAP_ABOVE_HEAD;
   }
 
   setDef(def: HeroDef): void {
@@ -105,7 +110,7 @@ export class Hero extends Phaser.Physics.Arcade.Sprite {
 
   /** Atualiza rótulo, escudo e transparência. Chamado a cada quadro pela cena. */
   syncVisuals(now: number): void {
-    this.label.setPosition(this.x, this.y - 9);
+    this.label.setPosition(this.x, this.y - this.labelOffsetY());
     this.escudoGfx.clear();
     if (this.bloqueando(now)) {
       const ang = Math.atan2(this.facing.y, this.facing.x);
