@@ -91,8 +91,8 @@ Pixel boxes (y inicial–final): cabeça | tronco | pernas | botas
 | Personalidade | 63 anos, costureira aposentada: postura firme, roupa bem acabada |
 | Pixel boxes | cabeça y1–19 · tronco y20–57 · botas y58–60 · chão y60 |
 
-Arquivo de referência: `art/source/alunos/aluno_cida_passado.aseprite` · prévia: `art/preview/cida_passado_idle_down_64.png`.
-Script-base que gerou a Cida: `art/tools/gerar_cida_64.py` (gera as camadas `corpo`, `arma`, `mao` e `secundario`) (molde para o primeiro rascunho dos outros alunos).
+Arquivo de referência: `art/source/alunos/aluno_cida_passado.aseprite` (kit completo, gerado no Blender por `art/tools/blender/render_cida.py` + `finish_student.py cida`) · prévias: `art/preview/cida_passado_blender_*.png`.
+Rascunho original desenhado por código: `art/tools/gerar_cida_64.py` · prévia: `art/preview/cida_passado_idle_down_64.png` (molde para o primeiro rascunho dos outros alunos).
 
 ---
 
