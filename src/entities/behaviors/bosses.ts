@@ -1,5 +1,7 @@
 // GDD 6.3 — chefes. Cada fase é um shift de regras, anunciado por 1,2 s de invulnerabilidade + fala
 // do professor. Barra de vida com marcadores de fase (`marcas`).
+import type { Removable } from '@/combat/AreaFx';
+import type { AreaFxId } from '@/core/areaFx';
 import Phaser from 'phaser';
 import { COLORS } from '@/config/constants';
 import type { Arena } from '@/combat/Arena';
@@ -88,6 +90,14 @@ const ESTANDARTE: EnemyDef = {
 
 // ===================================================================== B1
 
+const SIDE_DEPTH = -4;
+const SWEEP_DEPTH = -2;
+const SWEEP_HIT_DEPTH = 9;
+const SWEEP_WARNING_MS = 1000;
+const SWEEP_HIT_MS = 300;
+const SWEEP_DUST_PUFFS = 4;
+const SWEEP_ERASER_SCALE = 2;
+
 /** B1 — O Rei Sem Rosto (Passado). */
 export class ReiSemRosto extends Chefe {
   readonly fases: Fase[] = [
@@ -115,7 +125,7 @@ export class ReiSemRosto extends Chefe {
         a.spawnEnemy(ESTANDARTE, b.right - 30, b.y + 34),
       ];
       for (const s of this.estandartes) s.recompensa = false;
-      for (const ang of [0, 90, 180, 270]) a.addLaser({ cx: b.centerX, cy: b.centerY, angulo: ang + 45, velGraus: 22, comprimento: 150, dano: 10, cor: 0xc0c0c0 });
+      for (const ang of [0, 90, 180, 270]) a.addLaser({ cx: b.centerX, cy: b.centerY, angulo: ang + 45, velGraus: 22, comprimento: 150, dano: 10, cor: 0xc0c0c0, visual: 'chain' });
       this.proximaInvocacao = now + 1500;
     }
     if (i === 2) {
@@ -137,7 +147,7 @@ export class ReiSemRosto extends Chefe {
       vel: 260,
       duracaoMs: 1000,
       dano: e.danoSaida(now, e.dano * 1.3),
-      rastro: (x, y) => this.poca(a, x, y, 12, 3000, 0xc0a060),
+      rastro: (x, y) => this.poca(a, x, y, 12, 3000, 0xc0a060, 'dustTrail'),
     });
     if (!e.active) return;
     if (r === 'mirando' || r === 'correndo') return;
@@ -167,7 +177,7 @@ export class ReiSemRosto extends Chefe {
       const b = a.bounds();
       for (let k = 0; k < Math.min(2, 6 - vivos); k++) {
         const x = k === 0 ? b.x + 20 : b.right - 20;
-        a.telegraphCircle(x, b.centerY, 10, 500, COLORS.giz);
+        a.telegraphSummon(x, b.centerY, 500);
         a.scene.time.delayedCall(500, () => e.active && a.spawnEnemy(enemy('E01'), x, b.centerY));
       }
     }
@@ -175,7 +185,7 @@ export class ReiSemRosto extends Chefe {
 
   private teleportar(e: Enemy, a: Arena, now: number): void {
     this.proximoTeleporte = now + 4000;
-    this.poca(a, e.x, e.y, 24, 6000, 0x402060);
+    this.poca(a, e.x, e.y, 24, 6000, 0x402060, 'shadowPool');
     const b = a.bounds();
     const heroi = a.heroPos();
     for (let t = 0; t < 10; t++) {
@@ -190,7 +200,7 @@ export class ReiSemRosto extends Chefe {
   }
 
   /** Poça de sombra / rastro: dano no aluno enquanto estiver dentro. */
-  private poca(a: Arena, x: number, y: number, r: number, ms: number, cor: number): void {
+  private poca(a: Arena, x: number, y: number, r: number, ms: number, cor: number, visual: AreaFxId): void {
     a.addZone({
       x,
       y,
@@ -198,6 +208,7 @@ export class ReiSemRosto extends Chefe {
       durMs: ms,
       intervaloMs: 500,
       cor,
+      visual,
       alpha: 0.3,
       onTick: (_dentro, heroiDentro) => {
         if (heroiDentro) a.hooks.hitHero(4, new Phaser.Math.Vector2(x, y));
@@ -243,7 +254,7 @@ export class DiretoraNula extends Chefe {
     }
     if (i === 2) {
       const b = a.bounds();
-      for (const ang of [0, 180]) a.addLaser({ cx: b.centerX, cy: b.centerY, angulo: ang, velGraus: 45, comprimento: 260, dano: 12 });
+      for (const ang of [0, 180]) a.addLaser({ cx: b.centerX, cy: b.centerY, angulo: ang, velGraus: 45, comprimento: 260, dano: 12, visual: 'laser' });
       this.proximoSuperaquecimento = now + 10_000;
     }
   }
@@ -318,6 +329,7 @@ export class DiretoraNula extends Chefe {
         intervaloMs: 500,
         cor: 0x5ad1e0,
         alpha: 0.35,
+        visual: 'electricTrail',
         onTick: (_d, heroiDentro) => heroiDentro && a.hooks.hitHero(6, new Phaser.Math.Vector2(x, y)),
       });
     const r = this.inv.update(e, a, now, { vel: 240, duracaoMs: 900, dano: e.danoSaida(now), rastro });
@@ -356,7 +368,7 @@ export class Apagador extends Chefe {
   private proximaInvocacao = 0;
   private ladoAtivo: 'esq' | 'dir' = 'esq';
   private proximaTrocaLado = 0;
-  private overlay?: Phaser.GameObjects.Rectangle;
+  private overlay?: Removable;
   private proximoEncolhimento = 0;
   private encolhimentos = 0;
 
@@ -394,11 +406,11 @@ export class Apagador extends Chefe {
       this.ladoAtivo = this.ladoAtivo === 'esq' ? 'dir' : 'esq';
       const b = a.bounds();
       this.overlay?.destroy();
-      const cor = this.ladoAtivo === 'esq' ? 0xff8a3a : 0x3a9aff;
-      this.overlay = a.scene.add
-        .rectangle(this.ladoAtivo === 'esq' ? b.x : b.centerX, b.y, b.width / 2, b.height, cor, 0.14)
-        .setOrigin(0)
-        .setDepth(-4);
+      const quente = this.ladoAtivo === 'esq';
+      const lado = { x: quente ? b.x : b.centerX, y: b.y, width: b.width / 2, height: b.height };
+      this.overlay =
+        a.areaFx.rect(quente ? 'warmSide' : 'coldSide', lado, SIDE_DEPTH) ??
+        a.scene.add.rectangle(lado.x, lado.y, lado.width, lado.height, quente ? 0xff8a3a : 0x3a9aff, 0.14).setOrigin(0).setDepth(SIDE_DEPTH);
       a.floatText(b.centerX, b.y + 12, this.ladoAtivo === 'esq' ? '← o lado quente brilha' : 'o lado frio brilha →', INK.dourado, 8);
     }
 
@@ -416,6 +428,32 @@ export class Apagador extends Chefe {
   }
 
   /** Varrida: apaga uma faixa da arena (telégrafo: contorno de giz 1 s). */
+  private avisoVarrida(a: Arena, rect: Phaser.Geom.Rectangle): void {
+    const art = a.areaFx.rect('sweepWarning', rect, SWEEP_DEPTH);
+    if (art) {
+      a.scene.time.delayedCall(SWEEP_WARNING_MS, () => art.destroy());
+      return;
+    }
+    a.telegraphRect(rect.x, rect.y, rect.width, rect.height, SWEEP_WARNING_MS, COLORS.giz);
+  }
+
+  private golpeVarrida(a: Arena, rect: Phaser.Geom.Rectangle, vertical: boolean): void {
+    if (a.areaFx.has('eraser')) {
+      const start = vertical ? { x: rect.centerX, y: rect.y } : { x: rect.x, y: rect.centerY };
+      const end = vertical ? { x: rect.centerX, y: rect.bottom } : { x: rect.right, y: rect.centerY };
+      const eraser = a.areaFx.loop('eraser', { ...start, scale: SWEEP_ERASER_SCALE, rotation: vertical ? Math.PI / 2 : 0, depth: SWEEP_HIT_DEPTH });
+      for (let i = 0; i <= SWEEP_DUST_PUFFS; i++) {
+        const t = i / SWEEP_DUST_PUFFS;
+        const at = { x: start.x + (end.x - start.x) * t, y: start.y + (end.y - start.y) * t, depth: SWEEP_HIT_DEPTH };
+        a.scene.time.delayedCall(SWEEP_HIT_MS * t, () => a.areaFx.burst('eraserDust', at));
+      }
+      if (eraser) a.scene.tweens.add({ targets: eraser, x: end.x, y: end.y, duration: SWEEP_HIT_MS, onComplete: () => eraser.destroy() });
+      return;
+    }
+    const fx = a.scene.add.rectangle(rect.x, rect.y, rect.width, rect.height, COLORS.giz, 0.6).setOrigin(0).setDepth(SWEEP_HIT_DEPTH);
+    a.scene.tweens.add({ targets: fx, alpha: 0, duration: SWEEP_HIT_MS, onComplete: () => fx.destroy() });
+  }
+
   private varrida(a: Arena, vertical: boolean): void {
     const b = a.bounds();
     const heroi = a.heroPos();
@@ -423,10 +461,9 @@ export class Apagador extends Chefe {
     const rect = vertical
       ? new Phaser.Geom.Rectangle(Phaser.Math.Clamp(heroi.x - largura / 2, b.x, b.right - largura), b.y, largura, b.height)
       : new Phaser.Geom.Rectangle(b.x, Phaser.Math.Clamp(heroi.y - largura / 2, b.y, b.bottom - largura), b.width, largura);
-    a.telegraphRect(rect.x, rect.y, rect.width, rect.height, 1000, COLORS.giz);
-    a.scene.time.delayedCall(1000, () => {
-      const fx = a.scene.add.rectangle(rect.x, rect.y, rect.width, rect.height, COLORS.giz, 0.6).setOrigin(0).setDepth(9);
-      a.scene.tweens.add({ targets: fx, alpha: 0, duration: 300, onComplete: () => fx.destroy() });
+    this.avisoVarrida(a, rect);
+    a.scene.time.delayedCall(SWEEP_WARNING_MS, () => {
+      this.golpeVarrida(a, rect, vertical);
       if (rect.contains(a.hero.x, a.hero.y)) a.hooks.hitHero(20, new Phaser.Math.Vector2(rect.centerX, rect.centerY));
     });
   }
@@ -445,7 +482,7 @@ export class Apagador extends Chefe {
       [b.right - 24, b.bottom - 24],
     ];
     for (const [x, y] of pontos) {
-      a.telegraphCircle(x, y, 10, 500, COLORS.giz);
+      a.telegraphSummon(x, y, 500);
       a.scene.time.delayedCall(500, () => {
         if (!e.active) return;
         const borrao = a.spawnEnemy(def, x, y);

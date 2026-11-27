@@ -1,3 +1,4 @@
+import { AreaFx } from '@/combat/AreaFx';
 import Phaser from 'phaser';
 import { BALANCE } from '@/config/balance';
 import { COLORS, GAME_WIDTH, HERO_CALLOUT_OFFSET_Y, SCENE_KEYS, type Era } from '@/config/constants';
@@ -45,6 +46,8 @@ import { relogio } from '@/ui/clock';
 
 const ENXAME_TAMANHO = 6;
 const HIT_IFRAMES_MS = 250;
+const AMBUSH_SMOKE_RADIUS = 24;
+const AMBUSH_SMOKE_DEPTH = 9;
 const BOUNDS = new Phaser.Geom.Rectangle(TILE, TILE, GAME_WIDTH - TILE * 2, ROOM_ROWS * TILE - TILE * 2);
 
 interface TempMod {
@@ -133,7 +136,9 @@ export class WorldScene extends Phaser.Scene {
       },
       this.fx,
     );
-    this.arena = new Arena(this, this.hero, this.hooks(), this.juice, this.fx);
+    const areaFx = new AreaFx(this, { era: () => this.era });
+    this.arena = new Arena(this, this.hero, this.hooks(), this.juice, this.fx, areaFx);
+    this.hero.overlays.use(areaFx);
     this.s.buffs.attach(this.buffWorld(), () => this.buffContexto());
     this.s.synergies.useClock(() => this.time.now);
     this.buildRoomFor(this.node); // sala de entrada vazia no início do capítulo
@@ -922,8 +927,10 @@ export class WorldScene extends Phaser.Scene {
       const atras = this.hero.facing.clone().scale(-48).rotate((k - (n - 1) / 2) * 0.6);
       const x = Phaser.Math.Clamp(this.hero.x + atras.x, b.x + 8, b.right - 8);
       const y = Phaser.Math.Clamp(this.hero.y + atras.y, b.y + 8, b.bottom - 8);
-      const fumaca = this.add.circle(x, y, 12, 0x4fb06d, 0.5).setDepth(9);
-      this.tweens.add({ targets: fumaca, scale: 2, alpha: 0, duration: 500, onComplete: () => fumaca.destroy() });
+      if (!this.arena.areaFx.burst('smoke', { x, y, radius: AMBUSH_SMOKE_RADIUS, depth: AMBUSH_SMOKE_DEPTH })) {
+        const fumaca = this.add.circle(x, y, 12, 0x4fb06d, 0.5).setDepth(AMBUSH_SMOKE_DEPTH);
+        this.tweens.add({ targets: fumaca, scale: 2, alpha: 0, duration: 500, onComplete: () => fumaca.destroy() });
+      }
       this.arena.spawnEnemy(enemy('E01'), x, y, mult).atordoar(400, this.time.now);
     }
     this.say('Emboscada!', INK.perigo);

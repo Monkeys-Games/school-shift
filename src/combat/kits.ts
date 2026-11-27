@@ -1,6 +1,7 @@
 // GDD 5.2 — kits dos alunos: ataque básico, Habilidade (clique direito / K) e Habilidade de Entrada
 // (dispara ao entrar via Right Shift). Os números vêm da tabela de kits; cadência e CD da habilidade
 // ficam em heroes.json. `mult` da Entrada = 1,5 na Troca Perfeita.
+import type { AreaFxId } from '@/core/areaFx';
 import { muzzlePoint } from '@/core/bodyAnchors';
 import Phaser from 'phaser';
 import { COLORS, HERO_CALLOUT_OFFSET_Y } from '@/config/constants';
@@ -57,6 +58,8 @@ const COCKTAIL_COLOR = 0x9ad94f;
 const KILL_ZONE_COLOR = 0x9fdcff;
 const GUARDIAN_WAVE_RADIUS = 48;
 const FREEZE_RADIUS = 48;
+const AREA_BURST_DEPTH = 9;
+const FLASK_BURST_RADIUS = 18;
 const BLEED_TICK_MS = 1000;
 const PIERCING_ART_SCALE = 2;
 
@@ -85,8 +88,10 @@ function golpeArco(c: AbilityCtx, o: { alcance: number; aberturaGraus: number; b
 
 function ondaDeChoque(c: AbilityCtx, x: number, y: number, raio: number, base: number, empurrao: number, onHit?: (e: Enemy) => void): void {
   const { arena } = c;
-  const ring = arena.scene.add.circle(x, y, raio, COLORS.giz, 0.15).setStrokeStyle(1, COLORS.giz).setDepth(9);
-  arena.scene.tweens.add({ targets: ring, alpha: 0, scale: 1.1, duration: 250, onComplete: () => ring.destroy() });
+  if (!arena.areaFx.burst('shockwave', { x, y, radius: raio, depth: AREA_BURST_DEPTH })) {
+    const ring = arena.scene.add.circle(x, y, raio, COLORS.giz, 0.15).setStrokeStyle(1, COLORS.giz).setDepth(AREA_BURST_DEPTH);
+    arena.scene.tweens.add({ targets: ring, alpha: 0, scale: 1.1, duration: 250, onComplete: () => ring.destroy() });
+  }
   for (const e of arena.enemiesInRadius(x, y, raio)) {
     if (!e.active) continue;
     const { dano, crit } = c.dano(base, 'habilidade', e);
@@ -139,7 +144,7 @@ function frasco(c: AbilityCtx, destino: Phaser.Math.Vector2, onImpacto: (x: numb
   arena.playerShot({ x: muzzle.x, y: muzzle.y, dir, vel: 220, alcance: distancia, dano: 0, cor: 0x9ad94f, escala: 1.5, onEnd: onImpacto });
 }
 
-function poca(c: AbilityCtx, x: number, y: number, o: { r: number; ms: number; cor: number; base: number; lento?: number; enfraquece?: boolean; poisons?: boolean }): void {
+function poca(c: AbilityCtx, x: number, y: number, o: { r: number; ms: number; cor: number; base: number; visual: AreaFxId; lento?: number; enfraquece?: boolean; poisons?: boolean }): void {
   const bonus = areaBonus(c.s.synergies, c.now);
   const base = o.base * bonus.damageMultiplier;
   c.arena.addZone({
@@ -149,6 +154,7 @@ function poca(c: AbilityCtx, x: number, y: number, o: { r: number; ms: number; c
     durMs: o.ms,
     intervaloMs: 500,
     cor: o.cor,
+    visual: o.visual,
     onTick: (dentro, _h, now) => {
       for (const e of dentro) {
         if (base > 0) c.arena.damageEnemy(e, Math.round(base * c.s.buffs.mul('dano')));
@@ -238,13 +244,15 @@ export const KITS: Record<HeroId, Kit> = {
     habilidade: (c) => {
       // Círculo Rúnico / Campo de Glitch: área raio 64 px, 3 s, Lento 50%, 6 dano a cada 0,5 s.
       const p = c.pontoMirado(120);
-      poca(c, p.x, p.y, { r: 64, ms: 3000, cor: 0x4fb06d, base: 6, lento: 0.5 });
+      poca(c, p.x, p.y, { r: 64, ms: 3000, cor: 0x4fb06d, base: 6, lento: 0.5, visual: 'runeCircle' });
       return true;
     },
     entrada: (c, mult) => {
       // Congelar: congela inimigos em raio 48 px por 1,2 s.
-      const ring = c.arena.scene.add.circle(c.hero.x, c.hero.y, FREEZE_RADIUS, 0x9fdcff, 0.25).setDepth(9);
-      c.arena.scene.tweens.add({ targets: ring, alpha: 0, duration: 400, onComplete: () => ring.destroy() });
+      if (!c.arena.areaFx.burst('freeze', { x: c.hero.x, y: c.hero.y, radius: FREEZE_RADIUS, depth: AREA_BURST_DEPTH })) {
+        const ring = c.arena.scene.add.circle(c.hero.x, c.hero.y, FREEZE_RADIUS, 0x9fdcff, 0.25).setDepth(AREA_BURST_DEPTH);
+        c.arena.scene.tweens.add({ targets: ring, alpha: 0, duration: 400, onComplete: () => ring.destroy() });
+      }
       const poisons = freezePoisons(c.s.synergies, c.now);
       for (const e of c.arena.enemiesInRadius(c.hero.x, c.hero.y, FREEZE_RADIUS)) {
         if (!e.active) continue;
@@ -299,6 +307,7 @@ export const KITS: Record<HeroId, Kit> = {
         durMs: 4000,
         intervaloMs: 500,
         cor: 0xf2e08a,
+        visual: 'sanctuary',
         onTick: (_d, heroiDentro) => {
           if (!heroiDentro) return;
           const id = s.party.activeId;
@@ -340,13 +349,13 @@ export const KITS: Record<HeroId, Kit> = {
           c.arena.damageEnemy(e, dano, { doJogador: true, crit, origem: new Phaser.Math.Vector2(x, y) });
           if (e.active) e.mark('poisoned', c.arena.now);
         }
-        poca(c, x, y, { r: 16, ms: 2000, cor: 0x9ad94f, base: 3, poisons: true });
+        poca(c, x, y, { r: 16, ms: 2000, cor: 0x9ad94f, base: 3, poisons: true, visual: 'toxicPuddle' });
       });
     },
     habilidade: (c) => {
       // Caldeirão: nuvem tóxica raio 56 px por 4 s, 5 dano/0,5 s e −20% de dano dos inimigos dentro.
       const p = c.pontoMirado(96);
-      poca(c, p.x, p.y, { r: 56, ms: 4000, cor: 0x7ac94f, base: 5, enfraquece: true, poisons: true });
+      poca(c, p.x, p.y, { r: 56, ms: 4000, cor: 0x7ac94f, base: 5, enfraquece: true, poisons: true, visual: 'cauldron' });
       return true;
     },
     entrada: (c, mult) => {
@@ -361,8 +370,10 @@ export const KITS: Record<HeroId, Kit> = {
             if (e.active) e.aplicarLento(0.3, 2000, c.arena.now);
             if (e.active) e.mark('poisoned', c.arena.now);
           }
-          const fx = c.arena.scene.add.circle(x, y, 18, 0x9ad94f, 0.4).setDepth(9);
-          c.arena.scene.tweens.add({ targets: fx, alpha: 0, duration: 250, onComplete: () => fx.destroy() });
+          if (!c.arena.areaFx.burst('flaskBurst', { x, y, radius: FLASK_BURST_RADIUS, depth: AREA_BURST_DEPTH })) {
+            const fx = c.arena.scene.add.circle(x, y, FLASK_BURST_RADIUS, 0x9ad94f, 0.4).setDepth(AREA_BURST_DEPTH);
+            c.arena.scene.tweens.add({ targets: fx, alpha: 0, duration: 250, onComplete: () => fx.destroy() });
+          }
         });
       }
     },

@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest';
+import { AREA_FX, areaFxKey, areaScale, outroStartMs, segmentLength, zoneKeys } from '@/core/areaFx';
+
+describe('area fx catalog', () => {
+  it('names era effects with the era and shared effects without it', () => {
+    expect(areaFxKey('shockwave', 'PASSADO')).toBe('fx15_passado_onda_choque');
+    expect(areaFxKey('shockwave', 'FUTURO')).toBe('fx15_futuro_onda_choque');
+    expect(areaFxKey('enemySwing', 'FUTURO')).toBe('fx25_golpe_inimigo');
+  });
+
+  it('ends looping effects with _idle so the atlas loader repeats them', () => {
+    expect(areaFxKey('frontShield', 'PASSADO')).toBe('fx16_passado_escudo_idle');
+    expect(areaFxKey('laser', 'PASSADO')).toBe('fx33_laser_idle');
+  });
+
+  it('pairs each zone with an intro key and its loop', () => {
+    expect(zoneKeys('runeCircle', 'PASSADO')).toEqual({ intro: 'fx19_passado_circulo_runico', idle: 'fx19_passado_circulo_runico_idle' });
+  });
+
+  it('matches every key in the art sheet', () => {
+    const keys = Object.keys(AREA_FX).map((id) => areaFxKey(id as keyof typeof AREA_FX, 'PASSADO'));
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(keys.every((k) => /^fx(1[5-9]|2\d|3\d)_/.test(k))).toBe(true);
+  });
+});
+
+describe('area fx placement', () => {
+  it('scales the sprite so it covers exactly the rule radius', () => {
+    expect(areaScale(64, 128)).toBe(1);
+    expect(areaScale(48, 96)).toBe(1);
+    expect(areaScale(72, 128)).toBeCloseTo(1.125);
+  });
+
+  it('starts the outro so it ends with the zone, never before the intro finishes', () => {
+    expect(outroStartMs(3000, 240, 240)).toBe(2760);
+    expect(outroStartMs(300, 240, 240)).toBe(240);
+  });
+
+  it('measures segments end to end', () => {
+    expect(segmentLength(0, 0, 3, 4)).toBe(5);
+  });
+});
+
+describe('loop-only zones', () => {
+  it('uses the loop key itself for zones drawn only as a loop', () => {
+    expect(AREA_FX.shadowPool.loops).toBe(true);
+    expect(areaFxKey('shadowPool', 'PASSADO')).toBe('fx32_poca_sombra_idle');
+    expect(areaFxKey('electricTrail', 'FUTURO')).toBe('fx34_rastro_eletrico_idle');
+  });
+});

@@ -18,6 +18,9 @@ export function olharPara(e: Enemy, x: number, y: number): void {
   e.facePlaceholder();
 }
 
+const SWING_FRAME_RADIUS = 32;
+const SWING_DEPTH = 9;
+
 /** Afasta-se de um ponto. */
 export function fugirDe(e: Enemy, alvo: Phaser.Math.Vector2, vel: number, now: number): void {
   e.moverPara(e.x + (e.x - alvo.x), e.y + (e.y - alvo.y), vel, now);
@@ -26,8 +29,10 @@ export function fugirDe(e: Enemy, alvo: Phaser.Math.Vector2, vel: number, now: n
 /** Golpe num cone à frente do inimigo; acerta o aluno se ele estiver dentro. */
 export function golpeFrontal(a: Arena, e: Enemy, alcance: number, meiaAberturaRad: number, dano: number): boolean {
   const ang = Math.atan2(e.facing.y, e.facing.x);
-  const fx = a.scene.add.arc(e.x, e.y, alcance, Phaser.Math.RadToDeg(ang - meiaAberturaRad), Phaser.Math.RadToDeg(ang + meiaAberturaRad), false, COLORS.perigo, 0.3).setDepth(9);
-  a.scene.tweens.add({ targets: fx, alpha: 0, duration: 150, onComplete: () => fx.destroy() });
+  if (!a.areaFx.burst('enemySwing', { x: e.x, y: e.y, scale: alcance / SWING_FRAME_RADIUS, rotation: ang, depth: SWING_DEPTH })) {
+    const fx = a.scene.add.arc(e.x, e.y, alcance, Phaser.Math.RadToDeg(ang - meiaAberturaRad), Phaser.Math.RadToDeg(ang + meiaAberturaRad), false, COLORS.perigo, 0.3).setDepth(SWING_DEPTH);
+    a.scene.tweens.add({ targets: fx, alpha: 0, duration: 150, onComplete: () => fx.destroy() });
+  }
   const heroi = a.heroPos();
   const to = new Phaser.Math.Vector2(heroi.x - e.x, heroi.y - e.y);
   if (to.length() > alcance + 6) return false;

@@ -1,6 +1,8 @@
 // Combate da sala: inimigos, projéteis, zonas de área, lasers, torretas, isca, telégrafos e o pipeline
 // de dano. A WorldScene cuida do fluxo (mapa, salas, Left/Right Shift); tudo o que acontece DENTRO de
 // uma luta passa por aqui. Comportamentos de inimigos e kits dos alunos só falam com a Arena.
+import type { AreaFx, Removable, Segment } from '@/combat/AreaFx';
+import type { AreaFxId } from '@/core/areaFx';
 import { hurtboxFromFeet, rectHitsCircle, type Rect } from '@/core/bodyAnchors';
 import { depthForAirborne } from '@/core/depthSort';
 import Phaser from 'phaser';
@@ -94,13 +96,14 @@ export interface ZoneSpec {
   intervaloMs: number;
   cor: number;
   alpha?: number;
+  visual?: AreaFxId;
   onTick: (dentro: Enemy[], heroiDentro: boolean, now: number) => void;
 }
 
 interface Zone extends ZoneSpec {
   ate: number;
   proximo: number;
-  gfx: Phaser.GameObjects.Arc;
+  gfx: Removable;
 }
 
 export interface LaserSpec {
@@ -112,10 +115,12 @@ export interface LaserSpec {
   comprimento: number;
   dano: number;
   cor?: number;
+  visual?: 'chain' | 'laser';
 }
 
 interface Laser extends LaserSpec {
   gfx: Phaser.GameObjects.Graphics;
+  art: Segment | null;
   proximoDano: number;
 }
 
@@ -126,12 +131,18 @@ interface Torreta {
   proximo: number;
   intervaloMs: number;
   dano: number;
-  gfx: Phaser.GameObjects.Rectangle;
+  gfx: Removable;
 }
 
 const VEL_RICOCHETE = 220;
 
 const ENEMY_SHOT_RADIUS = 3;
+const ZONE_DEPTH = -3;
+const LASER_DEPTH = 7;
+const TURRET_DEPTH = 6;
+const OATH_RADIUS = 64;
+const OATH_DEPTH = -2;
+const REFLECT_DEPTH = 12;
 
 export class Arena {
   readonly enemies: Phaser.Physics.Arcade.Group;
@@ -152,9 +163,10 @@ export class Arena {
     readonly hooks: ArenaHooks,
     private readonly juice: CombatJuice,
     readonly fx: CombatFx,
+    readonly areaFx: AreaFx,
   ) {
     const physics = scene.physics;
-    this.telegraphs = new Telegraphs(scene);
+    this.telegraphs = new Telegraphs(scene, areaFx);
     this.enemies = physics.add.group();
     this.playerShots = physics.add.group({ classType: Phaser.Physics.Arcade.Sprite });
     this.enemyShots = physics.add.group();
@@ -320,8 +332,10 @@ export class Arena {
 
     if (!objeto && vilao.juramento > 0) {
       // X08 Juramento: ao morrer, cura aliados em 64 px.
-      const anel = this.scene.add.circle(x, y, 64, TAG_INFO.coracao.cor, 0.12).setStrokeStyle(1, TAG_INFO.coracao.cor).setDepth(-2);
-      this.scene.tweens.add({ targets: anel, alpha: 0, duration: 400, onComplete: () => anel.destroy() });
+      if (!this.areaFx.burst('oath', { x, y, radius: OATH_RADIUS, depth: OATH_DEPTH })) {
+        const anel = this.scene.add.circle(x, y, OATH_RADIUS, TAG_INFO.coracao.cor, 0.12).setStrokeStyle(1, TAG_INFO.coracao.cor).setDepth(OATH_DEPTH);
+        this.scene.tweens.add({ targets: anel, alpha: 0, duration: 400, onComplete: () => anel.destroy() });
+      }
       for (const a of this.enemiesInRadius(x, y, 64)) a.hp = Math.min(a.hpMax, a.hp + Math.round(a.hpMax * vilao.juramento));
     }
     if (!objeto && !e.isBoss && vilao.explosivos > 0) {
@@ -416,6 +430,7 @@ export class Arena {
       // Bloqueio da Guardiã reflete projéteis (GDD 5.2).
       body.velocity.scale(-1.2);
       data.refletido = true;
+      this.areaFx.burst('frontShieldReflect', { x: this.hero.x, y: this.hero.y, rotation: Math.atan2(this.hero.facing.y, this.hero.facing.x), depth: REFLECT_DEPTH });
       p.setTint(COLORS.dourado);
       return;
     }
@@ -437,26 +452,32 @@ export class Arena {
 
   addZone(spec: ZoneSpec): Zone {
     const now = this.now;
-    const gfx = this.scene.add.circle(spec.x, spec.y, spec.r, spec.cor, spec.alpha ?? 0.22).setStrokeStyle(1, spec.cor, 0.7).setDepth(-3);
+    const art = spec.visual ? this.areaFx.zone(spec.visual, { x: spec.x, y: spec.y, radius: spec.r, depth: ZONE_DEPTH }, spec.durMs) : null;
+    const gfx = art ?? this.scene.add.circle(spec.x, spec.y, spec.r, spec.cor, spec.alpha ?? 0.22).setStrokeStyle(1, spec.cor, 0.7).setDepth(ZONE_DEPTH);
     const z: Zone = { ...spec, ate: now + spec.durMs, proximo: now, gfx };
     this.zones.push(z);
     return z;
   }
 
   addLaser(spec: LaserSpec): Laser {
-    const l: Laser = { ...spec, gfx: this.scene.add.graphics().setDepth(7), proximoDano: 0 };
+    const art = spec.visual ? this.areaFx.segment(spec.visual, LASER_DEPTH) : null;
+    const l: Laser = { ...spec, gfx: this.scene.add.graphics().setDepth(LASER_DEPTH), art, proximoDano: 0 };
     this.lasers.push(l);
     return l;
   }
 
   removeLasers(): void {
-    for (const l of this.lasers) l.gfx.destroy();
+    for (const l of this.lasers) {
+      l.gfx.destroy();
+      l.art?.destroy();
+    }
     this.lasers = [];
   }
 
   /** B09 Torre Portátil: atira no inimigo mais próximo a cada `intervaloMs`. */
   addTurret(x: number, y: number, durMs: number, dano: number, intervaloMs: number): void {
-    const gfx = this.scene.add.rectangle(x, y, 8, 8, COLORS.giz).setStrokeStyle(1, TAG_INFO.engenho.cor).setDepth(6);
+    const art = this.areaFx.loop('turret', { x, y, depth: TURRET_DEPTH });
+    const gfx = art ?? this.scene.add.rectangle(x, y, 8, 8, COLORS.giz).setStrokeStyle(1, TAG_INFO.engenho.cor).setDepth(TURRET_DEPTH);
     this.torretas.push({ x, y, ate: this.now + durMs, proximo: this.now, intervaloMs, dano, gfx });
   }
 
@@ -507,7 +528,11 @@ export class Arena {
 
   // ---------------------------------------------------------------- telégrafos (GDD 6.1: ≥ 0,4 s)
 
-  telegraphCircle(x: number, y: number, r: number, ms: number, cor: number = COLORS.perigo): Phaser.GameObjects.Arc {
+  telegraphSummon(x: number, y: number, ms: number): Removable {
+    return this.telegraphs.summon(x, y, ms);
+  }
+
+  telegraphCircle(x: number, y: number, r: number, ms: number, cor: number = COLORS.perigo): Removable {
     return this.telegraphs.circle(x, y, r, ms, cor);
   }
 
@@ -515,15 +540,15 @@ export class Arena {
     return this.telegraphs.rect(x, y, w, h, ms, cor);
   }
 
-  telegraphLine(x1: number, y1: number, x2: number, y2: number, ms: number, cor: number = COLORS.perigo): Phaser.GameObjects.Line {
+  telegraphLine(x1: number, y1: number, x2: number, y2: number, ms: number, cor: number = COLORS.perigo): Removable {
     return this.telegraphs.line(x1, y1, x2, y2, ms, cor);
   }
 
-  telegraphCone(x: number, y: number, dir: Phaser.Math.Vector2, reach: number, halfAngleRad: number, ms: number): Phaser.GameObjects.Graphics {
+  telegraphCone(x: number, y: number, dir: Phaser.Math.Vector2, reach: number, halfAngleRad: number, ms: number): Removable {
     return this.telegraphs.cone(x, y, dir, reach, halfAngleRad, ms);
   }
 
-  telegraphArrow(x1: number, y1: number, x2: number, y2: number, ms: number, cor: number = COLORS.perigo): Phaser.GameObjects.Graphics {
+  telegraphArrow(x1: number, y1: number, x2: number, y2: number, ms: number, cor: number = COLORS.perigo): Removable {
     return this.telegraphs.arrow(x1, y1, x2, y2, ms, cor);
   }
 
@@ -563,7 +588,8 @@ export class Arena {
       const a = Phaser.Math.DegToRad(l.angulo);
       const x2 = l.cx + Math.cos(a) * l.comprimento;
       const y2 = l.cy + Math.sin(a) * l.comprimento;
-      l.gfx.clear().lineStyle(2, l.cor ?? 0xff3fa0, 0.9).lineBetween(l.cx, l.cy, x2, y2);
+      if (l.art) l.art.setEnds(l.cx, l.cy, x2, y2);
+      else l.gfx.clear().lineStyle(2, l.cor ?? 0xff3fa0, 0.9).lineBetween(l.cx, l.cy, x2, y2);
       const linha = new Phaser.Geom.Line(l.cx, l.cy, x2, y2);
       const box = this.heroHurtbox();
       const perto = Phaser.Geom.Intersects.LineToRectangle(linha, new Phaser.Geom.Rectangle(box.x, box.y, box.width, box.height));
@@ -582,6 +608,7 @@ export class Arena {
       if (now < t.proximo) continue;
       t.proximo = now + t.intervaloMs;
       const alvo = this.maisProximo(t.x, t.y, 150);
+      if (alvo) this.areaFx.burst('turretShot', { x: t.x, y: t.y, depth: TURRET_DEPTH });
       if (alvo) this.playerShot({ x: t.x, y: t.y, dir: new Phaser.Math.Vector2(alvo.x - t.x, alvo.y - t.y), vel: 260, alcance: 160, dano: t.dano, ricochetes: 0, cor: TAG_INFO.engenho.cor });
     }
 
