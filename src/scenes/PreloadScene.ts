@@ -1,12 +1,13 @@
 import Phaser from 'phaser';
 import { COLORS, SCENE_KEYS } from '@/config/constants';
-import { save } from '@/core/services';
+import { bus, save } from '@/core/services';
 import { HEROES } from '@/data/content';
 import { queueAtlases, registerAtlasAnimations } from '@/systems/AtlasLoader';
 import { hexToNumber } from '@/ui/text';
 import { MONKEYS_LOGO_KEY } from '@/scenes/CreditsScene';
 import { leaveToTitle } from '@/ui/boardTransition';
 import { IntroSequence } from '@/ui/introSequence';
+import { waitForFirstInput } from '@/ui/startPrompt';
 import { TITLE_ART_KEY, TITLE_ART_PATH } from '@/ui/titleBackdrop';
 
 export class PreloadScene extends Phaser.Scene {
@@ -19,11 +20,16 @@ export class PreloadScene extends Phaser.Scene {
 
   preload(): void {
     this.leaving = false;
+    const animated = !save.data.opcoes.reduzirFlashes;
     this.intro = new IntroSequence(this, {
       logoKey: MONKEYS_LOGO_KEY,
-      animated: !save.data.opcoes.reduzirFlashes,
+      animated,
       saveWarning: !save.persistente,
       onFinish: () => this.goToTitle(),
+    });
+    waitForFirstInput(this, animated, () => {
+      bus.emit('ui:gameStarted');
+      this.intro.begin();
     });
     this.load.on(Phaser.Loader.Events.PROGRESS, (progress: number) => this.intro.setLoadProgress(progress));
     queueAtlases(this);

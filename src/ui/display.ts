@@ -5,6 +5,7 @@ import { GAME_HEIGHT, GAME_WIDTH } from '@/config/constants';
 import { computeLayout, type DisplayLayout } from '@/core/displayLayout';
 import { save } from '@/core/services';
 import { applyColorFilter } from '@/systems/ColorFilterFx';
+import { applyMusicVolume } from '@/systems/MusicPlayer';
 
 let game: Phaser.Game | null = null;
 let layout: DisplayLayout = currentLayout();
@@ -93,10 +94,10 @@ function sweepTexts(list: Phaser.GameObjects.GameObject[]): void {
   }
 }
 
-/** Volume geral no Phaser. Música e SFX ficam salvos para o AudioDirector (stems ainda não existem). */
 export function applyAudio(): void {
   if (!game) return;
   game.sound.volume = save.data.opcoes.volume.geral;
+  applyMusicVolume();
 }
 
 export function applyFps(): void {

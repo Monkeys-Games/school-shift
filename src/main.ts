@@ -12,6 +12,7 @@ import { RunEndScene } from '@/scenes/RunEndScene';
 import { OptionsScene } from '@/scenes/OptionsScene';
 import { CreditsScene } from '@/scenes/CreditsScene';
 import { initDisplay, initialScaleConfig } from '@/ui/display';
+import { initMusic } from '@/systems/MusicPlayer';
 import { initSfx } from '@/systems/SfxPlayer';
 
 const game = new Phaser.Game({
@@ -32,6 +33,7 @@ const game = new Phaser.Game({
 game.events.once(Phaser.Core.Events.READY, () => {
   initDisplay(game);
   initSfx(game);
+  initMusic(game);
   const canvas = game.canvas;
   const overlay = document.getElementById('focus-overlay');
   canvas.tabIndex = 0;
