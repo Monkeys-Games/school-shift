@@ -1,3 +1,4 @@
+import { depthForAirborne } from '@/core/depthSort';
 import Phaser from 'phaser';
 import { COLORS, type Era } from '@/config/constants';
 import { resolveAnim } from '@/core/animations';
@@ -85,13 +86,13 @@ export class CombatFx {
     const resolved = resolveAnim((key) => this.has(key), SMEAR_PREFIX, SMEAR_ACTION, spec.dir.x, spec.dir.y);
     if (!resolved) return this.fallbackSwing(spec, color);
     const place = smearPlacement(spec.x, spec.y, spec.dir.x, spec.dir.y, spec.reach);
-    this.playOnce(resolved.key, place.x, place.y)?.setScale(place.scale).setFlipX(resolved.flipX);
+    this.playOnce(resolved.key, place.x, place.y)?.setScale(place.scale).setFlipX(resolved.flipX).setDepth(depthForAirborne(place.y));
   }
 
   soundWave(spec: SwingSpec): void {
     const key = projectileAnim('soundWave', this.options.era());
     if (!this.has(key)) return this.fallbackSwing(spec, COLORS.giz);
-    const wave = this.scene.add.sprite(spec.x, spec.y, EMPTY_TEXTURE).setDepth(FX_DEPTH).setRotation(Math.atan2(spec.dir.y, spec.dir.x));
+    const wave = this.scene.add.sprite(spec.x, spec.y, EMPTY_TEXTURE).setDepth(depthForAirborne(spec.y + spec.dir.y * spec.reach)).setRotation(Math.atan2(spec.dir.y, spec.dir.x));
     wave.play({ key, repeat: -1 });
     this.scene.tweens.add({
       targets: wave,
