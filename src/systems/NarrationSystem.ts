@@ -2,8 +2,9 @@
 // (1) lista os alunos na carteira; (2) gera duplas distintas, preferindo alunos cuja tag favorita é
 // a tag da opção; (3) descarta opções cuja Moral já esteja ativa na run (F12).
 import { BALANCE } from '@/config/balance';
-import type { Tag } from '@/config/constants';
+import { FINAL_SCENE_ERA, type Tag } from '@/config/constants';
 import { carteira, type RunState } from '@/core/RunState';
+import { isFinalChapter } from '@/core/runEnding';
 import { shuffle, type RandomFn } from '@/core/Rng';
 import { drawWeightedTeams, type TeamWeight } from '@/core/teamDraw';
 import type { HeroDef, HeroId, NarrativeOption, NarrativeScene } from '@/data/types';
@@ -41,7 +42,7 @@ export class NarrationSystem {
   ) {}
 
   build(run: RunState, rnd: RandomFn, maxOpcoes = 3, opening: OpeningKind | null = null): BuiltScene {
-    const cena = this.pickScene(run, rnd);
+    const cena = this.pickScene(run, rnd, opening);
     if (carteira(run).length < 2) throw new Error('A carteira precisa de pelo menos 2 alunos');
 
     const stories = pickStories(cena, run, maxOpcoes, opening !== null);
@@ -97,14 +98,17 @@ export class NarrationSystem {
     return keeping.length > 0 ? keeping : candidates;
   }
 
-  private pickScene(run: RunState, rnd: RandomFn): NarrativeScene {
-    const daEra = this.scenes.filter((s) =>
-      run.capitulo === 3 ? true : s.era === run.era || s.era === 'QUALQUER',
-    );
-    const pool = daEra.length > 0 ? daEra : [...this.scenes];
-    const novas = pool.filter((s) => !run.cenasUsadas.includes(s.id));
-    const lista = novas.length > 0 ? novas : pool;
-    return lista[Math.floor(rnd() * lista.length)];
+  private pickScene(run: RunState, rnd: RandomFn, opening: OpeningKind | null): NarrativeScene {
+    const available = this.scenes.filter((s) => isSceneAvailable(s, run));
+    const pool = available.length > 0 ? available : [...this.scenes];
+    const isUnused = (scene: NarrativeScene) => !run.cenasUsadas.includes(scene.id);
+    const finalOpening = opening !== null && isFinalChapter(run.capitulo) ? pool.find((s) => isFinalScene(s) && isUnused(s)) : undefined;
+    if (finalOpening) return finalOpening;
+    const regular = pool.filter((s) => !isFinalScene(s));
+    const drawPool = regular.length > 0 ? regular : pool;
+    const unused = drawPool.filter(isUnused);
+    const candidates = unused.length > 0 ? unused : drawPool;
+    return candidates[Math.floor(rnd() * candidates.length)];
   }
 
   /** Prefere par ainda não usado com mais alunos que amam a tag; com carteira de 2, repete o único par. */
@@ -141,4 +145,13 @@ function allPairs(ids: HeroId[]): [HeroId, HeroId][] {
     for (let j = i + 1; j < ids.length; j++) out.push([ids[i], ids[j]]);
   }
   return out;
+}
+
+function isFinalScene(scene: NarrativeScene): boolean {
+  return scene.era === FINAL_SCENE_ERA;
+}
+
+export function isSceneAvailable(scene: NarrativeScene, run: RunState): boolean {
+  if (isFinalScene(scene)) return isFinalChapter(run.capitulo);
+  return isFinalChapter(run.capitulo) || scene.era === run.era;
 }
