@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   animKey,
+  artScaleFor,
   availableActions,
   baseActionOrder,
   bossAnimPrefix,
@@ -161,5 +162,17 @@ describe('resolveAnim', () => {
 
   it('returns null when the action has no art so the placeholder stays', () => {
     expect(resolveAnim(existing([]), prefix, 'idle', 0, 1)).toBeNull();
+  });
+});
+
+describe('artScaleFor', () => {
+  it('shows double-density hero art at half size so it fills the same world box', () => {
+    expect(artScaleFor(heroAnimPrefix('kenji', 'passado'))).toBe(0.5);
+  });
+
+  it('keeps enemy, boss and effect art at scale 1', () => {
+    expect(artScaleFor(enemyAnimPrefix('e01', 'passado'))).toBe(1);
+    expect(artScaleFor('chefe_b1_f1')).toBe(1);
+    expect(artScaleFor('fx03')).toBe(1);
   });
 });

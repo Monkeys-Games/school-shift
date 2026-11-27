@@ -1,7 +1,6 @@
 import math
 import os
 import random
-import subprocess
 import sys
 import tempfile
 
@@ -10,40 +9,13 @@ TOOLS = os.path.dirname(FX_TOOLS)
 ROOT = os.path.dirname(os.path.dirname(TOOLS))
 sys.path.insert(0, TOOLS)
 
-from PIL import Image
-from palette import COLORS
+from grid_kit import build_aseprite, canvas, export_atlas, outline, put, rows
 
-ASEPRITE = os.getenv('ASEPRITE_PATH', 'C:/aseprite/build/bin/aseprite.exe')
 SOURCE_DIR = os.path.join(ROOT, 'art', 'source', 'fx')
 ATLAS_DIR = os.path.join(ROOT, 'public', 'assets', 'atlases')
 WORK_DIR = os.path.join(tempfile.gettempdir(), 'school_shift_fx')
 PASSADO_INK = 'O'
 FUTURO_INK = '0'
-
-
-def canvas(size):
-    return [[None] * size for _ in range(size)]
-
-
-def put(g, x, y, ch):
-    if 0 <= y < len(g) and 0 <= x < len(g[0]):
-        g[y][x] = ch
-
-
-def outline(g, ink):
-    size = len(g)
-    edges = []
-    for y in range(size):
-        for x in range(size):
-            if g[y][x] is not None:
-                continue
-            for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
-                if 0 <= nx < size and 0 <= ny < size and g[ny][nx] not in (None, ink):
-                    edges.append((x, y))
-                    break
-    for x, y in edges:
-        g[y][x] = ink
-    return g
 
 
 def shaded_disc(g, cx, cy, r, tones):
@@ -76,13 +48,6 @@ def segment(g, x0, y0, x1, y1, ch):
     steps = max(abs(x1 - x0), abs(y1 - y0), 1)
     for i in range(steps + 1):
         put(g, round(x0 + (x1 - x0) * i / steps), round(y0 + (y1 - y0) * i / steps), ch)
-
-
-def rows(g, x0, y0, lines):
-    for dy, text in enumerate(lines):
-        for dx, ch in enumerate(text):
-            if ch != '.':
-                put(g, x0 + dx, y0 + dy, ch)
 
 
 def poof_frames():
@@ -291,57 +256,16 @@ FX_FILES = {
 }
 
 
-def to_image(g):
-    size = len(g)
-    img = Image.new('RGBA', (size, size), (0, 0, 0, 0))
-    for y in range(size):
-        for x in range(size):
-            ch = g[y][x]
-            if ch:
-                value = COLORS[ch].lstrip('#')
-                img.putpixel((x, y), (int(value[0:2], 16), int(value[2:4], 16), int(value[4:6], 16), 255))
-    return img
-
-
 def build_file(name, spec):
-    work = os.path.join(WORK_DIR, name)
-    os.makedirs(work, exist_ok=True)
-    durations, tags = [], []
-    for tag, (make_frames, duration) in spec['tags'].items():
-        first = len(durations) + 1
-        for g in make_frames():
-            to_image(g).save(os.path.join(work, f'f{len(durations) + 1:02d}.png'))
-            durations.append(duration)
-        tags.append((tag, first, len(durations)))
-    with open(os.path.join(work, 'frames.txt'), 'w') as f:
-        f.write('\n'.join(str(d) for d in durations) + '\n')
-    with open(os.path.join(work, 'tags.txt'), 'w') as f:
-        f.write('\n'.join(f'{tag},{a},{b}' for tag, a, b in tags) + '\n')
+    tags = {tag: (make_frames(), duration) for tag, (make_frames, duration) in spec['tags'].items()}
     target = os.path.join(SOURCE_DIR, f'{name}.aseprite')
-    subprocess.run([
-        ASEPRITE, '-b',
-        '--script-param', f'dir={work}',
-        '--script-param', f'target={target}',
-        '--script-param', f'width={spec["size"]}',
-        '--script-param', f'height={spec["size"]}',
-        '--script', os.path.join(FX_TOOLS, 'assemble_fx.lua'),
-    ], check=True)
-    return target
-
-
-def export_atlas(sources):
-    subprocess.run([
-        ASEPRITE, '-b', *sources,
-        '--sheet', os.path.join(ATLAS_DIR, 'fx.png'),
-        '--data', os.path.join(ATLAS_DIR, 'fx.json'),
-        '--format', 'json-array', '--filename-format', '{tag}_{tagframe}', '--sheet-pack',
-    ], check=True)
+    return build_aseprite(os.path.join(WORK_DIR, name), target, (spec['size'], spec['size']), tags)
 
 
 def main():
     os.makedirs(SOURCE_DIR, exist_ok=True)
     sources = [build_file(name, spec) for name, spec in FX_FILES.items()]
-    export_atlas(sources)
+    export_atlas(sources, os.path.join(ATLAS_DIR, 'fx.png'), os.path.join(ATLAS_DIR, 'fx.json'))
     print('built', len(sources), 'fx files and the fx atlas')
 
 

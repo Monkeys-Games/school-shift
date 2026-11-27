@@ -1,3 +1,5 @@
+import { HERO_ART_DENSITY } from '@/config/constants';
+
 export const DIRECTIONS = ['down', 'up', 'side', 'left', 'right'] as const;
 export type Direction = (typeof DIRECTIONS)[number];
 
@@ -41,8 +43,14 @@ type DurationLookup = (frame: string) => number | undefined;
 
 const FRAME_SUFFIX = /^(.+)_(\d+)(?:\.(?:png|aseprite|ase))?$/i;
 
+const HERO_PREFIX = 'aluno_';
+
 export function heroAnimPrefix(heroId: string, era: string): string {
-  return `aluno_${heroId}_${era}`.toLowerCase();
+  return `${HERO_PREFIX}${heroId}_${era}`.toLowerCase();
+}
+
+export function artScaleFor(prefix: string): number {
+  return prefix.startsWith(HERO_PREFIX) ? 1 / HERO_ART_DENSITY : 1;
 }
 
 export function enemyAnimPrefix(enemyId: string, era: string): string {

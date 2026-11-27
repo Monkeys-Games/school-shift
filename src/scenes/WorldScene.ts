@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { BALANCE } from '@/config/balance';
-import { COLORS, GAME_WIDTH, SCENE_KEYS, type Era } from '@/config/constants';
+import { COLORS, GAME_WIDTH, HERO_CALLOUT_OFFSET_Y, SCENE_KEYS, type Era } from '@/config/constants';
 import { Arena, type ArenaHooks } from '@/combat/Arena';
 import { KITS, tiroPerfurante, type AbilityCtx, type DamageSource } from '@/combat/kits';
 import { Subscriptions } from '@/core/EventBus';
@@ -597,7 +597,7 @@ export class WorldScene extends Phaser.Scene {
     if (now < dados.habilidadeProntaEm) {
       if (now - this.avisoRecargaEm > 600) {
         this.avisoRecargaEm = now;
-        this.arena.floatText(this.hero.x, this.hero.y - 18, `recarga ${((dados.habilidadeProntaEm - now) / 1000).toFixed(1)}s`, INK.apagado);
+        this.arena.floatText(this.hero.x, this.hero.y - HERO_CALLOUT_OFFSET_Y, `recarga ${((dados.habilidadeProntaEm - now) / 1000).toFixed(1)}s`, INK.apagado);
       }
       return;
     }
@@ -610,7 +610,7 @@ export class WorldScene extends Phaser.Scene {
     dados.habilidadeProntaEm = now + this.hero.def.habilidade.cdS * 1000;
     bus.emit('player:skill');
     this.hero.playAction('skill');
-    this.arena.floatText(this.hero.x, this.hero.y - 20, this.hero.def.habilidade.nome, INK.azul, 8);
+    this.arena.floatText(this.hero.x, this.hero.y - HERO_CALLOUT_OFFSET_Y, this.hero.def.habilidade.nome, INK.azul, 8);
   }
 
   private onSynergy(id: string, level: SynergyLevel): void {
@@ -721,7 +721,7 @@ export class WorldScene extends Phaser.Scene {
   private onEntry(perfect: boolean): void {
     if (!this.scene.isActive()) return;
     const mult = perfect ? 1 + BALANCE.partySwap.trocaPerfeitaBonus : 1;
-    this.arena.floatText(this.hero.x, this.hero.y - 20, this.hero.def.entrada.nome, perfect ? INK.dourado : INK.giz, 8);
+    this.arena.floatText(this.hero.x, this.hero.y - HERO_CALLOUT_OFFSET_Y, this.hero.def.entrada.nome, perfect ? INK.dourado : INK.giz, 8);
     KITS[this.hero.def.id].entrada(this.ctx(null), mult);
   }
 
@@ -832,7 +832,7 @@ export class WorldScene extends Phaser.Scene {
     return {
       shield: (pontos) => {
         this.hero.escudo += pontos;
-        this.arena.floatText(this.hero.x, this.hero.y - 18, `+${pontos} escudo`, INK.azul);
+        this.arena.floatText(this.hero.x, this.hero.y - HERO_CALLOUT_OFFSET_Y, `+${pontos} escudo`, INK.azul);
       },
       regenActive: (fracao, ms) => {
         const tiques = Math.max(1, Math.round(ms / 500));
