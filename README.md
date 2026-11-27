@@ -89,7 +89,11 @@ Controles e Acessibilidade. Nova opção é uma linha em `src/config/options.ts`
   aprendizado fica no save. Trocar de aluno com o Giz cheio e a sala limpa lembra que Shift da esquerda é tempo e o da direita é turma.
 - As teclas mostradas no Título, na HUD e nas dicas vêm das teclas atuais (com o nome da tecla no layout do teclado do jogador).
 
-Arte e áudio ainda são placeholders gerados em código (`PreloadScene`). Atlas do Aseprite (PNG + JSON) colocados em
+Os 8 alunos já têm sprites de combate nas duas eras (Passado e Futuro), feitos no Blender e montados no Aseprite. A arena do Passado escurece
+a cada camada do capítulo (guarda, masmorra, catacumbas e sala do trono com braseiros e tapete) e
+está em vista 3/4 a 30 graus, com parede de fundo alta, tochas animadas com poças de luz e brasas, estandartes, caixotes,
+barris, sombra nos pés dos personagens, quem passa atrás de pilares e caixotes fica encoberto e desgaste no chão concentrado perto das paredes (sem tremulação com "reduzir flashes"). O resto da
+arte e o áudio ainda são placeholders gerados em código (`PreloadScene`). Atlas do Aseprite (PNG + JSON) colocados em
 `public/assets/atlases/` entram sozinhos e substituem os placeholders de heróis, inimigos e chefes (convenção de nomes em
 `docs/WORKFLOW_EQUIPE.md`, seção 1).
 
@@ -116,6 +120,12 @@ src/
 │  ├─ combatFx.ts          nomes das animações do atlas `fx` por era, posição do smear, escala da explosão, ponta da seta
 │  ├─ displayLayout.ts     contas de escala e resolução interna (zoom inteiro que preenche a janela)
 │  ├─ arenaTiles.ts        qual tile do TS01/TS02/PR01 vai em cada célula da sala e do entorno
+│  ├─ arenaMood.ts         clima da arena pela profundidade: guarda, masmorra, catacumbas e sala do trono
+│  ├─ arenaMoodDecor.ts    tochas acesas/apagadas, correntes, velas, ossos e tapete de cada clima
+│  ├─ arenaDecor.ts        tochas e estandartes da parede de fundo e decalques do chão (PR05), por regras de composição
+│  ├─ cellHash.ts          sorteio determinístico por célula, usado pelos tiles e pela decoração
+│  ├─ depthSort.ts         ordem de desenho pela altura dos pés (quem está mais embaixo fica na frente)
+│  ├─ bodyAnchors.ts       corpo de dano a partir dos pés, ponto de saída dos ataques e altura de voo dos tiros
 │  ├─ debugHeroCycle.ts    atalho de teste Z + X: próximo aluno da turma em campo (temporário)
 │  ├─ keyBindings.ts       troca de teclas, modo uma mão e saneamento das teclas do save
 │  ├─ keyNames.ts          nome de cada tecla na tela (segue o layout do teclado)
@@ -126,7 +136,8 @@ src/
 │  └─ services.ts          serviços globais + sessão da run
 ├─ systems/                PartySystem, GizMeter, RouletteSystem, NarrationSystem, BuffSystem (interpretador), EnemyBuffs,
 │                          MapGenerator (grafo 9.3), SpawnDirector (8.3/8.4), RoomBuilder (Phaser: monta a sala do template),
-│                          ArenaPainter (desenha a arena do Passado com os tilesets TS01, TS02, PR01 e PR04),
+│                          ArenaPainter (desenha a arena do Passado com os tilesets TS01, TS02, PR01, PR04 e PR05),
+│                          ArenaLighting (escurecimento, poças de luz das tochas, brilho e brasas),
 │                          SynergySystem + SynergyEffects (sinergias e seus efeitos), SynergySfx (acorde em WebAudio),
 │                          AtlasLoader (atlas do Aseprite),
 │                          TimeTransitionFx (efeito da transição na câmera), ColorFilterFx (filtro de daltonismo nas cenas),
@@ -136,6 +147,7 @@ src/
 │                          · CombatFx (sprites do atlas `fx` com fallback por código) · Telegraphs (linha, círculo, retângulo, cone, seta)
 ├─ entities/               Hero (um corpo, troca o def no Right Shift), Enemy (atributos e status),
 │                          SpriteAnimator (animação do atlas ou placeholder, caixa de colisão fixa; heróis de 64 px em escala 0,5)
+│                          GroundShadow (sombra nos pés de heróis e inimigos)
 │  └─ behaviors/           um comportamento por inimigo: basic (E01–E06), elites (EL1, EL2), bosses (B1–B3)
 ├─ scenes/                 Boot, Preload, Title, Classroom (Presente), World (ação), Hud, Map, Boletim, RunEnd, Options
 ├─ shaders/                pipelines de WebGL (aberração cromática da transição, ColorFilterPipeline do daltonismo)
