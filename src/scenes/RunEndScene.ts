@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH, SCENE_KEYS } from '@/config/constants';
 import { Subscriptions } from '@/core/EventBus';
 import { bus, endRun, save, session } from '@/core/services';
+import { countLabel } from '@/core/countLabel';
 import { endingFor } from '@/core/runEnding';
 import { ending } from '@/data/content';
 import { drawChalkBell, drawChalkStick, drawGlowingCrack } from '@/ui/chalkDoodles';
@@ -36,7 +37,7 @@ export class RunEndScene extends Phaser.Scene {
     if (vitoria) this.drawVictoryDoodles(cx);
     const storyY = vitoria ? STORY_Y : STORY_Y_WITHOUT_DOODLES;
     chalkText(this, cx, storyY, (final?.linhas ?? []).join('\n'), { size: 10, align: 'center', wrap: GAME_WIDTH - 80 }).setOrigin(0.5);
-    const resumo = `${run.abates} abates · ${run.notas} notas · ${run.morais.length} morais`;
+    const resumo = [countLabel(run.abates, 'abate', 'abates'), countLabel(run.notas, 'nota', 'notas'), countLabel(run.morais.length, 'moral', 'morais')].join(' · ');
     chalkText(this, cx, vitoria ? SUMMARY_Y : SUMMARY_Y_WITHOUT_DOODLES, resumo, { size: 8, align: 'center', color: INK.apagado }).setOrigin(0.5);
     drawChalkStick(this, GAME_WIDTH - CHALK_STICK_MARGIN_X, PROMPT_Y);
     chalkText(this, cx, PROMPT_Y, 'Enter / clique — menu', { size: 9, align: 'center' }).setOrigin(0.5);

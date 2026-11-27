@@ -118,6 +118,7 @@ src/
 │  ├─ bossHealth.ts        fração da barra de vida do chefe (0 quando o golpe final passa do HP)
 │  ├─ reportCard.ts        os 3 números do Boletim (Salas, Abates, Notas)
 │  ├─ runEnding.ts         último capítulo e qual final aparece (Fim da Aula ou derrota)
+│  ├─ countLabel.ts        número com a palavra no singular ou plural ("1 moral", "2 morais")
 │  ├─ combatFx.ts          nomes das animações do atlas `fx` por era, posição do smear, escala da explosão, ponta da seta
 │  ├─ displayLayout.ts     contas de escala e resolução interna (zoom inteiro que preenche a janela)
 │  ├─ arenaTiles.ts        qual tile do TS01/TS02/PR01 vai em cada célula da sala e do entorno
