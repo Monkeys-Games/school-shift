@@ -596,7 +596,7 @@ export class WorldScene extends Phaser.Scene {
     if (now < dados.habilidadeProntaEm) {
       if (now - this.avisoRecargaEm > 600) {
         this.avisoRecargaEm = now;
-        this.arena.floatText(this.hero.x, this.hero.y - 18, `recarga ${((dados.habilidadeProntaEm - now) / 1000).toFixed(1)}s`, INK.apagado);
+        this.arena.floatText(this.hero.x, this.hero.y - HERO_CALLOUT_OFFSET_Y, `recarga ${((dados.habilidadeProntaEm - now) / 1000).toFixed(1)}s`, INK.apagado);
       }
       return;
     }
@@ -831,7 +831,7 @@ export class WorldScene extends Phaser.Scene {
     return {
       shield: (pontos) => {
         this.hero.escudo += pontos;
-        this.arena.floatText(this.hero.x, this.hero.y - 18, `+${pontos} escudo`, INK.azul);
+        this.arena.floatText(this.hero.x, this.hero.y - HERO_CALLOUT_OFFSET_Y, `+${pontos} escudo`, INK.azul);
       },
       regenActive: (fracao, ms) => {
         const tiques = Math.max(1, Math.round(ms / 500));
