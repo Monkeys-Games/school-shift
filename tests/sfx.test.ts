@@ -1,19 +1,30 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '@/config/balance';
-import { SFX, SFX_IDS, SfxRouter, type SfxId } from '@/core/sfx';
+import { SFX, SFX_IDS, SfxRouter, type SfxCue, type SfxId } from '@/core/sfx';
+import type { SfxLayer } from '@/core/attackSounds';
+import { SKILL_SOUNDS } from '@/core/skillSounds';
 import { zzfxSamples } from '@/core/zzfx';
 import { recordingBus } from './helpers';
 
 function setup() {
   const { bus } = recordingBus();
   const played: SfxId[] = [];
-  const stopped: SfxId[] = [];
+  const cues: (SfxCue & { id: SfxId })[] = [];
   let clock = 0;
-  const router = new SfxRouter(bus, { play: (id) => played.push(id), stop: (id) => stopped.push(id) }, () => clock);
+  const router = new SfxRouter(
+    bus,
+    {
+      play: (id, cue = {}) => {
+        played.push(id);
+        cues.push({ id, ...cue });
+      },
+    },
+    () => clock,
+  );
   return {
     bus,
     played,
-    stopped,
+    cues,
     router,
     advance: (ms: number) => (clock += ms),
   };
@@ -99,12 +110,63 @@ describe('sfx router', () => {
 
   it('switches attack and enemy death sounds with the era', () => {
     const { bus, played } = setup();
-    bus.emit('player:attack');
+    bus.emit('player:attack', { heroId: 'kenji', comboStep: 0 });
     bus.emit('enemy:killed', { enemyId: 'e01', elite: false });
     bus.emit('era:changed', { era: 'FUTURO' });
-    bus.emit('player:attack');
+    bus.emit('player:attack', { heroId: 'kenji', comboStep: 0 });
     bus.emit('enemy:killed', { enemyId: 'e04', elite: false });
-    expect(played).toEqual(['attackPast', 'enemyDeathPast', 'attackFuture', 'enemyDeathFuture']);
+    expect(played).toEqual(['bowString', 'arrowWhoosh', 'enemyDeathPast', 'laserShot', 'enemyDeathFuture']);
+  });
+
+  it('gives each hero a different weapon sound in each era', () => {
+    const heroes = ['cida', 'kenji', 'livia', 'duda', 'bene', 'rafa', 'tati', 'jonas'] as const;
+    const signatures = new Set<string>();
+    for (const era of ['PASSADO', 'FUTURO'] as const) {
+      for (const heroId of heroes) {
+        const { bus, played } = setup();
+        bus.emit('era:changed', { era });
+        bus.emit('player:attack', { heroId, comboStep: 0 });
+        signatures.add(played.join('+'));
+      }
+    }
+    expect(signatures.size).toBe(heroes.length * 2);
+  });
+
+  it('sticks the arrow into the enemy when Kenji hits, and thuds for melee heroes', () => {
+    const { bus, played, advance } = setup();
+    bus.emit('player:attack', { heroId: 'kenji', comboStep: 0 });
+    bus.emit('player:hit', hit);
+    advance(100);
+    bus.emit('party:swapIn', { heroId: 'cida', perfect: false, forced: false });
+    bus.emit('player:hit', hit);
+    expect(played).toContain('arrowThunk');
+    expect(played.at(-1)).toBe('impact');
+  });
+
+  it('plays the weapon sound on the strike frame of the animation', () => {
+    const { bus, cues } = setup();
+    bus.emit('player:attack', { heroId: 'cida', comboStep: 0 });
+    expect(cues.map((c) => c.delayMs)).toEqual([200, 200]);
+  });
+
+  it('makes the last hit of a combo deeper', () => {
+    const { bus, cues, advance } = setup();
+    bus.emit('player:attack', { heroId: 'duda', comboStep: 0 });
+    advance(100);
+    bus.emit('player:attack', { heroId: 'duda', comboStep: 2 });
+    expect(cues[0]?.rate).toBe(1);
+    expect(cues[1]?.rate).toBeLessThan(1);
+  });
+
+  it('strums the lute from the low string to the high one', () => {
+    const { bus, cues } = setup();
+    bus.emit('player:attack', { heroId: 'rafa', comboStep: 0 });
+    const plucks = cues.filter((c) => c.id === 'lutePluck');
+    expect(plucks).toHaveLength(4);
+    for (let i = 1; i < plucks.length; i++) {
+      expect(plucks[i]!.delayMs!).toBeGreaterThan(plucks[i - 1]!.delayMs!);
+      expect(plucks[i]!.rate!).toBeGreaterThan(plucks[i - 1]!.rate!);
+    }
   });
 
   it('plays the impact once per hit, adding the crit ring on criticals', () => {
@@ -126,23 +188,32 @@ describe('sfx router', () => {
     expect(played).toEqual(['impact', 'impact']);
   });
 
-  it('loops the roulette ratchet from spin until the brake', () => {
-    const { bus, played, stopped } = setup();
-    bus.emit('roulette:spinStart');
-    expect(stopped).toEqual([]);
+  it('ticks the roulette once per slice, then creaks on the brake and clacks on the stop', () => {
+    const { bus, played } = setup();
+    bus.emit('roulette:tick', { speed: 1 });
     bus.emit('roulette:brake');
-    expect(stopped).toEqual(['rouletteSpin']);
+    bus.emit('roulette:tick', { speed: 0.5 });
     bus.emit('roulette:stopped');
     bus.emit('buffs:granted', { ids: ['b01'] });
-    expect(played).toEqual(['rouletteSpin', 'rouletteBrake', 'rouletteStop', 'buffGranted']);
-    expect(SFX.rouletteSpin.loop).toBe(true);
+    expect(played).toEqual([
+      'rouletteClick',
+      'rouletteTick',
+      'rouletteBrake',
+      'rouletteClick',
+      'rouletteTick',
+      'rouletteStop',
+      'buffGranted',
+    ]);
   });
 
-  it('never leaves the ratchet looping after the class ends', () => {
-    const { bus, stopped } = setup();
-    bus.emit('roulette:spinStart');
-    bus.emit('time:returnStart');
-    expect(stopped).toEqual(['rouletteSpin']);
+  it('lowers the tick pitch slightly as the wheel slows down', () => {
+    const { bus, cues } = setup();
+    bus.emit('roulette:tick', { speed: 1 });
+    bus.emit('roulette:tick', { speed: 0 });
+    const tickRates = cues.filter((c) => c.id === 'rouletteTick').map((c) => c.rate ?? 1);
+    expect(tickRates[0]).toBe(1);
+    expect(tickRates[1]).toBeLessThan(1);
+    expect(tickRates[1]).toBeGreaterThan(0.8);
   });
 
   it('clicks on menu navigation and confirmation', () => {
@@ -158,5 +229,70 @@ describe('sfx router', () => {
     router.dispose();
     bus.emit('player:dash');
     expect(played).toEqual([]);
+  });
+});
+
+describe('shield and ability sounds', () => {
+  const heroes = ['cida', 'kenji', 'livia', 'duda', 'bene', 'rafa', 'tati', 'jonas'] as const;
+  const eras = ['PASSADO', 'FUTURO'] as const;
+
+  it('clangs the shield on a blocked hit and adds a ting when it reflects a shot', () => {
+    const { bus, played, advance } = setup();
+    bus.emit('player:blocked', { reflected: false });
+    advance(100);
+    bus.emit('player:blocked', { reflected: true });
+    expect(played).toEqual(['shieldClang', 'shieldClang', 'reflectTing']);
+  });
+
+  it('uses the plasma shield sounds in the Future', () => {
+    const { bus, played } = setup();
+    bus.emit('era:changed', { era: 'FUTURO' });
+    bus.emit('player:blocked', { reflected: true });
+    expect(played).toEqual(['plasmaBlock', 'reflectZap']);
+  });
+
+  it('gives every hero its own ability and entry sound in each era', () => {
+    for (const event of ['player:skill', 'party:entryFired'] as const) {
+      const signatures = new Set<string>();
+      for (const era of eras) {
+        for (const heroId of heroes) {
+          const { bus, played } = setup();
+          bus.emit('era:changed', { era });
+          if (event === 'player:skill') bus.emit(event, { heroId });
+          else bus.emit(event, { heroId, perfect: false });
+          expect(played.length, `${event} ${heroId} ${era}`).toBeGreaterThan(0);
+          signatures.add(played.join('+'));
+        }
+      }
+      expect(signatures.size, event).toBe(heroes.length * eras.length);
+    }
+  });
+
+  it('fires all five strings of the Kenji volley instead of throttling them', () => {
+    const { bus, cues } = setup();
+    bus.emit('party:entryFired', { heroId: 'kenji', perfect: false });
+    const strings = cues.filter((c) => c.id === 'bowString');
+    expect(strings).toHaveLength(5);
+    expect(new Set(strings.map((c) => c.delayMs)).size).toBe(5);
+  });
+
+  it('draws the bow when the piercing shot charges and looses it deeper on release', () => {
+    const { bus, played, cues } = setup();
+    bus.emit('player:skill', { heroId: 'kenji' });
+    bus.emit('player:chargeReleased', { heroId: 'kenji' });
+    expect(played[0]).toBe('bowDraw');
+    expect(cues.find((c) => c.id === 'bowString')?.rate).toBeLessThan(1);
+  });
+
+  it('keeps every ability under 800 ms and every entry under 600 ms, as the audio guide asks', () => {
+    const sampleRate = 8000;
+    const lengthMs = (layers: readonly SfxLayer[]) =>
+      Math.max(...layers.map((l) => (l.offsetMs ?? 0) + (zzfxSamples(SFX[l.id].zzfx, sampleRate, () => 0.5).length / sampleRate / (l.rate ?? 1)) * 1000));
+    for (const heroId of heroes) {
+      for (const era of eras) {
+        expect(lengthMs(SKILL_SOUNDS[heroId].skill[era]), `${heroId} ${era} skill`).toBeLessThanOrEqual(800);
+        expect(lengthMs(SKILL_SOUNDS[heroId].entry[era]), `${heroId} ${era} entry`).toBeLessThanOrEqual(600);
+      }
+    }
   });
 });

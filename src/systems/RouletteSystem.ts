@@ -112,3 +112,25 @@ function pickPlayerBuff(p: Pointer, opts: SpinOptions, escolhidos: Set<string>):
   }
   return null;
 }
+
+export interface WheelTurn {
+  fromAngle: number;
+  toAngle: number;
+  sliceCount: number;
+  deltaMs: number;
+  freeSpinSpeed: number;
+}
+
+export function sliceCrossingSpeed({ fromAngle, toAngle, sliceCount, deltaMs, freeSpinSpeed }: WheelTurn): number | null {
+  const sliceAngle = 360 / sliceCount;
+  if (Math.floor(toAngle / sliceAngle) === Math.floor(fromAngle / sliceAngle)) return null;
+  if (deltaMs <= 0) return 0;
+  const degreesPerSecond = ((toAngle - fromAngle) * 1000) / deltaMs;
+  return Math.min(1, degreesPerSecond / freeSpinSpeed);
+}
+
+const QUAD_EASE_OUT_START_SLOPE = 2;
+
+export function quadBrakeDurationMs(distanceDeg: number, freeSpinSpeed: number): number {
+  return (QUAD_EASE_OUT_START_SLOPE * distanceDeg * 1000) / freeSpinSpeed;
+}

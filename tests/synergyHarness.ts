@@ -1,4 +1,5 @@
 import synergies from '@/data/synergies.json';
+import { activeHeroId } from '@/core/RunState';
 import type { HeroId, SynergyDef } from '@/data/types';
 import { PartySystem } from '@/systems/PartySystem';
 import { SynergySystem } from '@/systems/SynergySystem';
@@ -19,7 +20,7 @@ export function synergyHarness(partyOrder: HeroId[] = ['cida', 'kenji', 'livia',
   };
   const useSkill = (at: number) => {
     clock.now = at;
-    bus.emit('player:skill');
+    bus.emit('player:skill', { heroId: activeHeroId(run) });
   };
   const swapInOrder = (order: HeroId[], start = 0, stepMs = 1000) => {
     order.forEach((heroId, index) => swapTo(heroId, start + index * stepMs));

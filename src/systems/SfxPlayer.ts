@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { bus, save } from '@/core/services';
-import { SFX, SfxRouter, type SfxDef, type SfxId } from '@/core/sfx';
+import { SFX, SfxRouter, type SfxCue, type SfxDef, type SfxId } from '@/core/sfx';
 import { zzfxSamples } from '@/core/zzfx';
 
 const ZZFX_MASTER_GAIN = 0.3;
@@ -9,27 +9,22 @@ const DEFAULT_RANDOMNESS = 0.05;
 
 export class SfxPlayer {
   private buffers = new Map<SfxId, AudioBuffer>();
-  private loops = new Map<SfxId, AudioBufferSourceNode>();
   private voices = 0;
   private router: SfxRouter;
 
   constructor(private sound: Phaser.Sound.WebAudioSoundManager) {
-    this.router = new SfxRouter(bus, { play: (id) => this.play(id), stop: (id) => this.stop(id) });
+    this.router = new SfxRouter(bus, { play: (id, cue) => this.play(id, cue) });
   }
 
-  play(id: SfxId): void {
+  play(id: SfxId, { rate = 1, delayMs = 0 }: SfxCue = {}): void {
     const volume = save.data.opcoes.volume.sfx;
     const context = this.sound.context;
     if (volume <= 0 || context.state !== 'running' || this.voices >= MAX_VOICES) return;
 
     const def: SfxDef = SFX[id];
-    if (def.loop) this.stop(id);
-
     const source = context.createBufferSource();
     source.buffer = this.bufferFor(id, context);
-    source.loop = def.loop === true;
-    source.playbackRate.value = randomPlaybackRate(def.zzfx[1] ?? DEFAULT_RANDOMNESS);
-    if (source.loop) this.loops.set(id, source);
+    source.playbackRate.value = rate * randomPlaybackRate(def.zzfx[1] ?? DEFAULT_RANDOMNESS);
 
     const gain = context.createGain();
     gain.gain.value = ZZFX_MASTER_GAIN * volume;
@@ -40,19 +35,11 @@ export class SfxPlayer {
       source.disconnect();
       gain.disconnect();
     };
-    source.start();
-  }
-
-  stop(id: SfxId): void {
-    const source = this.loops.get(id);
-    if (!source) return;
-    this.loops.delete(id);
-    source.stop();
+    source.start(context.currentTime + delayMs / 1000);
   }
 
   dispose(): void {
     this.router.dispose();
-    for (const id of [...this.loops.keys()]) this.stop(id);
   }
 
   private bufferFor(id: SfxId, context: AudioContext): AudioBuffer {

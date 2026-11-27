@@ -154,6 +154,7 @@ export class WorldScene extends Phaser.Scene {
     });
     this.events.on(Phaser.Scenes.Events.WAKE, (_sys: unknown, data?: { nodeId?: string }) => this.onWakeFromMap(data?.nodeId));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      bus.emit('world:exit');
       this.hitStop.release();
       this.subs.dispose();
       this.s.buffs.detach();
@@ -237,6 +238,7 @@ export class WorldScene extends Phaser.Scene {
     if (this.emTransicao || now < this.invulUntil) return false;
     if (this.hero.bloqueia(origem, now)) {
       this.arena.floatText(this.hero.x, this.hero.y - 14, 'bloqueado', INK.azul);
+      bus.emit('player:blocked', { reflected: false });
       return false;
     }
     const atacanteEliteOuChefe = !!atacante && (atacante.def.elite || atacante.isBoss);
@@ -303,6 +305,7 @@ export class WorldScene extends Phaser.Scene {
     this.salaComDano = false;
     this.virada = false;
     this.onda = 0;
+    bus.emit('room:combatStart');
 
     if (node.tipo === 'chefe') {
       time.setActionSub('CHEFE');
@@ -534,6 +537,7 @@ export class WorldScene extends Phaser.Scene {
     if ((segurando && carga < 1000) || carga < 80) return;
     this.hero.carregandoDesde = null;
     tiroPerfurante(this.ctx(this.miraMouse), carga);
+    bus.emit('player:chargeReleased', { heroId: this.hero.def.id });
   }
 
   // ------------------------------------------------------------------ combate do aluno
@@ -582,8 +586,8 @@ export class WorldScene extends Phaser.Scene {
     this.miraMouse = pontoMouse;
     const c = this.ctx(pontoMouse);
     if (!this.hero.bloqueando(now)) this.hero.facing.copy(c.mira);
-    bus.emit('player:attack');
     KITS[this.hero.def.id].ataque(c);
+    bus.emit('player:attack', { heroId: this.hero.def.id, comboStep: this.hero.combo });
     this.hero.playAction('attack');
   }
 
@@ -606,7 +610,7 @@ export class WorldScene extends Phaser.Scene {
       return;
     }
     dados.habilidadeProntaEm = now + this.hero.def.habilidade.cdS * 1000;
-    bus.emit('player:skill');
+    bus.emit('player:skill', { heroId: id });
     this.hero.playAction('skill');
     this.arena.floatText(this.hero.x, this.hero.y - HERO_CALLOUT_OFFSET_Y, this.hero.def.habilidade.nome, INK.azul, 8);
   }

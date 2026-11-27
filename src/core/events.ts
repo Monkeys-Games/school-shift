@@ -29,11 +29,13 @@ export type GameEvents = InputEvents & {
   'time:returnStart': void;
   'time:returnEnd': void;
   'time:emergencyShift': void;
+  'world:exit': void;
 
   // Presente
   'narration:optionChosen': { index: number; moral: string | null };
   'roulette:spinStart': void;
   'roulette:brake': void;
+  'roulette:tick': { speed: number };
   'roulette:stopped': void;
   'buffs:granted': { ids: string[] };
   'enemyBuff:granted': { id: string; raridade: Raridade };
@@ -58,21 +60,25 @@ export type GameEvents = InputEvents & {
   // Gatilhos de buff vindos do mundo (GDD 15.3). `alvo`/`atacante` são o Enemy (opaco aqui).
   'player:hit': { alvo: unknown; dano: number; crit: boolean; x: number; y: number };
   'player:crit': { alvo: unknown; dano: number; crit: boolean; x: number; y: number };
-  'player:attack': void;
+  'player:attack': { heroId: HeroId; comboStep: number };
   'player:dash': void;
+  'player:blocked': { reflected: boolean };
   'player:damaged': { dano: number; hpMax: number; atacante?: unknown };
   'player:idle1s': void;
-  'player:skill': void;
+  'player:skill': { heroId: HeroId };
+  'player:chargeReleased': { heroId: HeroId };
   'moral:revealed': { id: string; nome: string };
   'room:enter': { sala: number };
   'room:cleared': { sala: number; semDano: boolean };
   'room:wave': { onda: number; total: number };
+  'room:combatStart': void;
   'room:tideTurn': void;
   'map:nodeChosen': { nodeId: string; tipo: string };
   'boss:defeated': { bossId: string };
 
   // UI / plataforma
   'ui:hintStickyKeys': void;
+  'ui:gameStarted': void;
   'ui:navigate': void;
   'ui:confirm': void;
   'onboarding:hint': { hint: OnboardingHint };

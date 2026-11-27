@@ -9,7 +9,7 @@ import { activeBinds, bus, save, session, type Session } from '@/core/services';
 import { BUFFS, ENEMY_BUFFS, hero, moral } from '@/data/content';
 import type { HeroId, MoralDef } from '@/data/types';
 import type { BuiltOption, BuiltScene, Lineup, OpeningKind } from '@/systems/NarrationSystem';
-import { spinWheel, type WheelResult } from '@/systems/RouletteSystem';
+import { quadBrakeDurationMs, sliceCrossingSpeed, spinWheel, type WheelResult } from '@/systems/RouletteSystem';
 import { relogio } from '@/ui/clock';
 import { drawKeycapHint } from '@/ui/keycapHint';
 import { chalkText, INK } from '@/ui/text';
@@ -25,6 +25,7 @@ const BOLHA: Record<HeroId, string> = { cida: '❤', kenji: '💡', livia: '👀
 const RABISCO: Record<MoralDef['icone'], string> = { espada: '⚔ espada', escudo: '🛡 escudo', coracao: '♥ coração', moeda: '¤ moeda', relogio: '◷ relógio' }; // evita que o mesmo clique/tecla avance duas etapas
 const WHEEL_SPEED = 600; // graus/s enquanto gira livre
 const AUTO_BRAKE_MS = 3500;
+const BRAKE_EXTRA_TURN_DEG = 360;
 const BRAKE_HINT = { x: GAME_WIDTH / 2 + 60, y: 182 };
 
 /**
@@ -105,9 +106,16 @@ export class ClassroomScene extends Phaser.Scene {
 
   update(time: number, delta: number): void {
     if (!this.spinning || this.braking || !this.wheelGfx) return;
-    this.wheelAngle += (WHEEL_SPEED * delta) / 1000;
-    this.wheelGfx.angle = this.wheelAngle;
+    this.turnWheel(this.wheelAngle + (WHEEL_SPEED * delta) / 1000, delta);
     if (time >= this.autoBrakeAt) this.brake();
+  }
+
+  private turnWheel(angle: number, deltaMs: number): void {
+    const sliceCount = this.wheel?.fatias.length ?? 0;
+    const tickSpeed = sliceCrossingSpeed({ fromAngle: this.wheelAngle, toAngle: angle, sliceCount, deltaMs, freeSpinSpeed: WHEEL_SPEED });
+    this.wheelAngle = angle;
+    this.wheelGfx?.setAngle(angle);
+    if (tickSpeed !== null) bus.emit('roulette:tick', { speed: tickSpeed });
   }
 
   // ---------------------------------------------------------------- etapas
@@ -216,15 +224,13 @@ export class ClassroomScene extends Phaser.Scene {
     const alvo = -(this.wheel.offset * fatia + fatia / 2); // centro da fatia `offset` sob o ponteiro do topo
     const falta = (((alvo - this.wheelAngle) % 360) + 360) % 360;
     const proxy = { a: this.wheelAngle };
+    const brakeDistance = falta + BRAKE_EXTRA_TURN_DEG;
     this.tweens.add({
       targets: proxy,
-      a: this.wheelAngle + falta + 720,
-      duration: 1400,
-      ease: 'Cubic.easeOut',
-      onUpdate: () => {
-        this.wheelAngle = proxy.a;
-        this.wheelGfx?.setAngle(proxy.a);
-      },
+      a: this.wheelAngle + brakeDistance,
+      duration: quadBrakeDurationMs(brakeDistance, WHEEL_SPEED),
+      ease: 'Quad.easeOut',
+      onUpdate: () => this.turnWheel(proxy.a, this.game.loop.delta),
       onComplete: () => {
         this.spinning = false;
         bus.emit('roulette:stopped');

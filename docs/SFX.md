@@ -7,6 +7,8 @@ Os efeitos sonoros do MVP são sintetizados em código com ZzFX, sem arquivo de 
 | Arquivo | O que faz |
 |---|---|
 | `src/core/sfx.ts` | Catálogo `SFX` (id, linha do GDD, parâmetros do ZzFX) e `SfxRouter`, que liga cada evento do `EventBus` a um som |
+| `src/core/attackSounds.ts` | Som da arma de cada aluno por era: camadas, momento do golpe (`hitAtMs`), golpe final do combo e som de acerto próprio |
+| `src/core/skillSounds.ts` | Som da Habilidade, da Entrada e da soltura do Tiro Perfurante de cada aluno por era, em camadas com atraso e tom próprios |
 | `src/core/zzfx.ts` | Gerador de amostras do ZzFX (licença em `docs/THIRD_PARTY_LICENSES.md`) |
 | `src/systems/SfxPlayer.ts` | Toca as amostras no `AudioContext` do Phaser (GDD 15.5), com o volume de SFX das Opções |
 
@@ -21,7 +23,9 @@ Ordem dos parâmetros (a mesma do Designer): volume, randomness, frequency, atta
 - `shape`: 0 seno, 1 triângulo, 2 serra, 3 tan, 4 ruído, 5 quadrada.
 - `filter`: negativo é passa-baixa, positivo é passa-alta.
 - `minGapMs`: intervalo mínimo entre dois toques do mesmo som (hits seguidos).
-- `loop`: toca até o `SfxRouter` mandar parar (catraca da roleta). Para emendar sem estalo, a duração deve ser múltipla de `repeatTime`.
+- Catraca da roleta: o `ClassroomScene` emite `roulette:tick` a cada fatia que passa pelo ponteiro, e o `SfxRouter` toca duas camadas juntas, como a palheta de uma roda de prêmios: `rouletteClick` (estalo seco de ruído) e `rouletteTick` (o "tac" de plástico). O tom do `rouletteTick` cai só um pouco na freada; quem dá a sensação de desacelerar é o espaço entre os tiques. O tique precisa ser mais curto que o intervalo entre fatias no giro livre (50 ms). A freada começa na velocidade do giro livre (`quadBrakeDurationMs`), para os tiques só desacelerarem.
+- Whoosh (dash e golpes corpo a corpo): onda seno ou triângulo com `noise` alto (2 a 3) vira um ruído com tom central, mais encorpado que a forma 4. O `attack` de algumas dezenas de ms dá o "crescer" do whoosh.
+- Habilidades e Entradas seguem `docs/docCharArt/AUDIO_PERSONAGENS.md` e ficam dentro dos limites dele: até 800 ms por Habilidade e 600 ms por Entrada (o teste cobra). Elas não passam pelo `minGapMs`, porque várias camadas repetem o mesmo som de propósito.
 
 ## Evento → som
 
@@ -35,12 +39,16 @@ Ordem dos parâmetros (a mesma do Designer): volume, randomness, frequency, atta
 | `party:swapIn` | `swap` (+ `perfectSwap` na Troca Perfeita) |
 | `party:swapDenied` (exceto `mesmoHeroi`) | `swapDenied` |
 | `party:heroDown` | `heroDown` |
-| `player:attack` | `attackPast` / `attackFuture` |
-| `player:hit` / `player:crit` | `impact` (+ `crit`) |
+| `player:attack` | A arma do aluno na era atual, conforme `docs/docCharArt/AUDIO_PERSONAGENS.md`: camadas tocadas juntas no quadro do golpe (ex.: Kenji no Passado = `bowString` + `arrowWhoosh` a 120 ms). O último golpe do combo da Duda e do Jonas sai mais grave |
+| `player:hit` / `player:crit` | Som de acerto da arma, quando o aluno tem um (Kenji: `arrowThunk` / `laserHit`); senão `impact`. O crítico soma `crit` |
 | `player:damaged` | `heroHurt` |
 | `player:dash` | `dash` |
+| `player:blocked` (golpe no escudo da Dona Cida) | Passado: `shieldClang` (+ `reflectTing` se refletiu um projétil). Futuro: `plasmaBlock` (+ `reflectZap`) |
+| `player:skill` | Habilidade do aluno na era (ex.: Kenji estica o arco com `bowDraw`; Rafa toca uma escala no alaúde) |
+| `player:chargeReleased` | Soltura do Tiro Perfurante: corda ou laser mais graves |
+| `party:entryFired` | Entrada do aluno na era (ex.: Rajada = 5 cordas seguidas; Coquetel = 3 vidros quebrando) |
 | `enemy:killed` | `enemyDeathPast` / `enemyDeathFuture` |
-| `roulette:spinStart` → `roulette:brake` → `roulette:stopped` | `rouletteSpin` (loop) → `rouletteBrake` → `rouletteStop` |
+| `roulette:tick` (uma por fatia) / `roulette:brake` / `roulette:stopped` | `rouletteClick` + `rouletteTick` / `rouletteBrake` (atrito) / `rouletteStop` |
 | `buffs:granted` | `buffGranted` |
 | `moral:revealed` | `moralRevealed` |
 | `ui:navigate` / `ui:confirm` / `narration:optionChosen` | `uiMove` / `uiConfirm` |
