@@ -162,7 +162,7 @@ export class PartySystem {
 
     const plan = planRecomposition(this.run, dupla);
 
-    for (const id of dupla) this.entrarNaHistoria(id);
+    for (const id of dupla) this.enterStory(id);
     this.run.party = plan.party;
     this.run.ativo = 0;
     this.cdGlobalAte = 0;
@@ -182,7 +182,7 @@ export class PartySystem {
     const ordem = [...dupla, ...naCarteira.filter((id) => !dupla.includes(id))];
     const entram = [...ordem, ...saem].slice(0, BALANCE.party.tamanho);
 
-    for (const id of entram) this.entrarNaHistoria(id);
+    for (const id of entram) this.enterStory(id);
     this.run.party = entram;
     this.run.ativo = 0;
     this.cdGlobalAte = 0;
@@ -192,12 +192,20 @@ export class PartySystem {
     return { entram, saem: saemDeFato, fica: [] };
   }
 
-  private entrarNaHistoria(id: HeroId): void {
+  enterStory(id: HeroId): void {
     const h = this.run.heroes[id];
     h.hp = Math.max(h.hp, Math.ceil(h.hpMax * BALANCE.party.hpMinimoAoEntrar));
-    h.entradaProntaEm = 0; // "Cooldowns zerados ao entrar" (GDD 3.1 Q4)
+    h.entradaProntaEm = 0;
     h.habilidadeProntaEm = 0;
     h.entrouEm = ++this.run.contadorEntrada;
+  }
+
+  fireEntry(id: HeroId, now: number, perfect: boolean): boolean {
+    const data = this.run.heroes[id];
+    if (now < data.entradaProntaEm) return false;
+    data.entradaProntaEm = now + BALANCE.partySwap.cdEntradaMs;
+    this.bus.emit('party:entryFired', { heroId: id, perfect });
+    return true;
   }
 
   private nextAliveIndex(): number | null {
@@ -217,7 +225,7 @@ export class PartySystem {
   }
 
   private doSwap(index: number, now: number, forced: boolean): void {
-    const { cdEntradaMs, trocaPerfeitaJanelaMs } = BALANCE.partySwap;
+    const { trocaPerfeitaJanelaMs } = BALANCE.partySwap;
     const outId = this.activeId;
     this.bus.emit('party:swapOut', { heroId: outId });
 
@@ -229,11 +237,7 @@ export class PartySystem {
     this.bus.emit('party:swapIn', { heroId: inId, perfect, forced });
     this.applySwapCooldown(now, forced);
 
-    const data = this.run.heroes[inId];
-    if (!forced && now >= data.entradaProntaEm) {
-      data.entradaProntaEm = now + cdEntradaMs;
-      this.bus.emit('party:entryFired', { heroId: inId, perfect });
-    }
+    if (!forced) this.fireEntry(inId, now, perfect);
   }
 
   private applySwapCooldown(now: number, forced: boolean): void {

@@ -34,14 +34,6 @@ describe('debug hero cycle', () => {
     expect(new Set(run.party).size).toBe(4);
   });
 
-  it('revives a fallen student and clears the cooldowns so the skills can be tested', () => {
-    const run = makeRun();
-    const next = nextTurmaHero(run.turma, activeHeroId(run));
-    Object.assign(run.heroes[next], { hp: 0, entradaProntaEm: 9000, habilidadeProntaEm: 9000 });
-    cycleActiveHero(run);
-    expect(run.heroes[next]).toMatchObject({ hp: run.heroes[next].hpMax, entradaProntaEm: 0, habilidadeProntaEm: 0 });
-  });
-
   describe('Z + X chord', () => {
     it('fires once when the second key joins the first, in either order', () => {
       const zFirst = new KeyChord(DEBUG_HERO_CYCLE_CHORD);

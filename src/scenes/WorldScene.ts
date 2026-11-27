@@ -520,7 +520,8 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private bindDebugHeroCycle(): void {
-    const cycle = new DebugHeroCycle(this.s.run, bus, {
+    const cycle = new DebugHeroCycle(this.s.run, this.s.party, bus, {
+      now: () => this.time.now,
       canCycle: () => this.scene.isActive() && !this.pausado && !this.emTransicao,
       onCycle: ({ entering }) => this.arena.floatText(this.hero.x, this.hero.y - HERO_CALLOUT_OFFSET_Y - DEBUG_LABEL_GAP, `[Z+X] ${hero(entering).nome}`, INK.azul, 8),
     });

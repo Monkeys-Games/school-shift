@@ -24,9 +24,11 @@ cartas de buff + Ficha do Vilão → **ação** (ondas de inimigos) → Giz chei
 **recomposição da party** (regra do GDD 3.1 Q4) → retorno com invulnerabilidade. **Right Shift / E / roda / 1–4** trocam de aluno
 (CD global, Troca Perfeita, Entrada com CD por herói, troca forçada na morte). Party caída → Salvo pelo Sinal (com Giz cheio) ou derrota.
 
-**Atalho de teste (temporário):** na sala, apertar **Z + X** juntas coloca em campo o próximo dos 8 alunos da turma (ordem do `heroes.json`), com a
-Entrada disparada, cooldowns zerados e o aluno revivido se estiver caído, para testar o kit de todos na mesma run. Quem estava em campo
-vai para o banco ou troca de lugar com quem entrou. Sai do jogo depois dos testes.
+**Atalho de teste (temporário):** na sala, apertar **Z + X** juntas coloca em campo o próximo dos 8 alunos da turma (ordem do
+`heroes.json`), com a mesma regra de quem entra na recomposição (pelo menos 50% de HP e habilidade pronta) e a Entrada disparada com
+o CD de 6 s, para testar o kit de todos na mesma run. Quem estava em campo vai para o banco ou troca de lugar com quem entrou. O
+atalho ignora o CD global e a invulnerabilidade da troca, e as sinergias descobertas com ele ficam no save. Sai do jogo depois dos
+testes.
 
 **Run completa em 3 capítulos:** cada capítulo tem um **mapa ramificado** (5 camadas + chefe, regras da GDD 9.3) gerado pela seed. Salas de
 **Combate/Elite** são montadas a partir de templates (obstáculos baixos/altos, spawns, portas) com ondas do **SpawnDirector** (orçamento da
