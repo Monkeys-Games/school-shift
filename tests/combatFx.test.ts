@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arrowHead, explosionAnim, explosionScale, fxEra, projectileAnim, smearPlacement, sparkAnim } from '@/core/combatFx';
+import { arrowHead, explosionAnim, explosionScale, fxEra, lengthInsideBounds, projectileAnim, smearPlacement, sparkAnim } from '@/core/combatFx';
 
 describe('combat fx', () => {
   describe('animation names from the fx atlas', () => {
@@ -64,6 +64,24 @@ describe('combat fx', () => {
       expect(left.x).toBeLessThan(100);
       expect(right.x).toBeLessThan(100);
       expect(left.y).toBeCloseTo(-right.y);
+    });
+  });
+
+  describe('length inside bounds', () => {
+    const room = { x: 0, y: 0, width: 200, height: 100 };
+
+    it('stops the line where the body would touch the wall', () => {
+      expect(lengthInsideBounds(150, 50, 1, 0, room, 6)).toBeCloseTo(44);
+      expect(lengthInsideBounds(50, 50, 0, -1, room, 6)).toBeCloseTo(44);
+    });
+
+    it('stops a diagonal at the first wall it reaches', () => {
+      expect(lengthInsideBounds(100, 50, 3, 4, room, 0)).toBeCloseTo(62.5);
+    });
+
+    it('returns zero for a body already against the wall or without direction', () => {
+      expect(lengthInsideBounds(198, 50, 1, 0, room, 6)).toBe(0);
+      expect(lengthInsideBounds(100, 50, 0, 0, room, 6)).toBe(0);
     });
   });
 });

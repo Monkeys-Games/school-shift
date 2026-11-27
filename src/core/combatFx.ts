@@ -14,6 +14,13 @@ export interface Point {
   y: number;
 }
 
+export interface Bounds {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 export const POOF_ANIM = 'fx03_poof';
 export const SMEAR_PREFIX = 'fx06';
 export const SMEAR_ACTION = 'smear';
@@ -63,4 +70,18 @@ export function arrowHead(fromX: number, fromY: number, toX: number, toY: number
   const spread = Math.PI / 6;
   const back = (a: number): Point => ({ x: toX - Math.cos(a) * size, y: toY - Math.sin(a) * size });
   return [{ x: toX, y: toY }, back(angle - spread), back(angle + spread)];
+}
+
+export function lengthInsideBounds(x: number, y: number, dirX: number, dirY: number, bounds: Bounds, margin: number): number {
+  const length = Math.hypot(dirX, dirY);
+  if (length === 0) return 0;
+  const reachX = axisReach(x, dirX / length, bounds.x + margin, bounds.x + bounds.width - margin);
+  const reachY = axisReach(y, dirY / length, bounds.y + margin, bounds.y + bounds.height - margin);
+  return Math.max(0, Math.min(reachX, reachY));
+}
+
+function axisReach(position: number, step: number, min: number, max: number): number {
+  if (step > 0) return (max - position) / step;
+  if (step < 0) return (min - position) / step;
+  return Infinity;
 }

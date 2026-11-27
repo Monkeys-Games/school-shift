@@ -2,6 +2,7 @@
 import Phaser from 'phaser';
 import { COLORS } from '@/config/constants';
 import type { Arena } from '@/combat/Arena';
+import { lengthInsideBounds } from '@/core/combatFx';
 import type { Enemy } from '../Enemy';
 
 export const TINT_PREPARO = 0xffaa33;
@@ -105,9 +106,10 @@ export class Investida {
     this.dir.set(alvo.x - e.x, alvo.y - e.y).normalize();
     olharPara(e, alvo.x, alvo.y);
     e.setVelocity(0, 0);
-    const endX = e.x + this.dir.x * comprimento;
-    const endY = e.y + this.dir.y * comprimento;
-    if (comprimento >= MIN_ARROW_LENGTH) a.telegraphArrow(e.x, e.y, endX, endY, mirarMs);
+    const reach = Math.min(comprimento, lengthInsideBounds(e.x, e.y, this.dir.x, this.dir.y, a.bounds(), e.hitRadius));
+    const endX = e.x + this.dir.x * reach;
+    const endY = e.y + this.dir.y * reach;
+    if (reach >= MIN_ARROW_LENGTH) a.telegraphArrow(e.x, e.y, endX, endY, mirarMs);
     else a.telegraphLine(e.x, e.y, endX, endY, mirarMs);
   }
 
