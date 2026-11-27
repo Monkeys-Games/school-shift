@@ -33,6 +33,7 @@ import { MenuList } from '@/ui/menu';
 import { TimeTransitionFx } from '@/systems/TimeTransitionFx';
 import { returnHueStartDegrees } from '@/core/timeTransitionFx';
 import { openOptions } from '@/scenes/OptionsScene';
+import { CombatFx } from '@/combat/CombatFx';
 import { CombatJuice } from '@/combat/CombatJuice';
 import { shakeIntensity } from '@/core/combatJuice';
 import { HitStop } from '@/systems/HitStop';
@@ -72,6 +73,7 @@ export class WorldScene extends Phaser.Scene {
   private transitionFx!: TimeTransitionFx;
   private hitStop!: HitStop;
   private juice!: CombatJuice;
+  private fx!: CombatFx;
   private pauseText!: Phaser.GameObjects.Text;
   private pauseMenu!: MenuList;
   private pauseBg!: Phaser.GameObjects.Rectangle;
@@ -116,12 +118,17 @@ export class WorldScene extends Phaser.Scene {
     this.physics.world.setBounds(BOUNDS.x, BOUNDS.y, BOUNDS.width, BOUNDS.height);
     this.hero = new Hero(this, 40, 136, hero(activeHeroId(run)), this.era);
     this.hitStop = new HitStop(this);
-    this.juice = new CombatJuice(this, {
-      hitStop: (ms) => this.hitStop.request(ms),
-      shake: (spec) => this.shake(spec.durationMs, shakeIntensity(spec, GAME_WIDTH)),
-      options: () => ({ screenShake: save.data.opcoes.tremorTela, hitStop: save.data.opcoes.hitStop }),
-    });
-    this.arena = new Arena(this, this.hero, this.hooks(), this.juice);
+    this.fx = new CombatFx(this, { era: () => this.era, reduceFlashes: () => save.data.opcoes.reduzirFlashes });
+    this.juice = new CombatJuice(
+      this,
+      {
+        hitStop: (ms) => this.hitStop.request(ms),
+        shake: (spec) => this.shake(spec.durationMs, shakeIntensity(spec, GAME_WIDTH)),
+        options: () => ({ screenShake: save.data.opcoes.tremorTela, hitStop: save.data.opcoes.hitStop }),
+      },
+      this.fx,
+    );
+    this.arena = new Arena(this, this.hero, this.hooks(), this.juice, this.fx);
     this.s.buffs.attach(this.buffWorld(), () => this.buffContexto());
     this.s.synergies.useClock(() => this.time.now);
     this.buildRoomFor(this.node); // sala de entrada vazia no início do capítulo
@@ -697,7 +704,7 @@ export class WorldScene extends Phaser.Scene {
   private onSwapIn(heroId: Parameters<typeof hero>[0], perfect: boolean, forced: boolean): void {
     if (!this.scene.isActive()) return;
     const now = this.time.now;
-    this.poof(this.hero.x, this.hero.y);
+    this.fx.poof(this.hero.x, this.hero.y);
     this.hero.setDef(hero(heroId));
     this.hero.playAction('entry');
     this.flashHero(0xffffff, BALANCE.partySwap.animMs);
@@ -711,8 +718,8 @@ export class WorldScene extends Phaser.Scene {
     }
     if (perfect) {
       this.shake(80, 2 / GAME_WIDTH);
-      const ring = this.add.circle(this.hero.x, this.hero.y, 6).setStrokeStyle(2, COLORS.dourado).setDepth(12);
-      this.tweens.add({ targets: ring, scale: 4, alpha: 0, duration: 250, onComplete: () => ring.destroy() });
+      this.fx.perfectSwapRing(this.hero.x, this.hero.y);
+      if (save.data.opcoes.hitStop) this.hitStop.request(BALANCE.partySwap.trocaPerfeitaHitStopMs);
     }
   }
 
@@ -985,14 +992,6 @@ export class WorldScene extends Phaser.Scene {
       onUpdate: () => cam.setZoom(baseZoom() * this.zoomFx.f),
       onComplete: () => cam.setZoom(baseZoom() * this.zoomFx.f),
     });
-  }
-
-  private poof(x: number, y: number): void {
-    for (let i = 0; i < 6; i++) {
-      const p = this.add.image(x, y, 'pixel').setDepth(9);
-      const ang = (i / 6) * Math.PI * 2;
-      this.tweens.add({ targets: p, x: x + Math.cos(ang) * 10, y: y + Math.sin(ang) * 10, alpha: 0, duration: 150, onComplete: () => p.destroy() });
-    }
   }
 
   /** Fala/aviso no topo da sala. */

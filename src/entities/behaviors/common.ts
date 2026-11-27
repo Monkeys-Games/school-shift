@@ -5,6 +5,7 @@ import type { Arena } from '@/combat/Arena';
 import type { Enemy } from '../Enemy';
 
 export const TINT_PREPARO = 0xffaa33;
+const MIN_ARROW_LENGTH = 24;
 
 export function dist(e: Enemy, alvo: Phaser.Math.Vector2): number {
   return Phaser.Math.Distance.Between(e.x, e.y, alvo.x, alvo.y);
@@ -52,12 +53,17 @@ export class Combo {
 
   constructor(private o: { golpes: number; windupMs: number; alcance: number; meiaAberturaRad: number; danoMult?: number }) {}
 
-  iniciar(e: Enemy, now: number): void {
+  iniciar(e: Enemy, a: Arena, now: number): void {
     this.ativo = true;
     this.golpes = 0;
+    e.setVelocity(0, 0);
+    this.windUp(e, a, now);
+  }
+
+  private windUp(e: Enemy, a: Arena, now: number): void {
     this.ate = now + this.o.windupMs;
     e.setTint(TINT_PREPARO);
-    e.setVelocity(0, 0);
+    a.telegraphCone(e.x, e.y, e.facing, this.o.alcance, this.o.meiaAberturaRad, this.o.windupMs);
   }
 
   cancelar(e: Enemy): void {
@@ -80,8 +86,7 @@ export class Combo {
       this.cancelar(e);
       return false;
     }
-    this.ate = now + this.o.windupMs;
-    e.setTint(TINT_PREPARO);
+    this.windUp(e, a, now);
     return true;
   }
 }
@@ -100,7 +105,10 @@ export class Investida {
     this.dir.set(alvo.x - e.x, alvo.y - e.y).normalize();
     olharPara(e, alvo.x, alvo.y);
     e.setVelocity(0, 0);
-    a.telegraphLine(e.x, e.y, e.x + this.dir.x * comprimento, e.y + this.dir.y * comprimento, mirarMs);
+    const endX = e.x + this.dir.x * comprimento;
+    const endY = e.y + this.dir.y * comprimento;
+    if (comprimento >= MIN_ARROW_LENGTH) a.telegraphArrow(e.x, e.y, endX, endY, mirarMs);
+    else a.telegraphLine(e.x, e.y, endX, endY, mirarMs);
   }
 
   cancelar(): void {

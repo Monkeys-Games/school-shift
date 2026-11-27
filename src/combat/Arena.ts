@@ -6,7 +6,10 @@ import { COLORS, TAG_INFO, type Era } from '@/config/constants';
 import type { EnemyDef } from '@/data/types';
 import { Enemy, type EnemyMods } from '@/entities/Enemy';
 import type { Hero } from '@/entities/Hero';
+import type { CombatFx } from '@/combat/CombatFx';
 import type { CombatJuice } from '@/combat/CombatJuice';
+import { Telegraphs } from '@/combat/Telegraphs';
+import type { ProjectileVisual } from '@/core/combatFx';
 import { behaviorFor } from '@/entities/behaviors';
 import type { EnemyBuffMods } from '@/systems/EnemyBuffs';
 import { NO_AREA_BONUS, type AreaBonus } from '@/systems/SynergyEffects';
@@ -62,6 +65,8 @@ export interface PlayerShotOpts {
   onHit?: (e: Enemy) => void;
   /** Chamado quando o projétil acaba (alcance, parede ou acerto sem pierce) — frascos, poças. */
   onEnd?: (x: number, y: number) => void;
+  visual?: ProjectileVisual;
+  artScale?: number;
 }
 
 interface ShotData {
@@ -133,6 +138,7 @@ export class Arena {
   private isca?: { x: number; y: number; ate: number; gfx: Phaser.GameObjects.Image };
   private congelados = new WeakSet<Enemy>();
   private auras: Phaser.GameObjects.Graphics;
+  private readonly telegraphs: Telegraphs;
   private regenAcumulado = new WeakMap<Enemy, number>();
 
   constructor(
@@ -140,10 +146,12 @@ export class Arena {
     readonly hero: Hero,
     readonly hooks: ArenaHooks,
     private readonly juice: CombatJuice,
+    readonly fx: CombatFx,
   ) {
     const physics = scene.physics;
+    this.telegraphs = new Telegraphs(scene);
     this.enemies = physics.add.group();
-    this.playerShots = physics.add.group();
+    this.playerShots = physics.add.group({ classType: Phaser.Physics.Arcade.Sprite });
     this.enemyShots = physics.add.group();
     this.auras = scene.add.graphics().setDepth(4);
     physics.add.collider(this.enemies, this.enemies);
@@ -296,11 +304,12 @@ export class Arena {
 
   // ---------------------------------------------------------------- projéteis
 
-  playerShot(o: PlayerShotOpts): Phaser.Physics.Arcade.Image {
-    const p = this.playerShots.create(o.x, o.y, 'projectile') as Phaser.Physics.Arcade.Image;
+  playerShot(o: PlayerShotOpts): Phaser.Physics.Arcade.Sprite {
+    const p = this.playerShots.create(o.x, o.y, 'projectile') as Phaser.Physics.Arcade.Sprite;
     const dir = o.dir.clone().normalize();
     p.setVelocity(dir.x * o.vel, dir.y * o.vel).setDepth(8).setScale(o.escala ?? 1);
     if (o.cor !== undefined) p.setTint(o.cor);
+    if (o.visual) this.fx.dressProjectile(p, o.visual, o.artScale ?? 1);
     const veiculo = o.dano <= 0 && !o.rolar; // frasco: o efeito é no onEnd
     const data: ShotData = {
       dano: o.dano,
@@ -438,8 +447,7 @@ export class Arena {
     const bonus = o.doJogador ? this.hooks.playerAreaBonus() : NO_AREA_BONUS;
     r *= bonus.radiusMultiplier;
     dano *= bonus.damageMultiplier;
-    const flash = this.scene.add.circle(x, y, r, o.cor ?? 0xffb04a, 0.45).setDepth(9);
-    this.scene.tweens.add({ targets: flash, alpha: 0, scale: 1.15, duration: 220, onComplete: () => flash.destroy() });
+    this.fx.explosion(x, y, r, o.cor);
     const origem = new Phaser.Math.Vector2(x, y);
     if (o.feriInimigos) {
       for (const e of this.enemiesInRadius(x, y, r)) {
@@ -469,22 +477,23 @@ export class Arena {
   // ---------------------------------------------------------------- telégrafos (GDD 6.1: ≥ 0,4 s)
 
   telegraphCircle(x: number, y: number, r: number, ms: number, cor: number = COLORS.perigo): Phaser.GameObjects.Arc {
-    const c = this.scene.add.circle(x, y, r, cor, 0.12).setStrokeStyle(1, cor, 0.9).setDepth(-2);
-    this.scene.tweens.add({ targets: c, fillAlpha: 0.35, duration: ms, onComplete: () => c.destroy() });
-    return c;
+    return this.telegraphs.circle(x, y, r, ms, cor);
   }
 
   telegraphRect(x: number, y: number, w: number, h: number, ms: number, cor: number = COLORS.perigo): Phaser.GameObjects.Rectangle {
-    const r = this.scene.add.rectangle(x, y, w, h, cor, 0.1).setOrigin(0).setStrokeStyle(1, cor, 0.9).setDepth(-2);
-    this.scene.tweens.add({ targets: r, fillAlpha: 0.35, duration: ms, onComplete: () => r.destroy() });
-    return r;
+    return this.telegraphs.rect(x, y, w, h, ms, cor);
   }
 
   telegraphLine(x1: number, y1: number, x2: number, y2: number, ms: number, cor: number = COLORS.perigo): Phaser.GameObjects.Line {
-    const l = this.scene.add.line(0, 0, x1, y1, x2, y2, cor, 0.8).setOrigin(0).setLineWidth(1).setDepth(7);
-    this.scene.tweens.add({ targets: l, alpha: 0.3, duration: ms / 4, yoyo: true, repeat: 1, onComplete: () => l.destroy() });
-    this.scene.time.delayedCall(ms, () => l.active && l.destroy());
-    return l;
+    return this.telegraphs.line(x1, y1, x2, y2, ms, cor);
+  }
+
+  telegraphCone(x: number, y: number, dir: Phaser.Math.Vector2, reach: number, halfAngleRad: number, ms: number): Phaser.GameObjects.Graphics {
+    return this.telegraphs.cone(x, y, dir, reach, halfAngleRad, ms);
+  }
+
+  telegraphArrow(x1: number, y1: number, x2: number, y2: number, ms: number, cor: number = COLORS.perigo): Phaser.GameObjects.Graphics {
+    return this.telegraphs.arrow(x1, y1, x2, y2, ms, cor);
   }
 
   floatText(x: number, y: number, texto: string, cor: string = INK.giz, size = 7): void {

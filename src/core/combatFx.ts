@@ -1,0 +1,66 @@
+import type { Era } from '@/config/constants';
+
+export type FxEra = 'passado' | 'futuro';
+export type ProjectileVisual = 'bolt' | 'orb' | 'soundWave';
+
+export interface Placement {
+  x: number;
+  y: number;
+  scale: number;
+}
+
+export interface Point {
+  x: number;
+  y: number;
+}
+
+export const POOF_ANIM = 'fx03_poof';
+export const SMEAR_PREFIX = 'fx06';
+export const SMEAR_ACTION = 'smear';
+
+const SMEAR_FRAME_PIXELS = 32;
+const EXPLOSION_FRAME_PIXELS = 32;
+const SMEAR_MIN_SCALE = 0.75;
+const SMEAR_MAX_SCALE = 1.5;
+const SMEAR_CENTER_FRACTION = 0.5;
+
+const PROJECTILE_NAMES: Record<ProjectileVisual, Record<FxEra, string>> = {
+  bolt: { passado: 'flecha', futuro: 'raio' },
+  orb: { passado: 'orbe_runico', futuro: 'orbe_dados' },
+  soundWave: { passado: 'onda_sonora', futuro: 'onda_sonora' },
+};
+
+export function fxEra(era: Era): FxEra {
+  return era === 'FUTURO' ? 'futuro' : 'passado';
+}
+
+export function sparkAnim(era: Era): string {
+  return `fx05_${fxEra(era)}_faiscas`;
+}
+
+export function explosionAnim(era: Era): string {
+  return `fx08_${fxEra(era)}_explosao`;
+}
+
+export function projectileAnim(visual: ProjectileVisual, era: Era): string {
+  const fx = fxEra(era);
+  return `fx07_${fx}_${PROJECTILE_NAMES[visual][fx]}`;
+}
+
+export function smearPlacement(originX: number, originY: number, dirX: number, dirY: number, reach: number): Placement {
+  const length = Math.hypot(dirX, dirY) || 1;
+  const offset = reach * SMEAR_CENTER_FRACTION;
+  const scale = Math.min(SMEAR_MAX_SCALE, Math.max(SMEAR_MIN_SCALE, (reach * 2) / SMEAR_FRAME_PIXELS));
+  return { x: originX + (dirX / length) * offset, y: originY + (dirY / length) * offset, scale };
+}
+
+export function explosionScale(radius: number): number {
+  return (radius * 2) / EXPLOSION_FRAME_PIXELS;
+}
+
+export function arrowHead(fromX: number, fromY: number, toX: number, toY: number, size: number): [Point, Point, Point] {
+  const angle = Math.atan2(toY - fromY, toX - fromX);
+  const spread = Math.PI / 6;
+  const back = (a: number): Point => ({ x: toX - Math.cos(a) * size, y: toY - Math.sin(a) * size });
+  return [{ x: toX, y: toY }, back(angle - spread), back(angle + spread)];
+}

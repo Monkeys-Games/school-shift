@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { BALANCE } from '@/config/balance';
+import type { CombatFx } from '@/combat/CombatFx';
 import { COLORS } from '@/config/constants';
 import {
   heroHurtHitStopMs,
@@ -43,6 +44,7 @@ export class CombatJuice {
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly host: JuiceHost,
+    private readonly fx: CombatFx,
   ) {
     this.sparks = scene.add
       .particles(0, 0, 'pixel', {
@@ -73,6 +75,7 @@ export class CombatJuice {
     this.sprayAngles = sparkAngles(from.x, from.y, hit.x, hit.y);
     this.sparks.setParticleTint(hit.crit ? COLORS.dourado : COLORS.giz);
     this.sparks.explode(impact.sparks, hit.x, hit.y);
+    this.fx.impact(hit.x, hit.y, Math.atan2(hit.y - from.y, hit.x - from.x), hit.crit ? COLORS.dourado : undefined);
   }
 
   private damageNumber(hit: PlayerHitFeedback, impact: HitImpact): void {

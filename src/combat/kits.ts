@@ -3,6 +3,7 @@
 // ficam em heroes.json. `mult` da Entrada = 1,5 na Troca Perfeita.
 import Phaser from 'phaser';
 import { COLORS, HERO_CALLOUT_OFFSET_Y } from '@/config/constants';
+import type { ProjectileVisual } from '@/core/combatFx';
 import type { Session } from '@/core/services';
 import type { HeroId } from '@/data/types';
 import type { Enemy } from '@/entities/Enemy';
@@ -56,6 +57,7 @@ const KILL_ZONE_COLOR = 0x9fdcff;
 const GUARDIAN_WAVE_RADIUS = 48;
 const FREEZE_RADIUS = 48;
 const BLEED_TICK_MS = 1000;
+const PIERCING_ART_SCALE = 1.5;
 
 function embedShot(c: AbilityCtx): (e: Enemy) => void {
   return (e) => e.mark('embeddedShots', c.arena.now);
@@ -63,14 +65,14 @@ function embedShot(c: AbilityCtx): (e: Enemy) => void {
 
 // ---------------------------------------------------------------- peças
 
-function golpeArco(c: AbilityCtx, o: { alcance: number; aberturaGraus: number; base: number; empurrao: number; onHit?: (e: Enemy) => void }): void {
+type SwingVisual = 'smear' | 'soundWave';
+
+function golpeArco(c: AbilityCtx, o: { alcance: number; aberturaGraus: number; base: number; empurrao: number; visual?: SwingVisual; onHit?: (e: Enemy) => void }): void {
   const { hero, arena } = c;
-  const ang = Math.atan2(c.mira.y, c.mira.x);
   const meia = RAD(o.aberturaGraus / 2);
-  const fx = arena.scene.add
-    .arc(hero.x, hero.y, o.alcance, Phaser.Math.RadToDeg(ang - meia), Phaser.Math.RadToDeg(ang + meia), false, COLORS.giz, 0.28)
-    .setDepth(9);
-  arena.scene.tweens.add({ targets: fx, alpha: 0, duration: 120, onComplete: () => fx.destroy() });
+  const swing = { x: hero.x, y: hero.y, dir: c.mira, reach: o.alcance, halfAngleRad: meia };
+  if (o.visual === 'soundWave') arena.fx.soundWave(swing);
+  else arena.fx.swing(swing);
   for (const e of arena.enemiesInCone(hero.x, hero.y, c.mira, o.alcance, meia)) {
     if (!e.active) continue;
     const { dano, crit } = c.dano(o.base, 'melee', e);
@@ -93,7 +95,19 @@ function ondaDeChoque(c: AbilityCtx, x: number, y: number, raio: number, base: n
   }
 }
 
-function tiro(c: AbilityCtx, dir: Phaser.Math.Vector2, base: number, o: { vel?: number; alcance?: number; pierce?: boolean; escala?: number; cor?: number; onHit?: (e: Enemy) => void; tipo?: 'projetil' | 'habilidade' } = {}): void {
+interface ShotOptions {
+  vel?: number;
+  alcance?: number;
+  pierce?: boolean;
+  escala?: number;
+  cor?: number;
+  onHit?: (e: Enemy) => void;
+  tipo?: 'projetil' | 'habilidade';
+  visual?: ProjectileVisual;
+  artScale?: number;
+}
+
+function tiro(c: AbilityCtx, dir: Phaser.Math.Vector2, base: number, o: ShotOptions = {}): void {
   // Dano calculado no impacto: condições que dependem do alvo (M04, M06) valem para projéteis também.
   c.arena.playerShot({
     x: c.hero.x,
@@ -107,6 +121,8 @@ function tiro(c: AbilityCtx, dir: Phaser.Math.Vector2, base: number, o: { vel?: 
     escala: o.escala,
     cor: o.cor,
     onHit: o.onHit,
+    visual: o.visual,
+    artScale: o.artScale,
   });
 }
 
@@ -197,7 +213,7 @@ export const KITS: Record<HeroId, Kit> = {
 
   /** Atirador (Kenji) — dano à distância. */
   kenji: {
-    ataque: (c) => tiro(c, c.mira, 9, { onHit: embedShot(c) }),
+    ataque: (c) => tiro(c, c.mira, 9, { onHit: embedShot(c), visual: 'bolt' }),
     habilidade: (c) => {
       // Tiro Perfurante: carrega até 1 s (a cena dispara ao soltar ou no máximo).
       c.hero.carregandoDesde = c.now;
@@ -207,13 +223,13 @@ export const KITS: Record<HeroId, Kit> = {
       // Rajada: 5 projéteis em leque 60°, 8 dano cada.
       const alcance = c.hero.def.ataque.alcance * volleyRangeMultiplier(c.s.synergies, c.now);
       const onHit = volleyHit(c);
-      for (let k = -2; k <= 2; k++) tiro(c, c.mira.clone().rotate(RAD(k * 15)), 8 * mult, { tipo: 'habilidade', alcance, onHit });
+      for (let k = -2; k <= 2; k++) tiro(c, c.mira.clone().rotate(RAD(k * 15)), 8 * mult, { tipo: 'habilidade', alcance, onHit, visual: 'bolt' });
     },
   },
 
   /** Feiticeira (Lívia) — controle / área. */
   livia: {
-    ataque: (c) => tiro(c, c.mira, 12, { vel: 200, escala: 1.6, cor: 0x9fdcff, onHit: (e) => e.aplicarLento(0.3, 2000, c.arena.now) }),
+    ataque: (c) => tiro(c, c.mira, 12, { vel: 200, escala: 1.6, cor: 0x9fdcff, visual: 'orb', onHit: (e) => e.aplicarLento(0.3, 2000, c.arena.now) }),
     habilidade: (c) => {
       // Círculo Rúnico / Campo de Glitch: área raio 64 px, 3 s, Lento 50%, 6 dano a cada 0,5 s.
       const p = c.pontoMirado(120);
@@ -295,7 +311,7 @@ export const KITS: Record<HeroId, Kit> = {
 
   /** Bardo (Rafa) — buffer / ritmo. */
   rafa: {
-    ataque: (c) => golpeArco(c, { alcance: 34, aberturaGraus: 50, base: 8, empurrao: 200 }),
+    ataque: (c) => golpeArco(c, { alcance: 34, aberturaGraus: 50, base: 8, empurrao: 200, visual: 'soundWave' }),
     habilidade: (c) => {
       // Canção de Marcha: +20% dano e +15% velocidade para a party por 6 s (persiste após a troca).
       c.addTempMod('dano', 0.2, 6000);
@@ -402,5 +418,5 @@ export const KITS: Record<HeroId, Kit> = {
 /** Dano do Tiro Perfurante pelo tempo carregado (30–60). */
 export function tiroPerfurante(c: AbilityCtx, cargaMs: number): void {
   const t = Math.min(1, cargaMs / 1000);
-  tiro(c, c.mira, 30 + 30 * t, { vel: 340, alcance: 320, pierce: true, escala: 2, cor: COLORS.dourado, tipo: 'habilidade', onHit: embedShot(c) });
+  tiro(c, c.mira, 30 + 30 * t, { vel: 340, alcance: 320, pierce: true, escala: 2, cor: COLORS.dourado, tipo: 'habilidade', onHit: embedShot(c), visual: 'bolt', artScale: PIERCING_ART_SCALE });
 }
