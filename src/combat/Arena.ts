@@ -1,6 +1,8 @@
 // Combate da sala: inimigos, projéteis, zonas de área, lasers, torretas, isca, telégrafos e o pipeline
 // de dano. A WorldScene cuida do fluxo (mapa, salas, Left/Right Shift); tudo o que acontece DENTRO de
 // uma luta passa por aqui. Comportamentos de inimigos e kits dos alunos só falam com a Arena.
+import { hurtboxFromFeet, rectHitsCircle, type Rect } from '@/core/bodyAnchors';
+import { depthForAirborne } from '@/core/depthSort';
 import Phaser from 'phaser';
 import { COLORS, TAG_INFO, type Era } from '@/config/constants';
 import type { EnemyDef } from '@/data/types';
@@ -129,6 +131,8 @@ interface Torreta {
 
 const VEL_RICOCHETE = 220;
 
+const ENEMY_SHOT_RADIUS = 3;
+
 export class Arena {
   readonly enemies: Phaser.Physics.Arcade.Group;
   readonly playerShots: Phaser.Physics.Arcade.Group;
@@ -157,7 +161,6 @@ export class Arena {
     this.auras = scene.add.graphics().setDepth(4);
     physics.add.collider(this.enemies, this.enemies);
     physics.add.overlap(this.playerShots, this.enemies, (p, e) => this.onPlayerShot(p as Phaser.Physics.Arcade.Image, e as Enemy));
-    physics.add.overlap(this.hero, this.enemyShots, (_h, p) => this.onEnemyShotHero(p as Phaser.Physics.Arcade.Image));
     physics.add.overlap(this.enemyShots, this.enemies, (p, e) => this.onReflectedShot(p as Phaser.Physics.Arcade.Image, e as Enemy));
   }
 
@@ -211,7 +214,34 @@ export class Arena {
   }
 
   heroiDentro(x: number, y: number, r: number): boolean {
-    return Phaser.Math.Distance.Between(x, y, this.hero.x, this.hero.y) <= r + 4;
+    const feet = this.heroFeet();
+    return Phaser.Math.Distance.Between(x, y, feet.x, feet.y) <= r + 4;
+  }
+
+  heroFeet(): Phaser.Math.Vector2 {
+    const body = this.hero.body as Phaser.Physics.Arcade.Body;
+    return new Phaser.Math.Vector2(body.center.x, body.bottom);
+  }
+
+  heroHurtbox(): Rect {
+    const feet = this.heroFeet();
+    return hurtboxFromFeet(feet.x, feet.y);
+  }
+
+  private hitHeroWithShots(): void {
+    const hurtbox = this.heroHurtbox();
+    for (const p of this.enemyShots.getChildren() as Phaser.Physics.Arcade.Image[]) {
+      if (!p.active) continue;
+      if (rectHitsCircle(hurtbox, p.x, p.y, ENEMY_SHOT_RADIUS)) this.onEnemyShotHero(p);
+    }
+  }
+
+  private sortShotsByHeight(): void {
+    for (const group of [this.playerShots, this.enemyShots]) {
+      for (const p of group.getChildren() as Phaser.GameObjects.Sprite[]) {
+        if (p.active) p.setDepth(depthForAirborne(p.y));
+      }
+    }
   }
 
   bounds(): Phaser.Geom.Rectangle {
@@ -505,6 +535,8 @@ export class Arena {
   // ---------------------------------------------------------------- quadro a quadro
 
   update(now: number, dt: number): void {
+    this.hitHeroWithShots();
+    this.sortShotsByHeight();
     const vilao = this.hooks.enemyMods();
     for (const e of this.ativos()) {
       this.tickStatus(e, now, dt, vilao.regen);
@@ -533,7 +565,8 @@ export class Arena {
       const y2 = l.cy + Math.sin(a) * l.comprimento;
       l.gfx.clear().lineStyle(2, l.cor ?? 0xff3fa0, 0.9).lineBetween(l.cx, l.cy, x2, y2);
       const linha = new Phaser.Geom.Line(l.cx, l.cy, x2, y2);
-      const perto = Phaser.Geom.Intersects.LineToCircle(linha, new Phaser.Geom.Circle(this.hero.x, this.hero.y, 5));
+      const box = this.heroHurtbox();
+      const perto = Phaser.Geom.Intersects.LineToRectangle(linha, new Phaser.Geom.Rectangle(box.x, box.y, box.width, box.height));
       if (perto && now >= l.proximoDano) {
         l.proximoDano = now + 600;
         this.hooks.hitHero(l.dano, new Phaser.Math.Vector2(l.cx, l.cy));

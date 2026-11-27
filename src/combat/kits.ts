@@ -1,6 +1,7 @@
 // GDD 5.2 — kits dos alunos: ataque básico, Habilidade (clique direito / K) e Habilidade de Entrada
 // (dispara ao entrar via Right Shift). Os números vêm da tabela de kits; cadência e CD da habilidade
 // ficam em heroes.json. `mult` da Entrada = 1,5 na Troca Perfeita.
+import { muzzlePoint } from '@/core/bodyAnchors';
 import Phaser from 'phaser';
 import { COLORS, HERO_CALLOUT_OFFSET_Y } from '@/config/constants';
 import type { ProjectileVisual } from '@/core/combatFx';
@@ -109,10 +110,11 @@ interface ShotOptions {
 }
 
 function tiro(c: AbilityCtx, dir: Phaser.Math.Vector2, base: number, o: ShotOptions = {}): void {
+  const muzzle = muzzlePoint(c.hero.x, c.hero.y, dir.x, dir.y);
   // Dano calculado no impacto: condições que dependem do alvo (M04, M06) valem para projéteis também.
   c.arena.playerShot({
-    x: c.hero.x,
-    y: c.hero.y,
+    x: muzzle.x,
+    y: muzzle.y,
     dir,
     vel: o.vel ?? 240,
     alcance: o.alcance ?? c.hero.def.ataque.alcance,
@@ -133,7 +135,8 @@ function frasco(c: AbilityCtx, destino: Phaser.Math.Vector2, onImpacto: (x: numb
   const { arena, hero } = c;
   const dir = new Phaser.Math.Vector2(destino.x - hero.x, destino.y - hero.y);
   const distancia = Math.max(8, dir.length());
-  arena.playerShot({ x: hero.x, y: hero.y, dir, vel: 220, alcance: distancia, dano: 0, cor: 0x9ad94f, escala: 1.5, onEnd: onImpacto });
+  const muzzle = muzzlePoint(hero.x, hero.y, dir.x, dir.y);
+  arena.playerShot({ x: muzzle.x, y: muzzle.y, dir, vel: 220, alcance: distancia, dano: 0, cor: 0x9ad94f, escala: 1.5, onEnd: onImpacto });
 }
 
 function poca(c: AbilityCtx, x: number, y: number, o: { r: number; ms: number; cor: number; base: number; lento?: number; enfraquece?: boolean; poisons?: boolean }): void {

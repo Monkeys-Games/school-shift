@@ -6,6 +6,8 @@ import type { EnemyDef } from '@/data/types';
 import type { EnemyMark, SynergyTarget } from '@/systems/SynergyEffects';
 import type { EnemyBehavior } from './behaviors/types';
 import { SpriteAnimator } from './SpriteAnimator';
+import { depthForFeet } from '@/core/depthSort';
+import { GroundShadow } from '@/entities/GroundShadow';
 
 export interface EnemyMods {
   hp: number;
@@ -44,6 +46,7 @@ function placeholderScaleFor(def: EnemyDef): number {
  * Cada inimigo é UM comportamento com DUAS skins (Passado/Futuro) — GDD 6.1.
  */
 export class Enemy extends Phaser.Physics.Arcade.Sprite implements SynergyTarget {
+  private readonly shadow: GroundShadow;
   def: EnemyDef;
   behavior!: EnemyBehavior;
   hp: number;
@@ -108,7 +111,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements SynergyTarget
     scene.add.existing(this);
     scene.physics.add.existing(this);
     this.setCollideWorldBounds(true);
-    this.setDepth(5);
+    this.shadow = new GroundShadow(scene);
     const scale = placeholderScaleFor(def);
     const placeholder = this.placeholderKey(era);
     const frame = scene.textures.getFrame(placeholder);
@@ -154,6 +157,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements SynergyTarget
     super.preUpdate(time, delta);
     const body = this.body as Phaser.Physics.Arcade.Body | null;
     const moving = !!body && !this.scene.physics.world.isPaused && body.velocity.lengthSq() > 1;
+    if (body) this.sortByFeet(body);
     this.animator.update(moving, this.facing.x, this.facing.y);
   }
 
@@ -247,7 +251,13 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements SynergyTarget
     this.scene.time.delayedCall(60, () => this.restoreTint());
   }
 
+  private sortByFeet(body: Phaser.Physics.Arcade.Body): void {
+    this.setDepth(depthForFeet(body.bottom));
+    this.shadow.follow(body, this.visible);
+  }
+
   override destroy(fromScene?: boolean): void {
+    this.shadow.destroy();
     this.behavior?.onDestroy?.(this);
     for (const o of this.extras) o.destroy();
     this.extras = [];
