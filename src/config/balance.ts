@@ -81,6 +81,8 @@ export const BALANCE = {
     tamanho: 4,
     /** Ao voltar para a história: HP = máx(HP atual, 50% do máximo). */
     hpMinimoAoEntrar: 0.5,
+    openingTeamBaseWeight: 1,
+    openingTeamWeightPerSynergy: 1,
   },
 
   roleta: {

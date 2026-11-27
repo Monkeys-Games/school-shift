@@ -34,10 +34,17 @@ export function drawKeycapHint(scene: Phaser.Scene, x: number, y: number, conten
   return container;
 }
 
-function drawKeycap(scene: Phaser.Scene, keys: string): Phaser.GameObjects.Container {
-  const label = chalkText(scene, 0, 0, keys, { size: 8, color: INK.giz }).setOrigin(0.5);
+export interface KeycapStyle {
+  text: string;
+  stroke: number;
+}
+
+const DEFAULT_KEYCAP_STYLE: KeycapStyle = { text: INK.giz, stroke: COLORS.giz };
+
+export function drawKeycap(scene: Phaser.Scene, keys: string, style: KeycapStyle = DEFAULT_KEYCAP_STYLE): Phaser.GameObjects.Container {
+  const label = chalkText(scene, 0, 0, keys, { size: 8, color: style.text }).setOrigin(0.5);
   const width = label.width + KEYCAP_PADDING_X * 2;
-  const cap = scene.add.rectangle(0, 0, width, KEYCAP_HEIGHT, COLORS.lousa).setStrokeStyle(1, COLORS.giz);
+  const cap = scene.add.rectangle(0, 0, width, KEYCAP_HEIGHT, COLORS.lousa).setStrokeStyle(1, style.stroke);
   const shadow = scene.add.rectangle(0, 2, width, KEYCAP_HEIGHT, COLORS.lousaBorda);
   return scene.add.container(0, 0, [shadow, cap, label]).setSize(width, KEYCAP_HEIGHT);
 }

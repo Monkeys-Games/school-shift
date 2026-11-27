@@ -79,10 +79,6 @@ export const ACTION_NAMES: Record<RebindableAction, string> = {
   dash: 'Dash',
   timeShift: 'Ir para a aula',
   partySwap: 'Trocar aluno',
-  hero1: 'Aluno 1',
-  hero2: 'Aluno 2',
-  hero3: 'Aluno 3',
-  hero4: 'Aluno 4',
   interact: 'Interagir',
 };
 
@@ -119,16 +115,37 @@ export function bindHint(def: BindOption, o: Opcoes): string {
   return isOneHandLocked(def.action, o.umaMao) ? ONE_HAND_HINT : BIND_HINT;
 }
 
-export function bindValueLabel(def: BindOption, o: Opcoes, selectedSlot: BindSlot | null, capturing: boolean): string {
+export interface BindSlotView {
+  label: string;
+  selected: boolean;
+  empty: boolean;
+}
+
+const EMPTY_SLOT = '-';
+const CAPTURING_SLOT = '...';
+
+export function bindSlots(def: BindOption, o: Opcoes, selectedSlot: BindSlot | null, capturing: boolean): BindSlotView[] {
   const codes = effectiveBinds(o.binds, o.umaMao)[def.action];
-  const slots = [0, 1] as const;
-  return slots
-    .map((slot) => {
-      const code = codes[slot];
-      const name = capturing && slot === selectedSlot ? '...' : code ? keyLabel(code) : '-';
-      return slot === selectedSlot ? `[${name}]` : name;
-    })
+  return ([0, 1] as const).map((slot) => {
+    const code = codes[slot];
+    const selected = slot === selectedSlot;
+    const label = capturing && selected ? CAPTURING_SLOT : code ? keyLabel(code) : EMPTY_SLOT;
+    return { label, selected, empty: !code && !(capturing && selected) };
+  });
+}
+
+export function bindValueLabel(def: BindOption, o: Opcoes, selectedSlot: BindSlot | null, capturing: boolean): string {
+  return bindSlots(def, o, selectedSlot, capturing)
+    .map((slot) => (slot.selected ? `[${slot.label}]` : slot.label))
     .join(' / ');
+}
+
+export function sliderPercent(def: SliderOption, o: Opcoes): string {
+  return `${Math.round(def.get(o) * 100)}%`;
+}
+
+export function sliderFraction(def: SliderOption, o: Opcoes): number {
+  return Math.min(1, Math.max(0, (def.get(o) - def.min) / (def.max - def.min)));
 }
 
 export const OPTIONS: OptionDef[] = [
@@ -303,9 +320,8 @@ export function optionValueLabel(def: OptionDef, o: Opcoes, extra: { telaCheia?:
     case 'toggle':
       return def.get(o) ? 'Ligado' : 'Desligado';
     case 'slider': {
-      const v = def.get(o);
-      const cheios = Math.round(((v - def.min) / (def.max - def.min)) * 10);
-      return `${'■'.repeat(cheios)}${'□'.repeat(10 - cheios)} ${Math.round(v * 100)}%`;
+      const cheios = Math.round(sliderFraction(def, o) * 10);
+      return `${'■'.repeat(cheios)}${'□'.repeat(10 - cheios)} ${sliderPercent(def, o)}`;
     }
     case 'action':
       if (def.action === 'restaurarTeclas') return 'Enter';

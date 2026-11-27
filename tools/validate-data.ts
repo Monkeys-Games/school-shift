@@ -166,6 +166,25 @@ for (const s of scenes) {
   }
 }
 
+const credits = read('credits.json');
+if (credits.length === 0) fail('credits.json', 'a equipe precisa de pelo menos uma pessoa');
+for (const [i, c] of credits.entries()) {
+  const w = `credits.json item ${i + 1}`;
+  if (typeof c.nome !== 'string' || c.nome.trim() === '') fail(w, 'nome vazio');
+  if (typeof c.funcao !== 'string' || c.funcao.trim() === '') fail(w, 'funcao vazia');
+  const previous = credits[i - 1];
+  if (previous && String(previous.nome).localeCompare(String(c.nome), 'pt-BR') > 0) fail(w, `fora da ordem alfabética (${c.nome} antes de ${previous.nome})`);
+}
+
+const endings = read('endings.json');
+uniqueIds('endings.json', endings);
+for (const e of endings) {
+  const w = `endings.json ${e.id}`;
+  oneOf(w, 'id', e.id, ['fimDaAula', 'derrota']);
+  if (typeof e.titulo !== 'string' || e.titulo.length === 0) fail(w, 'titulo vazio');
+  if (!Array.isArray(e.linhas) || e.linhas.some((l: unknown) => typeof l !== 'string')) fail(w, 'linhas precisa ser uma lista de textos');
+}
+
 if (heroIds.size < 6) fail('heroes.json', 'a turma precisa de pelo menos 6 alunos (party 4 + 2 na carteira)');
 
 if (errors.length > 0) {

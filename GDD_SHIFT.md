@@ -229,7 +229,7 @@ No Presente a party é **visível**: os 4 alunos "na história" ficam **de pé a
 | XP / nível | **Compartilhado** ("Nível da Lenda"). Ninguém fica para trás. |
 | Cooldowns | Zerados ao entrar. |
 
-**Party inicial:** na Aula de Abertura da run o professor pede *"quatro voluntários"*; o jogador escolhe 4 dos 8 (o jogo sugere 1 tank, 1 dano à distância, 1 controle, 1 corpo a corpo). Na primeira run (tutorial) os 4 são fixos. ⚠️ DECISÃO ASSUMIDA (DA-29)
+**Party inicial:** na Aula de Abertura da run o professor pede *"quatro voluntários"* e oferece 3 equipes, cada uma com sua história (opção da cena, com Moral): (1) **Voluntários**: Dona Cida, Kenji, Lívia e Duda (1 tank, 1 dano à distância, 1 controle, 1 corpo a corpo); (2) **Party da última vitória**: a party que venceu o chefe final na run anterior; (3) **Equipe aleatória** com peso para combos (mais sinergias possíveis, mais chance; sempre com pelo menos 1 Par). Enquanto o jogador não tiver vencido o chefe final, a opção 2 é trocada por outra equipe aleatória. ⚠️ DECISÃO ASSUMIDA (DA-29, DA-33)
 
 **MVP (turma de 6):** só 2 alunos ficam na carteira, então só existe 1 dupla possível; as opções diferem em tag, Exagero e Moral, não em quem entra.
 
@@ -340,7 +340,7 @@ Se o último herói vivo cair **com Giz em 100**, o sinal da escola toca, o mund
 
 | Item | Valor |
 |---|---|
-| Input | `ShiftRight` → próximo aluno vivo da party (ciclo pelos 4) ✅ confirmado pelo time · alternativas `E` (próximo), `1`–`4` (direto), roda do mouse · gamepad `RB` |
+| Input | `ShiftRight` → próximo aluno vivo da party (ciclo pelos 4) ✅ confirmado pelo time · alternativa `E` (próximo), também no modo uma mão · sem roda do mouse e sem `1`–`4` · gamepad `RB` (DA-32) |
 | Cooldown global | **0,8 s** |
 | Animação de troca | 150 ms (sai em poof de giz, entra "desenhado") |
 | Invulnerabilidade | 250 ms a partir do input |
@@ -816,7 +816,7 @@ Formato: fala do professor (incompleta) → opções. Cada opção: **Dupla que 
 
 > **Professor:** "Boa noite, pessoal. Acorda aí, Rafa. Última aula do semestre, então vou contar a melhor história que eu sei. E vou precisar de **quatro voluntários**…"
 
-1. **Escolha dos voluntários:** os 8 alunos aparecem com retrato, arquétipo e papel; o jogador escolhe 4 (sugestão padrão: Dona Cida, Kenji, Lívia, Duda). Os escolhidos vão até a lousa.
+1. **Escolha dos voluntários:** depois da era, a cena normal da abertura mostra 3 equipes completas, cada uma ligada a uma das opções da cena (texto, tag, Exagero e Moral): Voluntários (Dona Cida, Kenji, Lívia, Duda), Party da última vitória (ou outra equipe aleatória, enquanto o chefe final não foi vencido, DA-33) e uma equipe aleatória com peso para combos. A história cita 2 alunos da equipe. Os escolhidos vão até a lousa.
 2. **Escolha da era:**
 
 | Opção | Resultado |
@@ -824,7 +824,7 @@ Formato: fala do professor (incompleta) → opções. Cada opção: **Dupla que 
 | A) "…a nossa história começa num reino antigo chamado **Aurora**, onde um rei sem rosto roubou a memória do povo." | Cap. 1 = **Passado**. Duda ❗ ("Tem espada?"), Jonas 💪 |
 | B) "…a nossa história começa numa cidade do futuro chamada **Neo-Aurora**, onde uma corporação apaga o passado de todo mundo." | Cap. 1 = **Futuro**. Kenji 💡 ("Tem robô?"), Lívia 👀 |
 
-A abertura de capítulo **sempre** inclui, em seguida, uma cena normal (com roleta).
+A abertura de capítulo **sempre** inclui, em seguida, uma cena normal (com roleta). No Cap. 1 essa cena é a escolha da equipe (acima). Nas aberturas do Cap. 2 e 3, a 1ª opção mantém a party do capítulo anterior e as outras 2 chamam uma dupla; todas têm Moral. A Moral é da party inteira e fica ativa até o fim da run; a da Aula de Abertura é a primeira. Toda abertura mostra 3 opções: se a cena não tiver histórias suficientes com Moral nova, completa com histórias de Moral já ativa (escolher uma delas não dá Moral nova).
 
 #### Cena 1 — A Ponte do Desfiladeiro (Passado)
 
@@ -1462,8 +1462,7 @@ Regra de ouro: **nenhuma ação exige segurar Shift**; toda ação em Shift tem 
 | Habilidade | Clique direito | `K` | `Y` / `△` | Sim |
 | Dash | Espaço | `L` | `A` / `✕` | Sim |
 | **Troca de Linha Temporal** | **Left Shift** | `T` | **LB** (esquerda = tempo) | Sim |
-| **Troca de Personagem** (próximo) | **Right Shift** | `E`, roda do mouse | **RB** (direita = party) | Sim |
-| Aluno direto | `1` `2` `3` `4` | — | D-pad ← ↑ → ↓ | Sim |
+| **Troca de Personagem** (próximo) | **Right Shift** | `E` (DA-32) | **RB** (direita = party) | Sim |
 | Interagir | `F` | — | `B` / `○` | Sim |
 | Pausa | `P` | `Esc` (fora de tela cheia) | Start | Não |
 | Presente: escolher opção | `1`–`3` (`4` com a Quarta Opção) / clique | Setas + Enter | D-pad + `A` | — |
@@ -1492,7 +1491,7 @@ Regra de ouro: **nenhuma ação exige segurar Shift**; toda ação em Shift tem 
 │ Morais: ? ? ✓                         └────┘ └────┘ └────┘ └────┘           │
 │                                       ████▒▒ ██▒▒▒▒ █████▒ ███▒▒▒           │
 └────────────────────────────────────────────────────────────────────────────┘
-  CIDA = em campo (moldura maior)  ·  anel de CD global ao redor do próximo retrato  ·  1–4 trocam direto
+  CIDA = em campo (moldura maior)  ·  anel de CD global ao redor do próximo retrato
 ```
 
 **Presente — Narração**
@@ -1571,7 +1570,7 @@ Regra de ouro: **nenhuma ação exige segurar Shift**; toda ação em Shift tem 
 
 ### 14.3 Onboarding: Left × Right Shift nos primeiros 60 s
 
-A primeira run começa com a **"Primeira Aula"** (roteirizada, depois vira run normal). Os 4 voluntários são fixos nela (Dona Cida, Kenji, Lívia, Duda); a escolha livre aparece a partir da 2ª run. Cada Shift é ensinado **quando o jogador precisa dele**.
+A primeira run começa com a **"Primeira Aula"** (roteirizada, depois vira run normal). Os Voluntários (Dona Cida, Kenji, Lívia, Duda, o Quarteto Ciclo Completo) são a 1ª opção da abertura; o jogador pode trocar por outra equipe, e aí o tutorial do Quarteto não acontece nessa run. Cada Shift é ensinado **quando o jogador precisa dele**.
 
 | Tempo | O que acontece | O que o jogador aprende |
 |---|---|---|
@@ -1589,7 +1588,7 @@ Reforços: os keycaps ficam visíveis na HUD nas 3 primeiras salas; se o jogador
 | Área | Recurso |
 |---|---|
 | **Daltonismo** | Tags com **forma + ícone + cor** (▲ ■ ◆ ● ✖); telégrafos inimigos usam forma e animação, não só vermelho; filtro opcional Protanopia/Deuteranopia/Tritanopia na HUD; paleta testada com simulador de daltonismo |
-| **Alternativa ao Shift** | `T`/`E` ativos por padrão; modo uma mão; rebind total; gamepad LB/RB; opção "Shift alterna em vez de disparar" desnecessária (já é toque único) |
+| **Alternativa ao Shift** | `T`/`E` ativos por padrão (a troca de aluno é só Right Shift ou `E`, DA-32); modo uma mão; rebind total; gamepad LB/RB; opção "Shift alterna em vez de disparar" desnecessária (já é toque único) |
 | **Flashes** | "Reduzir flashes": transição vira fade de 300 ms, sem aberração cromática, sem flash da Troca Perfeita, screen shake desligado; aviso de fotossensibilidade na primeira execução |
 | **Movimento** | Desligar screen shake e zoom de câmera separadamente |
 | **Leitura** | Texto em 2 tamanhos (8/16 px); texto do Presente nunca avança sozinho; contraste mínimo 4,5:1 nas caixas |
@@ -1778,7 +1777,7 @@ O resultado da roleta é **sorteado pelo stream `roleta` no início do giro**; o
 3. **Disparo no keydown, ignorando `e.repeat`.** Nunca depender de keyup do Shift: no Windows, com os dois Shifts pressionados, soltar um pode **não** gerar keyup. Limpar o estado de teclas no `blur`.
 4. **`preventDefault`** nas teclas mapeadas (evita rolagem com Espaço/setas e atalhos); listener com `{ passive: false }`. **Nunca** mapear combinações com Ctrl (Ctrl+W fecha a aba, Ctrl+Shift+Q/W/T são atalhos do navegador).
 5. **Foco do canvas:** `tabindex="0"` no canvas, foco no primeiro clique, overlay "Clique para continuar" quando perder o foco; `user-select: none` e `touch-action: none` no container.
-6. **Shift + clique:** Shift+clique pode iniciar seleção de texto ou abrir link em nova janela → `preventDefault` em `mousedown`. No **Firefox, Shift + clique direito força o menu de contexto nativo** mesmo com `contextmenu` cancelado → a Habilidade também aceita `K`; documentar na dica de controles. Shift + roda do mouse vira rolagem horizontal (`deltaX`) → somar `deltaX` e `deltaY` ao usar a roda para trocar herói.
+6. **Shift + clique:** Shift+clique pode iniciar seleção de texto ou abrir link em nova janela → `preventDefault` em `mousedown`. No **Firefox, Shift + clique direito força o menu de contexto nativo** mesmo com `contextmenu` cancelado → a Habilidade também aceita `K`; documentar na dica de controles.
 7. **Teclas de Aderência (Windows):** 5 toques em Shift abrem o diálogo do sistema (o navegador **não** consegue bloquear). Mitigações: (a) `E`/`T` ativos por padrão; (b) contador de toques em Shift: ≥ 4 em 3 s → dica não-bloqueante "Use `E` para trocar"; (c) auto-pausa em `blur`/`visibilitychange` (o diálogo rouba o foco); (d) texto no tutorial e em Opções explicando como desativar o atalho em *Configurações → Acessibilidade → Teclado*; (e) CD global do Right Shift (0,8 s) reduz o ritmo natural de toques. Validar no Dia 1 se outra tecla entre os Shifts zera a contagem do Windows — se sim, documentar como dica. **Segurar Right Shift por 8 s ativa as Teclas de Filtragem** → reforça a regra "nunca segurar Shift".
 8. **ABNT2:** o Right Shift é mais curto por causa da tecla `/?` (`code: 'IntlRo'`), fácil de apertar sem querer. Oferecer em Opções "Usar a tecla `/?` como troca de personagem" (desligado por padrão). **Notebooks** sem Right Shift confortável: alternativas já ativas.
 9. **Tela cheia:** o navegador consome `Esc` para sair de tela cheia → pausar também no evento `fullscreenchange`; `P` é a pausa principal.
@@ -2086,9 +2085,11 @@ Escala 1–5 quando aplicável; perguntas abertas no fim.
 | DA-25 | 5 tags = 5 matérias; cada tag é a favorita de 1–2 alunos | 7.1 | 3 tags (menos conteúdo) |
 | DA-26 | Variação leve de stats por era (projéteis/HP ±10%) | 6.2 | Stats idênticos |
 | DA-27 | Pipeline 3D → pixel no Blender, condicionado ao spike do D1–D2 | 11.10 | Pixel art à mão |
-| DA-29 | Jogador escolhe os 4 voluntários iniciais (fixos no tutorial) | 3.1, 7.6 | Party inicial sorteada |
+| DA-29 | Abertura da run oferece 3 equipes com história e Moral: Voluntários, Party da última vitória e equipe aleatória com peso para combos | 3.1, 7.6 | Party inicial fixa no tutorial |
 | DA-30 | Twist: a etiqueta da caixa de giz foi escrita pelo próprio Teodoro (laço no tempo) | 10.4 | Sem twist; só o mistério do Esquecimento |
 | DA-31 | Sinergias são core: 8 Traços (1 por aluno), níveis Par/Trio/Quarteto, Coringas (Bené e Rafa) e garantia de 1 Par por run; só efeito de combate, fora da narração | 3.3.5, 5.3 | Só os 8 Pares |
+| DA-32 | Troca de aluno só pelo Right Shift ou pelo `E`: sem roda do mouse e sem `1`–`4` (troca direta) | 3.3.1, 14.1 | Roda do mouse e `1`–`4` também trocam |
+| DA-33 | Party da última vitória: o save guarda a party que venceu o chefe final e a oferece na abertura da run seguinte. Pendente: o chefe B3 já existe, mas ainda falta o caminho jogável até ele e o balanceamento; até lá, a vaga é outra equipe aleatória | 3.1, 7.6, 15.3 | Party da última run, vencida ou não |
 
 (DA-13 foi substituída pela confirmação C-03; a DA-27 foi confirmada pela C-05; o número DA-28 não é usado.)
 
@@ -2119,7 +2120,7 @@ Escala 1–5 quando aplicável; perguntas abertas no fim.
 |---|---|---|
 | Mover / Atacar / Habilidade / Dash | WASD / Clique esq. / Clique dir. / Espaço | Setas / J / K / L |
 | **Ir para a aula (tempo)** | **Left Shift** (precisa de Giz cheio) | T · LB |
-| **Trocar de aluno (party de 4)** | **Right Shift** (cicla) | E · roda do mouse · 1–4 · RB |
+| **Trocar de aluno (party de 4)** | **Right Shift** (cicla) | E · RB |
 | Pausa | P | Esc |
 
 **Core loop:** lutar → trocar de aluno (Right Shift, habilidade de entrada, Troca Perfeita) → limpar sala (Giz, XP, Notas) → escolher caminho no mapa → com Giz cheio, Left Shift → narrar (tag, dupla de alunos que entra, Exagero, Moral oculta) → roleta 3+1 → 2 alunos voltam para a carteira e 2 entram na história → voltar à ação. 3 capítulos (Passado, Futuro, Convergência) com chefe; run de 15–20 min; Estrelas Douradas desbloqueiam melhorias e cenas.
@@ -2166,7 +2167,7 @@ Efeitos colaterais dessas mudanças, já aplicados: 2 arquétipos novos (Alquimi
 | F09 | Exploit | Enxame (6 corpos, custo 2) rendia 12 de Giz por grupo e podia lotar uma onda inteira | O grupo conta como 1 abate; máx. 1 Enxame por onda | 6.2, 8.4 |
 | F10 | Lacuna | O buff Paradoxo adiciona ponteiros, mas a roleta só definia 4 a 90° | 6 ponteiros a 60° | 7.2 |
 | F11 | Lacuna | A mesma roleta podia dar o mesmo buff 2×; e não havia saída quando todos os buffs de uma tag/raridade estavam no limite | Sorteio sem repetição + regra de fallback | 7.1 |
-| F12 | Design | Morais reaproveitadas em várias cenas podiam ser escolhidas de novo na mesma run sem efeito (escolha "vazia" e invisível) | O sistema não oferece opção com Moral já ativa | 7.3, 7.6 |
+| F12 | Design | Morais reaproveitadas em várias cenas podiam ser escolhidas de novo na mesma run sem efeito (escolha "vazia" e invisível) | O sistema não oferece opção com Moral já ativa; exceção: nas aberturas de capítulo, que sempre mostram 3 opções, as vagas que faltarem são completadas com Moral já ativa, por último | 7.3, 7.6 |
 | F13 | Inconsistência | Ficha do Vilão com "até 3 ícones", mas um capítulo pode gerar 4–6 buffs inimigos | Mostra os 4 mais recentes + contador | 3.1 (Q5) |
 | F14 | Balanceamento | Turma Unida (+10% por aluno vivo) sem limite: com party de 4, daria +40% de redução de dano | Máx. +30% | 7.2 |
 | F15 | Código | Comentário dizia "cyrb53", mas a função de hash é FNV-1a | Comentário corrigido | 15.3 |

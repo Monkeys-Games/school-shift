@@ -76,6 +76,19 @@ export interface BuffDef {
   efeitos: BuffEffect[];
 }
 
+export interface CreditDef {
+  nome: string;
+  funcao: string;
+}
+
+export type EndingId = 'fimDaAula' | 'derrota';
+
+export interface EndingDef {
+  id: EndingId;
+  titulo: string;
+  linhas: string[];
+}
+
 export interface MoralDef {
   id: string;
   nome: string;

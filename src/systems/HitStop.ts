@@ -1,4 +1,4 @@
-import Phaser from 'phaser';
+import type Phaser from 'phaser';
 import { HitStopClock } from '@/core/combatJuice';
 
 export class HitStop {
@@ -33,7 +33,7 @@ export class HitStop {
 
   private thaw(): void {
     this.frozen = false;
-    this.scene.physics.resume();
     this.scene.time.paused = false;
+    if (this.scene.physics.world) this.scene.physics.resume();
   }
 }

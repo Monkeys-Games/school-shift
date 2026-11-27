@@ -1,12 +1,13 @@
 import Phaser from 'phaser';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH, SCENE_KEYS } from '@/config/constants';
-import { ACTION_NAMES, OPTION_TABS, bindHint, bindValueLabel, optionValueLabel, optionsOf, stepOption, type BindOption, type OptionDef, type OptionTab } from '@/config/options';
+import { ACTION_NAMES, OPTION_TABS, bindHint, bindSlots, optionValueLabel, optionsOf, sliderFraction, sliderPercent, stepOption, type BindOption, type OptionDef, type OptionTab } from '@/config/options';
 import type { Action } from '@/config/binds';
 import { Subscriptions } from '@/core/EventBus';
 import { assignKey, clearKey, defaultBinds, isOneHandLocked, type BindSlot, type RebindFailure, type RebindResult } from '@/core/keyBindings';
 import { keyLabel, loadKeyboardLayout } from '@/core/keyNames';
 import { applyBinds, bus, input, save } from '@/core/services';
 import { applyAudio, applyColorFilters, applyDisplay, applyFps, isFullscreen, toggleFullscreen } from '@/ui/display';
+import { drawKeySlots, drawSliderBar, drawToggle } from '@/ui/optionWidgets';
 import { chalkText, INK } from '@/ui/text';
 
 export interface OptionsData {
@@ -16,19 +17,29 @@ export interface OptionsData {
 interface Row {
   label: Phaser.GameObjects.Text;
   value: Phaser.GameObjects.Text;
-  def?: OptionDef;
+  widget?: Phaser.GameObjects.Container;
+  def: OptionDef;
 }
 
-const PANEL = { x: 24, y: 20, w: GAME_WIDTH - 48, h: GAME_HEIGHT - 40 };
-const TABS_Y = PANEL.y + 38;
-const TAB_RULE_Y = TABS_Y + 11;
-const ROW_Y0 = TAB_RULE_Y + 13;
-const FOOTER_Y = PANEL.y + PANEL.h - 12;
-const HINT_BOTTOM = FOOTER_Y - 7;
-const ROW_H = 15;
-const VISIBLE_ROWS = 9;
-const LABEL_X = PANEL.x + 28;
-const VALUE_X = PANEL.x + 190;
+interface TabView {
+  box: Phaser.GameObjects.Rectangle;
+  text: Phaser.GameObjects.Text;
+}
+
+const PANEL = { x: 12, y: 12, w: GAME_WIDTH - 24, h: GAME_HEIGHT - 24 };
+const TITLE_Y = PANEL.y + 18;
+const TITLE_UNDERLINE = { width: 84, offsetY: 11 } as const;
+const TABS_Y = PANEL.y + 48;
+const TAB = { height: 16, gap: 8, activeAlpha: 0.14, idleStrokeAlpha: 0.3 } as const;
+const ROW_Y0 = TABS_Y + 25;
+const ROW_H = 18;
+const VISIBLE_ROWS = 7;
+const LABEL_X = PANEL.x + 36;
+const VALUE_RIGHT = PANEL.x + PANEL.w - 32;
+const SLIDER_SPLIT_X = VALUE_RIGHT - 50;
+const HIGHLIGHT = { width: PANEL.w - 44, alpha: 0.09 } as const;
+const HINT_BOX = { y: PANEL.y + PANEL.h - 37, height: 24, alpha: 0.35 } as const;
+const FOOTER_Y = PANEL.y + PANEL.h - 11;
 const TABS_ROW = -1;
 const STATUS_MS = 2500;
 const ACTIVATE_CODES = ['Enter', 'NumpadEnter', 'Space'];
@@ -61,10 +72,12 @@ export class OptionsScene extends Phaser.Scene {
   private capturing = false;
   private status = '';
   private statusTimer?: Phaser.Time.TimerEvent;
-  private tabTexts: Phaser.GameObjects.Text[] = [];
+  private tabs: TabView[] = [];
+  private highlight!: Phaser.GameObjects.Rectangle;
   private rows: Row[] = [];
   private cursor!: Phaser.GameObjects.Text;
   private hint!: Phaser.GameObjects.Text;
+  private hintBox!: Phaser.GameObjects.Rectangle;
   private moreAbove!: Phaser.GameObjects.Text;
   private moreBelow!: Phaser.GameObjects.Text;
   private onKeyDown = (e: KeyboardEvent) => {
@@ -86,14 +99,16 @@ export class OptionsScene extends Phaser.Scene {
 
     this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, COLORS.noite, 0.7).setInteractive();
     this.add.rectangle(PANEL.x + PANEL.w / 2, PANEL.y + PANEL.h / 2, PANEL.w, PANEL.h, COLORS.lousa).setStrokeStyle(4, COLORS.lousaBorda);
-    chalkText(this, GAME_WIDTH / 2, PANEL.y + 16, 'OPÇÕES', { size: 14, align: 'center' }).setOrigin(0.5);
+    chalkText(this, GAME_WIDTH / 2, TITLE_Y, 'Opções', { size: 16, align: 'center', color: INK.dourado }).setOrigin(0.5);
+    this.add.rectangle(GAME_WIDTH / 2, TITLE_Y + TITLE_UNDERLINE.offsetY, TITLE_UNDERLINE.width, 1, COLORS.giz, 0.5);
     this.createTabs();
-    this.add.rectangle(GAME_WIDTH / 2, TAB_RULE_Y, PANEL.w - 40, 1, COLORS.giz, 0.25);
 
+    this.highlight = this.add.rectangle(GAME_WIDTH / 2, 0, HIGHLIGHT.width, ROW_H - 1, COLORS.giz, HIGHLIGHT.alpha).setVisible(false);
     this.cursor = chalkText(this, 0, 0, '▸', { size: 10, color: INK.dourado }).setOrigin(1, 0.5);
-    this.moreAbove = chalkText(this, PANEL.x + PANEL.w - 16, ROW_Y0 - 6, '▲', { size: 7, color: INK.apagado }).setOrigin(0.5);
-    this.moreBelow = chalkText(this, PANEL.x + PANEL.w - 16, ROW_Y0 + (VISIBLE_ROWS - 1) * ROW_H + 6, '▼', { size: 7, color: INK.apagado }).setOrigin(0.5);
-    this.hint = chalkText(this, GAME_WIDTH / 2, HINT_BOTTOM, '', { size: 8, color: INK.apagado, align: 'center', wrap: PANEL.w - 40 }).setOrigin(0.5, 1);
+    this.moreAbove = chalkText(this, PANEL.x + PANEL.w - 16, ROW_Y0 - 7, '▲', { size: 7, color: INK.apagado }).setOrigin(0.5);
+    this.moreBelow = chalkText(this, PANEL.x + PANEL.w - 16, ROW_Y0 + (VISIBLE_ROWS - 1) * ROW_H + 7, '▼', { size: 7, color: INK.apagado }).setOrigin(0.5);
+    this.hintBox = this.add.rectangle(GAME_WIDTH / 2, HINT_BOX.y, HIGHLIGHT.width, HINT_BOX.height, COLORS.noite, HINT_BOX.alpha);
+    this.hint = chalkText(this, GAME_WIDTH / 2, HINT_BOX.y, '', { size: 8, color: INK.apagado, align: 'center', wrap: HIGHLIGHT.width - 16 }).setOrigin(0.5);
     chalkText(this, GAME_WIDTH / 2, FOOTER_Y, '↑↓ escolher · ←→ mudar · Enter confirmar · Esc voltar', {
       size: 7,
       color: INK.apagado,
@@ -106,11 +121,14 @@ export class OptionsScene extends Phaser.Scene {
   }
 
   private createTabs(): void {
-    const tabW = (PANEL.w - 40) / OPTION_TABS.length;
-    this.tabTexts = OPTION_TABS.map((tab, i) => {
-      const text = chalkText(this, PANEL.x + 20 + tabW * (i + 0.5), TABS_Y, tab.label, { size: 10, align: 'center' }).setOrigin(0.5);
-      text.setInteractive({ useHandCursor: true }).on('pointerup', () => this.openTab(tab.id, TABS_ROW));
-      return text;
+    const tabW = HIGHLIGHT.width / OPTION_TABS.length;
+    const left = GAME_WIDTH / 2 - HIGHLIGHT.width / 2;
+    this.tabs = OPTION_TABS.map((tab, i) => {
+      const x = left + tabW * (i + 0.5);
+      const box = this.add.rectangle(x, TABS_Y, tabW - TAB.gap, TAB.height, COLORS.giz, 0);
+      const text = chalkText(this, x, TABS_Y, tab.label, { size: 9, align: 'center' }).setOrigin(0.5);
+      box.setInteractive({ useHandCursor: true }).on('pointerup', () => this.openTab(tab.id, TABS_ROW));
+      return { box, text };
     });
   }
 
@@ -145,10 +163,6 @@ export class OptionsScene extends Phaser.Scene {
     return this.row >= 0 ? this.defs()[this.row] : undefined;
   }
 
-  private isBackRow(index: number): boolean {
-    return index === this.rows.length - 1;
-  }
-
   private isFullscreenRow(def: OptionDef | undefined): boolean {
     return def?.kind === 'action' && def.action === 'telaCheia';
   }
@@ -166,23 +180,19 @@ export class OptionsScene extends Phaser.Scene {
     for (const row of this.rows) {
       row.label.destroy();
       row.value.destroy();
+      row.widget?.destroy();
     }
     this.rows = this.defs().map((def, i) => this.createRow(def, i));
-    const back = chalkText(this, LABEL_X, 0, 'Voltar', { size: 9 }).setOrigin(0, 0.5);
-    back.setInteractive({ useHandCursor: true });
-    back.on('pointerover', () => this.setRow(this.rows.length - 1));
-    back.on('pointerup', () => this.close());
-    this.rows.push({ label: back, value: chalkText(this, 0, 0, '', { size: 9 }) });
     this.row = Math.min(this.row, this.rows.length - 1);
     this.refresh();
   }
 
   private createRow(def: OptionDef, index: number): Row {
     const label = chalkText(this, LABEL_X, 0, def.label, { size: 9 }).setOrigin(0, 0.5);
-    const value = chalkText(this, VALUE_X, 0, '', { size: 9 }).setOrigin(0, 0.5);
+    const value = chalkText(this, VALUE_RIGHT, 0, '', { size: 9 }).setOrigin(1, 0.5);
     if (def.kind !== 'info') {
       const zone = new Phaser.Geom.Rectangle(-8, -3, PANEL.x + PANEL.w - 20 - LABEL_X, label.height + 6);
-      label.setInteractive(zone, Phaser.Geom.Rectangle.Contains);
+      label.setInteractive({ hitArea: zone, hitAreaCallback: Phaser.Geom.Rectangle.Contains, useHandCursor: true });
       label.on('pointerover', () => !this.capturing && this.setRow(index));
       label.on('pointerup', (pointer: Phaser.Input.Pointer) => this.click(def, index, pointer));
     }
@@ -194,13 +204,13 @@ export class OptionsScene extends Phaser.Scene {
     if (this.isFullscreenRow(def)) return toggleFullscreen();
     if (def.kind === 'action') return this.restoreBinds();
     if (def.kind === 'bind') return this.startCapture(def);
-    this.step(def.kind === 'slider' && pointer.worldX < VALUE_X + 40 ? -1 : 1);
+    this.step(def.kind === 'slider' && pointer.worldX < SLIDER_SPLIT_X ? -1 : 1);
   }
 
   private selectable(index: number): boolean {
     if (index === TABS_ROW) return true;
     const row = this.rows[index];
-    return !!row && row.def?.kind !== 'info';
+    return !!row && row.def.kind !== 'info';
   }
 
   private setRow(index: number): void {
@@ -243,7 +253,6 @@ export class OptionsScene extends Phaser.Scene {
 
   private confirm(): void {
     if (this.capturing) return;
-    if (this.isBackRow(this.row)) return this.close();
     if (this.row === TABS_ROW) return this.moveRow(1);
     const def = this.current();
     if (!def || this.isFullscreenRow(def)) return;
@@ -323,15 +332,26 @@ export class OptionsScene extends Phaser.Scene {
     this.moreAbove.setVisible(this.scrollTop > 0);
     this.moreBelow.setVisible(this.scrollTop + VISIBLE_ROWS < this.rows.length);
     this.refreshCursor();
-    this.hint.setText(this.hintText());
+    this.refreshHighlight();
+    const hint = this.hintText();
+    this.hint.setText(hint);
+    this.hintBox.setVisible(hint !== '');
+  }
+
+  private refreshHighlight(): void {
+    const slot = this.row - this.scrollTop;
+    const visible = this.row >= 0 && slot >= 0 && slot < VISIBLE_ROWS;
+    this.highlight.setVisible(visible).setY(ROW_Y0 + slot * ROW_H);
   }
 
   private refreshTabs(): void {
     OPTION_TABS.forEach((tab, i) => {
-      const text = this.tabTexts[i]!;
+      const { box, text } = this.tabs[i]!;
       const active = tab.id === this.tab;
-      text.setText(active ? `[${tab.label}]` : tab.label);
-      text.setColor(active ? (this.row === TABS_ROW ? INK.dourado : INK.giz) : INK.apagado);
+      const focused = active && this.row === TABS_ROW;
+      box.setFillStyle(COLORS.giz, active ? TAB.activeAlpha : 0);
+      box.setStrokeStyle(1, focused ? COLORS.dourado : COLORS.giz, active ? 0.7 : TAB.idleStrokeAlpha);
+      text.setColor(active ? INK.dourado : INK.apagado);
     });
   }
 
@@ -339,30 +359,40 @@ export class OptionsScene extends Phaser.Scene {
     const slot = index - this.scrollTop;
     const visible = slot >= 0 && slot < VISIBLE_ROWS;
     const y = ROW_Y0 + slot * ROW_H;
+    row.widget?.destroy();
+    row.widget = undefined;
     row.label.setVisible(visible).setY(y);
     row.value.setVisible(visible).setY(y);
     if (!visible) return;
     const selected = index === this.row;
-    const dimmed = row.def?.kind === 'info' || (row.def?.kind === 'bind' && isOneHandLocked(row.def.action, save.data.opcoes.umaMao));
+    const dimmed = row.def.kind === 'info' || (row.def.kind === 'bind' && isOneHandLocked(row.def.action, save.data.opcoes.umaMao));
     row.label.setColor(selected ? INK.dourado : dimmed ? INK.apagado : INK.giz);
-    if (!row.def) return;
+    row.widget = this.drawWidget(row.def, y, selected, dimmed);
+    row.value.setVisible(!row.widget);
+    if (row.widget) return;
     row.value.setText(this.valueText(row.def, selected)).setColor(selected ? INK.dourado : dimmed ? INK.apagado : INK.giz);
+  }
+
+  private drawWidget(def: OptionDef, y: number, selected: boolean, dimmed: boolean): Phaser.GameObjects.Container | undefined {
+    const o = save.data.opcoes;
+    if (def.kind === 'slider') return drawSliderBar(this, VALUE_RIGHT, y, sliderFraction(def, o), sliderPercent(def, o), selected);
+    if (def.kind === 'toggle') return drawToggle(this, VALUE_RIGHT, y, def.get(o), optionValueLabel(def, o), selected);
+    if (def.kind === 'bind') {
+      return drawKeySlots(this, VALUE_RIGHT, y, bindSlots(def, o, selected ? this.bindSlot : null, selected && this.capturing), dimmed);
+    }
+    return undefined;
   }
 
   private valueText(def: OptionDef, selected: boolean): string {
     const o = save.data.opcoes;
-    if (def.kind === 'bind') return bindValueLabel(def, o, selected ? this.bindSlot : null, selected && this.capturing);
     const value = optionValueLabel(def, o, { telaCheia: isFullscreen(), resolucao: `${this.game.canvas.width}×${this.game.canvas.height}` });
-    return selected && (def.kind === 'choice' || def.kind === 'slider') ? `◂ ${value} ▸` : value;
+    return selected && def.kind === 'choice' ? `◂ ${value} ▸` : value;
   }
 
   private refreshCursor(): void {
-    if (this.row === TABS_ROW) {
-      const tab = this.tabTexts[OPTION_TABS.findIndex((t) => t.id === this.tab)]!;
-      this.cursor.setPosition(tab.x - tab.displayWidth / 2 - 3, tab.y);
-      return;
-    }
-    const row = this.rows[this.row]!;
+    const row = this.rows[this.row];
+    this.cursor.setVisible(this.row !== TABS_ROW && !!row?.label.visible);
+    if (this.row === TABS_ROW || !row) return;
     this.cursor.setPosition(row.label.x - 4, row.label.y);
   }
 
