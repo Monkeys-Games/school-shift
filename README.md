@@ -40,6 +40,17 @@ tabela 8.3, pool do 6.4, Enxame = 1 abate, "A Virada" na 3ª onda). Limpar a sal
 (provisório) são resolvidos no mapa; **Sala de Aula** é visita grátis ao Presente. **Chefe** com fases (Left Shift bloqueado) → **Boletim** (revela Morais, zera a Ficha do Vilão) → Cap. 2 na era oposta → Cap. 3 (Convergência: a era inverte a cada
 retorno do Presente) → vitória com o **Fim da Aula** (Final A, desenhado a giz).
 
+**Abertura:** a logo da Monkeys Games cai quicando ("Monkeys Games apresenta"), depois a lousa mostra uma linha de giz que
+acompanha o carregamento ("Preparando a aula…") e a câmera se afasta da lousa até o menu.
+O som do navegador é liberado no primeiro clique ou tecla do jogador.
+
+**Tela inicial:** ilustração da sala (Passado à esquerda, Futuro à direita) com "School Shift" escrito na lousa e o menu no
+corredor: Começar a aula, Opções e Créditos (os controles ficam na aba Controles das Opções). Escolher qualquer item dá zoom na lousa e entra na tela; ao voltar, a
+câmera faz o caminho contrário e o cursor fica no item de onde o jogador saiu.
+
+**Créditos:** no Título, "Créditos" abre uma tela com a logo da Monkeys Games animada (cai, quica, flutua e pisca; parada com
+"Reduzir flashes"), a equipe e o agradecimento. A lista da equipe fica em `src/data/credits.json`.
+
 **Combate (GDD 5.2, 6.2, 6.3):** cada aluno tem ataque, **Habilidade** (clique direito / K, com recarga própria na HUD) e **Entrada**
 (Right Shift; +50% na Troca Perfeita) do seu kit. Cada inimigo tem comportamento próprio com telégrafo ≥ 0,4 s: Perseguidor, Atirador,
 Investida (sobe de marcha, atordoa ao bater), Enxame, Suporte (escudo nos aliados), Bombardeiro (pavio), Brutamontes (armadura frontal,
@@ -80,7 +91,8 @@ fixo com "Reduzir flashes"), elo entre os retratos e acorde sintetizado que cres
 fica no save (`diario.sinergias`) e rende Estrelas (Par 3, Trio 5, Quarteto 10).
 
 **Menu de Opções** (Título e pausa): abas Vídeo (preencher, que ocupa a janela toda com zoom inteiro e mostra o entorno da sala, ou escala inteira, com bordas; resolução interna, tela cheia, FPS), Áudio (volumes),
-Controles e Acessibilidade. Nova opção é uma linha em `src/config/options.ts`.
+Controles e Acessibilidade. Lousa cheia com abas em etiqueta, faixa na linha escolhida, barra de volume, chave liga/desliga e teclas
+desenhadas; Esc fecha. Nova opção é uma linha em `src/config/options.ts`.
 
 **Acessibilidade (A-14, GDD 14.1, 14.3, 14.4):**
 - **Troca de teclas** na aba Controles: Enter captura a próxima tecla, ←→ escolhe a tecla principal ou a alternativa, Backspace apaga,
@@ -119,6 +131,9 @@ src/
 │  ├─ animations.ts        nomes das animações do atlas e escolha por ação e direção
 │  ├─ timeTransitionFx.ts  curvas da transição do Left Shift (dessaturação, aberração, hue)
 │  ├─ combatJuice.ts       peso do golpe: hit-stop, tremor, faíscas e tamanho do número por tipo de acerto
+│  ├─ logoMotion.ts        queda, flutuação, sombra e piscada da logo nos créditos
+│  ├─ boardZoom.ts         conta do zoom da câmera na lousa da tela inicial
+│  ├─ introTimeline.ts     tempo da abertura e progresso da linha de giz do carregamento
 │  ├─ bossHealth.ts        fração da barra de vida do chefe (0 quando o golpe final passa do HP)
 │  ├─ reportCard.ts        os 3 números do Boletim (Salas, Abates, Notas)
 │  ├─ runEnding.ts         último capítulo e qual final aparece (Fim da Aula ou derrota)
@@ -130,7 +145,6 @@ src/
 │  ├─ debugHeroCycle.ts    atalho de teste Z + X: próximo aluno da turma em campo (temporário)
 │  ├─ keyBindings.ts       troca de teclas, modo uma mão e saneamento das teclas do save
 │  ├─ keyNames.ts          nome de cada tecla na tela (segue o layout do teclado)
-│  ├─ controlsSummary.ts   texto de controles do Título a partir das teclas atuais
 │  ├─ colorFilters.ts      matrizes de cor dos filtros de daltonismo
 │  ├─ onboarding.ts        quando cada dica do tutorial aparece e some
 │  ├─ onboardingHints.ts   texto, tecla e posição de cada dica
@@ -148,11 +162,14 @@ src/
 ├─ entities/               Hero (um corpo, troca o def no Right Shift), Enemy (atributos e status),
 │                          SpriteAnimator (animação do atlas ou placeholder, caixa de colisão fixa; heróis de 64 px em escala 0,5)
 │  └─ behaviors/           um comportamento por inimigo: basic (E01–E06), elites (EL1, EL2), bosses (B1–B3)
-├─ scenes/                 Boot, Preload, Title, Classroom (Presente), World (ação), Hud, Map, Boletim, RunEnd, Options
+├─ scenes/                 Boot, Preload, Title, Classroom (Presente), World (ação), Hud, Map, Boletim, RunEnd, Options, Credits (logo da Monkeys animada e equipe)
 ├─ shaders/                pipelines de WebGL (aberração cromática da transição, ColorFilterPipeline do daltonismo)
 ├─ ui/                     texto "a giz", relógio da aula (GDD 9.6), menus navegáveis, opções de vídeo, synergyFeedback (anel e ícone),
-│                          keycapHint (balão de dica com a tecla desenhada), chalkDoodles (sino, rachadura, estrela e giz desenhados)
-└─ data/                   heroes, buffs, morals, enemyBuffs, enemies, bosses, synergies, endings (.json) + scenes/*.json (cenas narrativas)
+│                          keycapHint (balão de dica com a tecla desenhada), optionWidgets (barra, chave e teclas das Opções), pauseOverlay (quadro da pausa),
+│                          chalkDoodles (sino, rachadura, estrela e giz desenhados),
+│                          titleBackdrop (ilustração da tela inicial), boardTransition (zoom na lousa ao entrar e sair das telas do menu),
+│                          introSequence (abertura do jogo)
+└─ data/                   heroes, buffs, morals, enemyBuffs, enemies, bosses, synergies, credits, endings (.json) + scenes/*.json (cenas narrativas)
                            + rooms/*.json (templates de sala 30×17 tiles: 6 de combate, arena, vazia)
 tests/                     Vitest
 tools/validate-data.ts     roda no build

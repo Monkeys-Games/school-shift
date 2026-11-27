@@ -166,6 +166,16 @@ for (const s of scenes) {
   }
 }
 
+const credits = read('credits.json');
+if (credits.length === 0) fail('credits.json', 'a equipe precisa de pelo menos uma pessoa');
+for (const [i, c] of credits.entries()) {
+  const w = `credits.json item ${i + 1}`;
+  if (typeof c.nome !== 'string' || c.nome.trim() === '') fail(w, 'nome vazio');
+  if (typeof c.funcao !== 'string' || c.funcao.trim() === '') fail(w, 'funcao vazia');
+  const previous = credits[i - 1];
+  if (previous && String(previous.nome).localeCompare(String(c.nome), 'pt-BR') > 0) fail(w, `fora da ordem alfabética (${c.nome} antes de ${previous.nome})`);
+}
+
 const endings = read('endings.json');
 uniqueIds('endings.json', endings);
 for (const e of endings) {

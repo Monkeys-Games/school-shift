@@ -39,6 +39,7 @@ export function initialScaleConfig(): Phaser.Types.Core.ScaleConfig {
 export function initDisplay(g: Phaser.Game): void {
   game = g;
   for (const scene of g.scene.scenes) {
+    scene.events.on(Phaser.Scenes.Events.READY, () => setupScene(scene));
     scene.events.on(Phaser.Scenes.Events.CREATE, () => setupScene(scene));
   }
   let t: number | undefined;

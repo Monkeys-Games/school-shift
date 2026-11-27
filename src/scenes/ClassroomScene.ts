@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { enterFromBoard } from '@/ui/boardTransition';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH, RARIDADES, RARIDADE_INFO, SCENE_KEYS, TAG_INFO, type Era } from '@/config/constants';
 import { Subscriptions } from '@/core/EventBus';
 import type { PresentMotivo } from '@/core/events';
@@ -33,6 +34,7 @@ const BRAKE_HINT = { x: GAME_WIDTH / 2 + 60, y: 182 };
 export class ClassroomScene extends Phaser.Scene {
   private s!: Session;
   private motivo: PresentMotivo = 'voluntario';
+  private fromBoard = false;
   private step: Step = 'NARRACAO';
   private stepAt = 0;
   private subs = new Subscriptions();
@@ -53,8 +55,9 @@ export class ClassroomScene extends Phaser.Scene {
     super(SCENE_KEYS.classroom);
   }
 
-  init(data: { motivo?: PresentMotivo }): void {
+  init(data: { motivo?: PresentMotivo; fromBoard?: boolean }): void {
     this.motivo = data.motivo ?? 'voluntario';
+    this.fromBoard = !!data.fromBoard;
     this.spinning = false;
     this.braking = false;
     this.built = this.chosen = this.wheel = undefined;
@@ -66,6 +69,7 @@ export class ClassroomScene extends Phaser.Scene {
 
     this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x2a2420);
     this.add.rectangle(GAME_WIDTH / 2, 118, GAME_WIDTH - 16, 220, COLORS.lousa).setStrokeStyle(4, COLORS.lousaBorda);
+    if (this.fromBoard) enterFromBoard(this);
 
     const titulo =
       this.motivo === 'abertura'

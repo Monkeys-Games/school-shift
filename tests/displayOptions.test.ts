@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { computeLayout, MAX_BACK_W } from '@/core/displayLayout';
-import { OPTIONS, bindHint, bindValueLabel, optionValueLabel, optionsOf, stepOption, OPTION_TABS, type BindOption } from '@/config/options';
+import { OPTIONS, bindHint, bindSlots, bindValueLabel, optionValueLabel, optionsOf, sliderFraction, stepOption, OPTION_TABS, type BindOption, type SliderOption } from '@/config/options';
 import { defaultSave, migrate } from '@/core/SaveManager';
 
 describe('computeLayout', () => {
@@ -100,6 +100,25 @@ describe('accessibility and controls options (A-14)', () => {
     expect(bindValueLabel(row, o, 1, false)).toBe('Espaço / [L]');
     expect(bindValueLabel(row, o, 0, true)).toBe('[...] / L');
     expect(bindValueLabel(find('bind.attack') as BindOption, o, 1, false)).toBe('J / [-]');
+  });
+
+  it('describes each key slot so the menu can draw it as a keycap', () => {
+    const o = defaultSave().opcoes;
+    expect(bindSlots(find('bind.dash') as BindOption, o, 1, false)).toEqual([
+      { label: 'Espaço', selected: false, empty: false },
+      { label: 'L', selected: true, empty: false },
+    ]);
+    expect(bindSlots(find('bind.attack') as BindOption, o, null, false)[1]).toEqual({ label: '-', selected: false, empty: true });
+    expect(bindSlots(find('bind.attack') as BindOption, o, 1, true)[1]).toEqual({ label: '...', selected: true, empty: false });
+  });
+
+  it('turns a volume into the filled share of the chalk bar', () => {
+    const o = defaultSave().opcoes;
+    const geral = find('audio.geral') as SliderOption;
+    geral.set(o, 0.9);
+    expect(sliderFraction(geral, o)).toBeCloseTo(0.9);
+    geral.set(o, 0);
+    expect(sliderFraction(geral, o)).toBe(0);
   });
 
   it('shows the one-hand keys and explains why they are locked', () => {

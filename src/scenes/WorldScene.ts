@@ -29,7 +29,6 @@ import { showSynergyFeedback } from '@/ui/synergyFeedback';
 import type { SynergyLevel } from '@/data/types';
 import { chalkText, INK } from '@/ui/text';
 import { baseZoom } from '@/ui/display';
-import { MenuList } from '@/ui/menu';
 import { TimeTransitionFx } from '@/systems/TimeTransitionFx';
 import { returnHueStartDegrees } from '@/core/timeTransitionFx';
 import { openOptions } from '@/scenes/OptionsScene';
@@ -39,6 +38,9 @@ import { shakeIntensity } from '@/core/combatJuice';
 import { HitStop } from '@/systems/HitStop';
 import { bossHealthFraction } from '@/core/bossHealth';
 import { DebugHeroCycle } from '@/systems/DebugHeroCycle';
+import { PauseOverlay } from '@/ui/pauseOverlay';
+import { returnToTitle } from '@/ui/boardTransition';
+import { relogio } from '@/ui/clock';
 
 const ENXAME_TAMANHO = 6;
 const HIT_IFRAMES_MS = 250;
@@ -77,9 +79,7 @@ export class WorldScene extends Phaser.Scene {
   private hitStop!: HitStop;
   private juice!: CombatJuice;
   private fx!: CombatFx;
-  private pauseText!: Phaser.GameObjects.Text;
-  private pauseMenu!: MenuList;
-  private pauseBg!: Phaser.GameObjects.Rectangle;
+  private pauseOverlay!: PauseOverlay;
   /** Fator do efeito de zoom da câmera (1 = normal); o zoom real é baseZoom() × fator. */
   private zoomFx = { f: 1 };
   private tempMods: TempMod[] = [];
@@ -137,31 +137,15 @@ export class WorldScene extends Phaser.Scene {
     this.buildRoomFor(this.node); // sala de entrada vazia no início do capítulo
 
     this.transitionFx = new TimeTransitionFx(this, this.cameras.main);
-    this.pauseBg = this.add.rectangle(GAME_WIDTH / 2, 135, GAME_WIDTH, 270, COLORS.noite, 0.65).setDepth(99).setVisible(false);
-    this.pauseText = chalkText(this, GAME_WIDTH / 2, 96, 'PAUSA', { size: 14, align: 'center' })
-      .setOrigin(0.5)
-      .setDepth(100)
-      .setVisible(false);
-    this.pauseMenu = new MenuList(
-      this,
-      GAME_WIDTH / 2,
-      124,
-      [
-        { label: () => 'Continuar', onConfirm: () => this.togglePause() },
-        {
-          label: () => 'Opções',
-          onConfirm: () => {
-            this.pauseMenu.enabled = false;
-            openOptions(this);
-          },
-        },
-        { label: () => 'Voltar ao título (perde a aula)', onConfirm: () => this.voltarAoTitulo() },
-      ],
-      { size: 10, spacing: 16, width: 220 },
-    )
-      .setDepth(100)
-      .setVisible(false);
-    this.events.on('options:closed', () => (this.pauseMenu.enabled = true));
+    this.pauseOverlay = new PauseOverlay(this, {
+      resume: () => this.togglePause(),
+      options: () => {
+        this.pauseOverlay.menuEnabled = false;
+        openOptions(this);
+      },
+      quit: () => this.voltarAoTitulo(),
+    });
+    this.events.on('options:closed', () => (this.pauseOverlay.menuEnabled = true));
 
     this.bindInput();
     this.events.on(Phaser.Scenes.Events.RESUME, () => {
@@ -181,7 +165,7 @@ export class WorldScene extends Phaser.Scene {
     });
 
     this.scene.launch(SCENE_KEYS.hud);
-    this.playReturn(); // a run/capítulo começa vindo da Aula de Abertura (estado RETORNO)
+    this.events.once(Phaser.Scenes.Events.CREATE, () => this.startChapter());
   }
 
   update(time: number, delta: number): void {
@@ -795,14 +779,27 @@ export class WorldScene extends Phaser.Scene {
     });
   }
 
-  /** Transição de retorno (GDD 3.2.3) — também usada no início de cada capítulo. */
+  private startChapter(): void {
+    if (!this.scene.isActive()) return;
+    this.beginReturn();
+    this.finishReturn();
+  }
+
   private playReturn(): void {
+    const eraFlipped = this.beginReturn();
+    const reduzir = save.data.opcoes.reduzirFlashes;
+    const ms = reduzir ? BALANCE.timeShift.reduzirFlashesMs : BALANCE.timeShift.retornoMs;
+    this.tweenZoom(1, ms);
+    const hueStartDegrees = returnHueStartDegrees(this.era, eraFlipped);
+    this.transitionFx.play({ direction: 'return', durationMs: ms, reduceFlashes: reduzir, hueStartDegrees });
+    this.time.delayedCall(ms, () => this.finishReturn());
+  }
+
+  private beginReturn(): boolean {
     const { run } = this.s;
     this.emTransicao = true;
     this.s.party.bloquear('transicao');
     bus.emit('time:returnStart');
-
-    // Convergência (Cap. 3): cada retorno do Presente inverte a era (GDD 3.4).
     const eraFlipped = this.voltandoDoPresente && run.capitulo === 3 && run.era !== null;
     if (eraFlipped) this.setEra(this.era === 'PASSADO' ? 'FUTURO' : 'PASSADO');
     this.voltandoDoPresente = false;
@@ -810,24 +807,19 @@ export class WorldScene extends Phaser.Scene {
     this.hero.setEra(this.era);
     this.hero.setDef(hero(activeHeroId(run)));
     if (this.scene.isSleeping(SCENE_KEYS.hud)) this.scene.wake(SCENE_KEYS.hud);
+    return eraFlipped;
+  }
 
-    const reduzir = save.data.opcoes.reduzirFlashes;
-    const ms = reduzir ? BALANCE.timeShift.reduzirFlashesMs : BALANCE.timeShift.retornoMs;
-    this.tweenZoom(1, ms);
-    const hueStartDegrees = returnHueStartDegrees(this.era, eraFlipped);
-    this.transitionFx.play({ direction: 'return', durationMs: ms, reduceFlashes: reduzir, hueStartDegrees });
-
-    this.time.delayedCall(ms, () => {
-      const now = this.time.now;
-      this.physics.resume();
-      this.emTransicao = false;
-      this.s.party.desbloquear('transicao');
-      this.s.time.send('retornoConcluido', now);
-      this.invulUntil = now + BALANCE.timeShift.invulRetornoMs;
-      for (const e of this.arena.ativos()) e.atordoadoAte = Math.max(e.atordoadoAte, now + BALANCE.timeShift.atordoamentoInimigosMs);
-      bus.emit('time:returnEnd');
-      if (!this.node) this.openMap(); // início do capítulo: escolher o primeiro nó
-    });
+  private finishReturn(): void {
+    const now = this.time.now;
+    this.physics.resume();
+    this.emTransicao = false;
+    this.s.party.desbloquear('transicao');
+    this.s.time.send('retornoConcluido', now);
+    this.invulUntil = now + BALANCE.timeShift.invulRetornoMs;
+    for (const e of this.arena.ativos()) e.atordoadoAte = Math.max(e.atordoadoAte, now + BALANCE.timeShift.atordoamentoInimigosMs);
+    bus.emit('time:returnEnd');
+    if (!this.node) this.openMap();
   }
 
   // ------------------------------------------------------------------ buffs e Morais no mundo
@@ -957,10 +949,8 @@ export class WorldScene extends Phaser.Scene {
     if (this.emTransicao) return;
     this.hitStop.release();
     this.pausado = !this.pausado;
-    this.pauseText.setVisible(this.pausado);
-    this.pauseMenu.setVisible(this.pausado);
-    this.pauseBg.setVisible(this.pausado);
-    if (this.pausado) this.pauseMenu.select(0);
+    if (this.pausado) this.showPause();
+    else this.hidePause();
     if (this.pausado) {
       this.physics.pause();
       this.time.paused = true;
@@ -972,9 +962,25 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
+  private showPause(): void {
+    this.scene.bringToTop();
+    this.pauseOverlay.show(this.pauseInfo());
+  }
+
+  private hidePause(): void {
+    this.pauseOverlay.hide();
+    if (this.scene.isActive(SCENE_KEYS.hud)) this.scene.bringToTop(SCENE_KEYS.hud);
+  }
+
+  private pauseInfo(): string {
+    const { run } = this.s;
+    const era = run.era === 'FUTURO' ? 'Neo-Aurora' : 'Aurora';
+    return `Cap. ${run.capitulo} · ${era} · ◷ ${relogio(run.capitulo, run.camada)}`;
+  }
+
   private voltarAoTitulo(): void {
     if (this.pausado) this.togglePause(); // solta física, relógio e tweens antes de sair
-    this.scene.start(SCENE_KEYS.title);
+    returnToTitle(this);
   }
 
   /** Tremor de câmera respeitando a opção de acessibilidade. */
