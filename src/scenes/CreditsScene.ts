@@ -46,7 +46,7 @@ export class CreditsScene extends Phaser.Scene {
     const cx = GAME_WIDTH / 2;
     this.add.rectangle(cx, GAME_HEIGHT / 2, GAME_WIDTH - 24, GAME_HEIGHT - 24, COLORS.lousa).setStrokeStyle(4, COLORS.lousaBorda);
     this.animated = !save.data.opcoes.reduzirFlashes;
-    this.startedAt = this.time.now;
+    this.startedAt = this.game.loop.time;
 
     this.shadow = this.add.ellipse(cx, LOGO_Y + SHADOW_OFFSET_Y, SHADOW_WIDTH, SHADOW_HEIGHT, 0x000000, 0.35);
     this.eyelids = this.drawEyelids();
