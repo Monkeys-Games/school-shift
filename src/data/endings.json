@@ -1,0 +1,12 @@
+[
+  {
+    "id": "fimDaAula",
+    "titulo": "Fim da Aula",
+    "linhas": ["Continua na próxima aula."]
+  },
+  {
+    "id": "derrota",
+    "titulo": "A história acabou… por hoje.",
+    "linhas": []
+  }
+]

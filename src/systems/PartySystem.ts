@@ -91,7 +91,7 @@ export class PartySystem {
     this.ultimoAcertoEm = now;
   }
 
-  /** Right Shift / E / roda: próximo aluno vivo, em ciclo. */
+  /** Right Shift / E: próximo aluno vivo, em ciclo. */
   swapNext(now: number): boolean {
     this.bus.emit('party:swapRequested');
     const next = this.nextAliveIndex();

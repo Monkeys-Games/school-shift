@@ -10,10 +10,6 @@ export const REBINDABLE_ACTIONS = [
   'dash',
   'timeShift',
   'partySwap',
-  'hero1',
-  'hero2',
-  'hero3',
-  'hero4',
   'interact',
 ] as const satisfies readonly Action[];
 export type RebindableAction = (typeof REBINDABLE_ACTIONS)[number];
@@ -134,7 +130,6 @@ export function preferShiftKeys(codes: readonly string[]): readonly string[] {
   return shifts.length > 0 ? shifts : codes;
 }
 
-export function preferNonShiftKeys(codes: readonly string[]): readonly string[] {
-  const others = codes.filter((code) => !isShiftCode(code));
-  return others.length > 0 ? others : codes;
+export function nonShiftKeys(codes: readonly string[]): readonly string[] {
+  return codes.filter((code) => !isShiftCode(code));
 }

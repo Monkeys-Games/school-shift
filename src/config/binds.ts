@@ -11,10 +11,6 @@ export const ACTIONS = [
   'dash',
   'timeShift',
   'partySwap',
-  'hero1',
-  'hero2',
-  'hero3',
-  'hero4',
   'interact',
   'pause',
   // Presente (sala de aula)
@@ -37,11 +33,7 @@ export const DEFAULT_BINDS: Binds = {
   skill: ['KeyK'], // + clique direito (Firefox: Shift+clique direito abre menu nativo → K)
   dash: ['Space', 'KeyL'],
   timeShift: ['ShiftLeft', 'KeyT'],
-  partySwap: ['ShiftRight', 'KeyE'], // + roda do mouse
-  hero1: ['Digit1'],
-  hero2: ['Digit2'],
-  hero3: ['Digit3'],
-  hero4: ['Digit4'],
+  partySwap: ['ShiftRight', 'KeyE'],
   interact: ['KeyF'],
   pause: ['KeyP', 'Escape'],
   option1: ['Digit1', 'Numpad1'],

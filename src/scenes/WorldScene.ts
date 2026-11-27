@@ -37,6 +37,7 @@ import { CombatFx } from '@/combat/CombatFx';
 import { CombatJuice } from '@/combat/CombatJuice';
 import { shakeIntensity } from '@/core/combatJuice';
 import { HitStop } from '@/systems/HitStop';
+import { bossHealthFraction } from '@/core/bossHealth';
 import { DebugHeroCycle } from '@/systems/DebugHeroCycle';
 
 const ENXAME_TAMANHO = 6;
@@ -124,7 +125,7 @@ export class WorldScene extends Phaser.Scene {
     this.juice = new CombatJuice(
       this,
       {
-        hitStop: (ms) => this.hitStop.request(ms),
+        hitStop: (ms) => this.requestHitStop(ms),
         shake: (spec) => this.shake(spec.durationMs, shakeIntensity(spec, GAME_WIDTH)),
         options: () => ({ screenShake: save.data.opcoes.tremorTela, hitStop: save.data.opcoes.hitStop }),
       },
@@ -444,8 +445,10 @@ export class WorldScene extends Phaser.Scene {
     this.salaAtiva = false;
     run.xp += BALANCE.recompensas.xp.chefe;
     bus.emit('boss:defeated', { bossId: e.def.id });
+    this.updateBossBar();
     this.arena.clear();
     this.say(`${e.def.arquetipo} foi derrotado!`, INK.dourado);
+    this.hitStop.release();
     this.emTransicao = true;
     this.physics.pause();
     this.time.delayedCall(1500, () => {
@@ -485,14 +488,10 @@ export class WorldScene extends Phaser.Scene {
 
   private bindInput(): void {
     const ativo = (fn: () => void) => () => {
-      if (this.scene.isActive() && !this.pausado) fn();
+      if (this.scene.isActive() && !this.pausado && !this.emTransicao) fn();
     };
     const { party } = this.s;
     this.subs.add(bus.on('input:partySwap', ativo(() => party.swapNext(this.time.now))));
-    this.subs.add(bus.on('input:hero1', ativo(() => party.swapTo(0, this.time.now))));
-    this.subs.add(bus.on('input:hero2', ativo(() => party.swapTo(1, this.time.now))));
-    this.subs.add(bus.on('input:hero3', ativo(() => party.swapTo(2, this.time.now))));
-    this.subs.add(bus.on('input:hero4', ativo(() => party.swapTo(3, this.time.now))));
     this.subs.add(bus.on('input:timeShift', ativo(() => this.tryTimeShift())));
     this.subs.add(bus.on('input:attack', ativo(() => this.attack(null))));
     this.subs.add(bus.on('input:skill', ativo(() => this.skill(null))));
@@ -512,10 +511,6 @@ export class WorldScene extends Phaser.Scene {
       const ponto = new Phaser.Math.Vector2(p.worldX, p.worldY);
       if (p.rightButtonDown()) this.skill(ponto);
       else this.attack(ponto);
-    });
-    // GDD 15.4 (6): Shift + roda vira rolagem horizontal → soma deltaX e deltaY.
-    this.input.on('wheel', (_p: unknown, _o: unknown, dx: number, dy: number) => {
-      if (this.scene.isActive() && !this.pausado && dx + dy !== 0) party.swapNext(this.time.now);
     });
   }
 
@@ -704,10 +699,15 @@ export class WorldScene extends Phaser.Scene {
     this.bossBar = this.add.container(0, 0, [bg, fill, ...tracos, label]).setDepth(60);
   }
 
+  private requestHitStop(ms: number): void {
+    if (this.emTransicao) return;
+    this.hitStop.request(ms);
+  }
+
   private updateBossBar(): void {
     if (!this.boss || !this.bossBar) return;
     const fill = this.bossBar.getByName('fill') as Phaser.GameObjects.Rectangle;
-    fill.width = 240 * Math.max(0, this.boss.hp / this.boss.hpMax);
+    fill.width = 240 * bossHealthFraction(this.boss.hp, this.boss.hpMax);
     fill.setFillStyle(this.boss.invulneravel ? 0x808080 : COLORS.perigo);
   }
 
@@ -731,7 +731,7 @@ export class WorldScene extends Phaser.Scene {
     if (perfect) {
       this.shake(80, 2 / GAME_WIDTH);
       this.fx.perfectSwapRing(this.hero.x, this.hero.y);
-      if (save.data.opcoes.hitStop) this.hitStop.request(BALANCE.partySwap.trocaPerfeitaHitStopMs);
+      if (save.data.opcoes.hitStop) this.requestHitStop(BALANCE.partySwap.trocaPerfeitaHitStopMs);
     }
   }
 
