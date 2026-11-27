@@ -1,3 +1,5 @@
+from functools import partial
+
 from details_kit import stamp, stamp_turned
 
 FRONT_FACE_X = 25
@@ -25,17 +27,39 @@ SIDE_FACE = [
 ]
 
 
-def front_details(body, offsets, face_turns=0):
+FRONT_FACE_FUTURO = [
+    '.vv......vv.',
+    '000000000000',
+    '0+88888888+0',
+    '.0000000000.',
+] + FRONT_FACE[4:]
+SIDE_FACE_FUTURO = [
+    '.vvv..',
+    '.00000',
+    '.0888+',
+    '.00000',
+] + SIDE_FACE[4:]
+
+PASSADO_LOOK = {'front_face': FRONT_FACE, 'side_face': SIDE_FACE}
+FUTURO_LOOK = {'front_face': FRONT_FACE_FUTURO, 'side_face': SIDE_FACE_FUTURO}
+
+
+def front_details(look, body, offsets, face_turns=0):
     fx, fy = offsets['face']
     if face_turns:
-        stamp_turned(body, FRONT_FACE_X + fx, FRONT_FACE_Y + fy, FRONT_FACE, face_turns)
+        stamp_turned(body, FRONT_FACE_X + fx, FRONT_FACE_Y + fy, look['front_face'], face_turns)
         return
-    stamp(body, FRONT_FACE_X + fx, FRONT_FACE_Y + fy, FRONT_FACE)
+    stamp(body, FRONT_FACE_X + fx, FRONT_FACE_Y + fy, look['front_face'])
 
 
-def side_details(body, offsets, face_turns=0):
+def side_details(look, body, offsets, face_turns=0):
     fx, fy = offsets['face']
-    stamp(body, SIDE_FACE_X + fx, SIDE_FACE_Y + fy, SIDE_FACE)
+    stamp(body, SIDE_FACE_X + fx, SIDE_FACE_Y + fy, look['side_face'])
 
 
-DETAILS = {'down': front_details, 'side': side_details}
+def details_for(look):
+    return {'down': partial(front_details, look), 'side': partial(side_details, look)}
+
+
+DETAILS = details_for(PASSADO_LOOK)
+DETAILS_FUTURO = details_for(FUTURO_LOOK)

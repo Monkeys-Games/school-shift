@@ -18,8 +18,9 @@ importlib.reload(cida_model)
 importlib.reload(pixel_rig)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(TOOLS_DIR)))
+ERA = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else 'passado'
 BLEND_PATH = os.path.join(ROOT, 'art', 'source', 'alunos', 'aluno_cida_passado.blend')
-RENDER_DIR = os.path.join(tempfile.gettempdir(), 'school_shift_blender', 'cida_passado')
+RENDER_DIR = os.path.join(tempfile.gettempdir(), 'school_shift_blender', f'cida_{ERA}')
 
 SCEPTRE_PARTS = [
     'sceptre_shaft', 'sceptre_band_low', 'sceptre_band_high', 'sceptre_knob', 'sceptre_star_vertical',
@@ -51,7 +52,7 @@ def posed(pose=None):
 DETAIL_ANCHORS = {'face': ('head', (0, -10.5, 44)), 'chest': ('chest', (0, -8, 30))}
 FEET = ['boot_-1', 'boot_1']
 REST_FRAME = 1
-PREFIX = 'aluno_cida_passado'
+PREFIX = f'aluno_cida_{ERA}'
 
 IDLE_FRAMES = [11, 12, 13, 14]
 IDLE_DURATIONS = [250, 200, 200, 250]
@@ -260,14 +261,16 @@ ANIMATIONS = {
 
 
 def main():
-    cida_model.build()
+    cida_model.build(ERA)
     rig, rest_local = pixel_rig.build_rig(PIVOTS, DETAIL_ANCHORS)
     pixel_rig.key_all(rig, rest_local, FEET, keyed_poses(), cida_model.TOGGLED_PARTS)
     scene = bpy.context.scene
     scene.frame_start = REST_FRAME
     scene.frame_end = DEATH_FRAMES[-1]
     count = pixel_rig.render_animations(RENDER_DIR, ANIMATIONS, REST_FRAME, list(DETAIL_ANCHORS), VIEWS)
-    bpy.ops.wm.save_as_mainfile(filepath=BLEND_PATH)
+    scene.frame_set(REST_FRAME)
+    if ERA == 'passado':
+        bpy.ops.wm.save_as_mainfile(filepath=BLEND_PATH)
     print('rendered', count, 'frames to', RENDER_DIR)
 
 
