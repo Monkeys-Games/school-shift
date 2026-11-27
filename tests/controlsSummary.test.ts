@@ -7,7 +7,7 @@ describe('titleControls', () => {
     expect(titleControls(defaultBinds())).toEqual([
       'WASD mover · Clique/J atacar · Clique dir./K habilidade · Espaço/L dash',
       'L-SHIFT / T  →  ir para a aula (precisa de Giz cheio)',
-      'R-SHIFT / E / roda / 1–4  →  trocar de aluno',
+      'R-SHIFT / E  →  trocar de aluno',
       'P / Esc  →  pausa',
     ]);
   });
@@ -16,15 +16,15 @@ describe('titleControls', () => {
     const [combat, time, swap] = titleControls(effectiveBinds(defaultBinds(), true));
     expect(combat).toBe('WASD mover · Clique/F atacar · Clique dir./R habilidade · Espaço dash');
     expect(time).toContain('Q  →');
-    expect(swap.startsWith('E / roda')).toBe(true);
+    expect(swap).toBe('E  →  trocar de aluno');
   });
 
-  it('shows rebound keys and lists heroes one by one when they leave the digit row', () => {
+  it('shows rebound keys, including an extra key for the party swap', () => {
     const binds = defaultBinds();
     binds.attack = ['KeyU'];
-    binds.hero2 = ['KeyZ'];
+    binds.partySwap = ['ShiftRight', 'KeyZ'];
     const [combat, , swap] = titleControls(binds);
     expect(combat).toContain('Clique/U atacar');
-    expect(swap).toContain('1 Z 3 4');
+    expect(swap).toBe('R-SHIFT / Z  →  trocar de aluno');
   });
 });

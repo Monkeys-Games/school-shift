@@ -3,10 +3,9 @@ import { BALANCE } from '@/config/balance';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH, SCENE_KEYS } from '@/config/constants';
 import { Subscriptions } from '@/core/EventBus';
 import type { ShiftDenyReason } from '@/core/events';
-import { preferNonShiftKeys } from '@/core/keyBindings';
 import { keysLabel } from '@/core/keyNames';
 import type { OnboardingHint } from '@/core/onboarding';
-import { hintContent, type HintAnchor } from '@/core/onboardingHints';
+import { hintContent, stickyKeysTip, type HintAnchor } from '@/core/onboardingHints';
 import { activeBinds, bus, save, session, type Session } from '@/core/services';
 import { ENEMY_BUFFS, hero } from '@/data/content';
 import type { HeroId, SynergyLevel } from '@/data/types';
@@ -209,8 +208,7 @@ export class HudScene extends Phaser.Scene {
   }
 
   private stickyKeysText(): string {
-    const binds = activeBinds();
-    return `Muitos Shifts seguidos? Use ${keysLabel(preferNonShiftKeys(binds.partySwap))} para trocar e ${keysLabel(preferNonShiftKeys(binds.timeShift))} para a aula.`;
+    return stickyKeysTip(activeBinds());
   }
 
   private showOnboardingHint(hint: OnboardingHint): void {

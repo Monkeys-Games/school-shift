@@ -492,10 +492,6 @@ export class WorldScene extends Phaser.Scene {
     };
     const { party } = this.s;
     this.subs.add(bus.on('input:partySwap', ativo(() => party.swapNext(this.time.now))));
-    this.subs.add(bus.on('input:hero1', ativo(() => party.swapTo(0, this.time.now))));
-    this.subs.add(bus.on('input:hero2', ativo(() => party.swapTo(1, this.time.now))));
-    this.subs.add(bus.on('input:hero3', ativo(() => party.swapTo(2, this.time.now))));
-    this.subs.add(bus.on('input:hero4', ativo(() => party.swapTo(3, this.time.now))));
     this.subs.add(bus.on('input:timeShift', ativo(() => this.tryTimeShift())));
     this.subs.add(bus.on('input:attack', ativo(() => this.attack(null))));
     this.subs.add(bus.on('input:skill', ativo(() => this.skill(null))));
@@ -515,10 +511,6 @@ export class WorldScene extends Phaser.Scene {
       const ponto = new Phaser.Math.Vector2(p.worldX, p.worldY);
       if (p.rightButtonDown()) this.skill(ponto);
       else this.attack(ponto);
-    });
-    // GDD 15.4 (6): Shift + roda vira rolagem horizontal → soma deltaX e deltaY.
-    this.input.on('wheel', (_p: unknown, _o: unknown, dx: number, dy: number) => {
-      if (this.scene.isActive() && !this.pausado && dx + dy !== 0) party.swapNext(this.time.now);
     });
   }
 

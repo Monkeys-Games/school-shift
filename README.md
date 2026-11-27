@@ -21,7 +21,7 @@ Node ≥ 22.6 (o validador roda TypeScript direto no Node).
 Título → **Aula de Abertura** (escolha da era) → narração com dupla chamada pelo nome → **roleta 3+1** com freio no Shift →
 cartas de buff + Ficha do Vilão → **ação** (ondas de inimigos) → Giz cheio → **Left Shift** congela o mundo e volta à aula
 (transição com dessaturação, aberração cromática, zoom e hue-shift da era; versão suave com "Reduzir flashes") →
-**recomposição da party** (regra do GDD 3.1 Q4) → retorno com invulnerabilidade. **Right Shift / E / roda / 1–4** trocam de aluno
+**recomposição da party** (regra do GDD 3.1 Q4) → retorno com invulnerabilidade. **Right Shift / E** trocam de aluno
 (CD global, Troca Perfeita, Entrada com CD por herói, troca forçada na morte). Party caída → Salvo pelo Sinal (com Giz cheio) ou derrota.
 
 **Atalho de teste (temporário):** na sala, apertar **Z + X** juntas coloca em campo o próximo dos 8 alunos da turma (ordem do
