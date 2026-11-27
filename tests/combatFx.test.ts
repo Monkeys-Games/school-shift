@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arrowHead, explosionAnim, explosionScale, fxEra, lengthInsideBounds, projectileAnim, smearPlacement, sparkAnim } from '@/core/combatFx';
+import { arrowHead, explosionAnim, explosionScale, fxEra, lengthInsideBounds, pixelScale, projectileAnim, smearPlacement, sparkAnim } from '@/core/combatFx';
 
 describe('combat fx', () => {
   describe('animation names from the fx atlas', () => {
@@ -43,27 +43,27 @@ describe('combat fx', () => {
       expect(p.y).toBeCloseTo(-10);
     });
 
-    it('scales with reach but stays readable on short and long swings', () => {
-      expect(smearPlacement(0, 0, 1, 0, 16).scale).toBeCloseTo(1);
-      expect(smearPlacement(0, 0, 1, 0, 4).scale).toBeCloseTo(0.75);
-      expect(smearPlacement(0, 0, 1, 0, 80).scale).toBeCloseTo(1.5);
+    it('grows in whole steps with reach and never shrinks below the drawn size', () => {
+      expect(smearPlacement(0, 0, 1, 0, 22).scale).toBe(1);
+      expect(smearPlacement(0, 0, 1, 0, 4).scale).toBe(1);
+      expect(smearPlacement(0, 0, 1, 0, 32).scale).toBe(2);
+      expect(smearPlacement(0, 0, 1, 0, 80).scale).toBe(2);
+    });
+  });
+
+  describe('pixel scale', () => {
+    it('rounds to whole numbers so every art pixel stays the same size', () => {
+      expect(pixelScale(2.5)).toBe(3);
+      expect(pixelScale(1.4)).toBe(1);
+      expect(pixelScale(0.3)).toBe(1);
     });
   });
 
   describe('explosion scale', () => {
-    it('makes the 32 px explosion cover the damage diameter', () => {
-      expect(explosionScale(16)).toBeCloseTo(1);
-      expect(explosionScale(40)).toBeCloseTo(2.5);
-    });
-  });
-
-  describe('arrow head', () => {
-    it('puts the tip at the end of the arrow and both wings behind it', () => {
-      const [tip, left, right] = arrowHead(0, 0, 100, 0, 10);
-      expect(tip).toEqual({ x: 100, y: 0 });
-      expect(left.x).toBeLessThan(100);
-      expect(right.x).toBeLessThan(100);
-      expect(left.y).toBeCloseTo(-right.y);
+    it('makes the 32 px explosion match the damage diameter in whole steps', () => {
+      expect(explosionScale(16)).toBe(1);
+      expect(explosionScale(32)).toBe(2);
+      expect(explosionScale(40)).toBe(3);
     });
   });
 
@@ -82,6 +82,16 @@ describe('combat fx', () => {
     it('returns zero for a body already against the wall or without direction', () => {
       expect(lengthInsideBounds(198, 50, 1, 0, room, 6)).toBe(0);
       expect(lengthInsideBounds(100, 50, 0, 0, room, 6)).toBe(0);
+    });
+  });
+
+  describe('arrow head', () => {
+    it('puts the tip at the end of the arrow and both wings behind it', () => {
+      const [tip, left, right] = arrowHead(0, 0, 100, 0, 10);
+      expect(tip).toEqual({ x: 100, y: 0 });
+      expect(left.x).toBeLessThan(100);
+      expect(right.x).toBeLessThan(100);
+      expect(left.y).toBeCloseTo(-right.y);
     });
   });
 });

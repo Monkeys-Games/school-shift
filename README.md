@@ -46,7 +46,7 @@ Vários acertos no mesmo quadro (explosão em grupo) dão um congelamento só.
 
 **Efeitos de combate (A-10):** o atlas `fx` entra no combate pela era: poof de giz na troca (FX03), faíscas no impacto (FX05,
 lascas no Passado e glitch no Futuro), rastro de golpe nos ataques corpo a corpo (FX06), projéteis do Kenji (flecha/raio), da
-Lívia (orbe rúnico/de dados) e a onda sonora do Rafa (FX07), e explosões do tamanho do raio de dano (FX08). A Troca Perfeita
+Lívia (orbe rúnico/de dados) e a onda sonora do Rafa (FX07), e explosões do tamanho da área de dano (FX08). A Troca Perfeita
 tem anel dourado (FX04, desenhado por código, some com "Reduzir flashes") e 2 quadros de congelamento. Os inimigos avisam o
 golpe com um cone no chão e a investida com uma seta (FX11). Sem o atlas, cada efeito volta ao desenho por código.
 
@@ -176,7 +176,9 @@ e capturam input. Novas cenas narrativas: basta soltar um `.json` em `src/data/s
 - **Efeitos de combate (A-10):** o atlas `fx` não trouxe o FX04, então o anel da Troca Perfeita segue desenhado por código; os
   "2 quadros de hit-stop" da Troca Perfeita (GDD 3.3.1) viraram 33 ms (`BALANCE.partySwap.trocaPerfeitaHitStopMs`, desligável em
   "Congelar no golpe"). A onda sonora do Rafa é um sprite que percorre o cone do golpe; o frasco da Tati, a torreta e o ricochete
-  não têm sprite no FX07 e continuam no placeholder. Projéteis com arte mantêm a caixa de colisão do placeholder.
+  não têm sprite no FX07 e continuam no placeholder. Projéteis com arte mantêm a caixa de colisão do placeholder. Os efeitos só
+  crescem em escala inteira, para os pixels da arte não ficarem desiguais: a explosão de raio 40 (80 px de dano) é desenhada com
+  96 px. Frames de 64 px no FX08 (B-06) deixariam o desenho mais perto da área de dano.
 - **Turma de 8 vs. 6** (F19): o corte fica em `TURMA`, em `src/data/content.ts`.
 - **Sinergias (A-18), números que o GDD não define:** Coquetel no Ringue dura 3 s como os outros Pares; o Reforço vale por 3 s depois
   de usar a Habilidade (cobre o tiro carregado do Kenji) e não afeta áreas de dano direto; "envenenado" é uma marca de 3 s nos

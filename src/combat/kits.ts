@@ -57,7 +57,7 @@ const KILL_ZONE_COLOR = 0x9fdcff;
 const GUARDIAN_WAVE_RADIUS = 48;
 const FREEZE_RADIUS = 48;
 const BLEED_TICK_MS = 1000;
-const PIERCING_ART_SCALE = 1.5;
+const PIERCING_ART_SCALE = 2;
 
 function embedShot(c: AbilityCtx): (e: Enemy) => void {
   return (e) => e.mark('embeddedShots', c.arena.now);
