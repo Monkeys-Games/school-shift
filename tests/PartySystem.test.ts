@@ -118,3 +118,22 @@ describe('PartySystem — recomposição (GDD 3.1 Q4)', () => {
     expect(run.party).toEqual(['jonas', 'bene', 'rafa', 'tati']);
   });
 });
+
+describe('PartySystem: entering the story and the Entry cooldown', () => {
+  it('brings a student back with at least half HP, cleared cooldowns and the newest entry order', () => {
+    const { run, party } = setup();
+    Object.assign(run.heroes.bene, { hp: 0, entradaProntaEm: 9000, habilidadeProntaEm: 9000 });
+    const newestBefore = run.contadorEntrada;
+    party.enterStory('bene');
+    expect(run.heroes.bene.hp).toBe(Math.ceil(run.heroes.bene.hpMax * 0.5));
+    expect(run.heroes.bene).toMatchObject({ entradaProntaEm: 0, habilidadeProntaEm: 0, entrouEm: newestBefore + 1 });
+  });
+
+  it('fires the Entry once and starts its 6 s cooldown', () => {
+    const { run, party, names } = setup();
+    expect(party.fireEntry('bene', 1000, false)).toBe(true);
+    expect(run.heroes.bene.entradaProntaEm).toBe(7000);
+    expect(party.fireEntry('bene', 6999, false)).toBe(false);
+    expect(names().filter((n) => n === 'party:entryFired')).toHaveLength(1);
+  });
+});
