@@ -2,8 +2,9 @@
 // (1) lista os alunos na carteira; (2) gera duplas distintas, preferindo alunos cuja tag favorita é
 // a tag da opção; (3) descarta opções cuja Moral já esteja ativa na run (F12).
 import { BALANCE } from '@/config/balance';
-import type { Tag } from '@/config/constants';
+import { FINAL_SCENE_ERA, type Tag } from '@/config/constants';
 import { carteira, type RunState } from '@/core/RunState';
+import { isFinalChapter } from '@/core/runEnding';
 import { shuffle, type RandomFn } from '@/core/Rng';
 import { drawWeightedTeams, type TeamWeight } from '@/core/teamDraw';
 import type { HeroDef, HeroId, NarrativeOption, NarrativeScene } from '@/data/types';
@@ -98,9 +99,7 @@ export class NarrationSystem {
   }
 
   private pickScene(run: RunState, rnd: RandomFn): NarrativeScene {
-    const daEra = this.scenes.filter((s) =>
-      run.capitulo === 3 ? true : s.era === run.era || s.era === 'QUALQUER',
-    );
+    const daEra = this.scenes.filter((s) => isSceneAvailable(s, run));
     const pool = daEra.length > 0 ? daEra : [...this.scenes];
     const novas = pool.filter((s) => !run.cenasUsadas.includes(s.id));
     const lista = novas.length > 0 ? novas : pool;
@@ -141,4 +140,9 @@ function allPairs(ids: HeroId[]): [HeroId, HeroId][] {
     for (let j = i + 1; j < ids.length; j++) out.push([ids[i], ids[j]]);
   }
   return out;
+}
+
+export function isSceneAvailable(scene: NarrativeScene, run: RunState): boolean {
+  if (scene.era === FINAL_SCENE_ERA) return isFinalChapter(run.capitulo);
+  return isFinalChapter(run.capitulo) || scene.era === run.era;
 }

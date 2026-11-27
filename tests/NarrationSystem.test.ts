@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import ponte from '@/data/scenes/passado_ponte.json';
 import mercado from '@/data/scenes/futuro_mercado.json';
+import convergencia from '@/data/scenes/convergencia.json';
 import { Rng } from '@/core/Rng';
 import { carteira } from '@/core/RunState';
 import type { HeroId, NarrativeScene } from '@/data/types';
-import { NarrationSystem, type BuiltOption, type OpeningKind } from '@/systems/NarrationSystem';
+import { isSceneAvailable, NarrationSystem, type BuiltOption, type OpeningKind } from '@/systems/NarrationSystem';
 import { heroDef, makeRun } from './helpers';
 
 const scenes = [ponte, mercado] as NarrativeScene[];
@@ -126,5 +127,44 @@ describe('NarrationSystem: chapter openings', () => {
     const { run, narration, cena } = buildOpening('chapterStart');
     narration.aplicarEscolha(run, cena.id, cena.opcoes[0]);
     expect(run.morais).toEqual([cena.opcoes[0].moral]);
+  });
+});
+
+describe('final chapter scene', () => {
+  const final = convergencia as NarrativeScene;
+  const past = ponte as NarrativeScene;
+  const future = mercado as NarrativeScene;
+
+  function runAt(capitulo: 1 | 2 | 3, era: 'PASSADO' | 'FUTURO') {
+    const run = makeRun();
+    run.capitulo = capitulo;
+    run.era = era;
+    return run;
+  }
+
+  it('keeps the final scene out of chapters 1 and 2', () => {
+    for (const capitulo of [1, 2] as const) {
+      expect(isSceneAvailable(final, runAt(capitulo, 'PASSADO'))).toBe(false);
+      expect(isSceneAvailable(final, runAt(capitulo, 'FUTURO'))).toBe(false);
+    }
+  });
+
+  it('allows the final scene and both eras in chapter 3', () => {
+    const run = runAt(3, 'PASSADO');
+    expect(isSceneAvailable(final, run)).toBe(true);
+    expect(isSceneAvailable(past, run)).toBe(true);
+    expect(isSceneAvailable(future, run)).toBe(true);
+  });
+
+  it('only offers scenes of the current era before chapter 3', () => {
+    expect(isSceneAvailable(past, runAt(1, 'PASSADO'))).toBe(true);
+    expect(isSceneAvailable(future, runAt(1, 'PASSADO'))).toBe(false);
+  });
+
+  it('never draws the final scene in chapter 1, whatever the seed', () => {
+    const narration = new NarrationSystem([past, future, final], heroDef);
+    for (const seed of ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']) {
+      expect(narration.build(runAt(1, 'PASSADO'), new Rng(seed).stream('narracao')).id).not.toBe(final.id);
+    }
   });
 });

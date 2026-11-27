@@ -1,5 +1,5 @@
 // Tipos dos JSONs de conteúdo (data-driven, GDD 15.3). tools/validate-data.ts valida os arquivos.
-import type { BuffEffectType, BuffTrigger, Era, Raridade, Stat, Tag } from '@/config/constants';
+import type { BuffEffectType, BuffTrigger, Era, FINAL_SCENE_ERA, Raridade, Stat, Tag } from '@/config/constants';
 
 export type HeroId = 'cida' | 'kenji' | 'livia' | 'duda' | 'bene' | 'rafa' | 'tati' | 'jonas';
 
@@ -133,7 +133,7 @@ export interface NarrativeOption {
 
 export interface NarrativeScene {
   id: string;
-  era: Era | 'QUALQUER';
+  era: Era | typeof FINAL_SCENE_ERA;
   abertura: string;
   opcoes: NarrativeOption[];
 }
