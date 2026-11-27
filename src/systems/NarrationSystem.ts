@@ -99,13 +99,16 @@ export class NarrationSystem {
   }
 
   private pickScene(run: RunState, rnd: RandomFn, opening: OpeningKind | null): NarrativeScene {
-    const daEra = this.scenes.filter((s) => isSceneAvailable(s, run));
-    const pool = daEra.length > 0 ? daEra : [...this.scenes];
-    const novas = pool.filter((s) => !run.cenasUsadas.includes(s.id));
-    const finalOpening = opening !== null && isFinalChapter(run.capitulo) ? novas.find(isFinalScene) : undefined;
+    const available = this.scenes.filter((s) => isSceneAvailable(s, run));
+    const pool = available.length > 0 ? available : [...this.scenes];
+    const isUnused = (scene: NarrativeScene) => !run.cenasUsadas.includes(scene.id);
+    const finalOpening = opening !== null && isFinalChapter(run.capitulo) ? pool.find((s) => isFinalScene(s) && isUnused(s)) : undefined;
     if (finalOpening) return finalOpening;
-    const lista = novas.length > 0 ? novas : pool;
-    return lista[Math.floor(rnd() * lista.length)];
+    const regular = pool.filter((s) => !isFinalScene(s));
+    const drawPool = regular.length > 0 ? regular : pool;
+    const unused = drawPool.filter(isUnused);
+    const candidates = unused.length > 0 ? unused : drawPool;
+    return candidates[Math.floor(rnd() * candidates.length)];
   }
 
   /** Prefere par ainda não usado com mais alunos que amam a tag; com carteira de 2, repete o único par. */

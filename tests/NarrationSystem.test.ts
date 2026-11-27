@@ -183,6 +183,15 @@ describe('final chapter scene', () => {
     expect(ids.size).toBeGreaterThan(1);
   });
 
+  it('keeps the final scene out of chapter 3 narrations even after every scene was used', () => {
+    const narration = new NarrationSystem([past, future, final], heroDef);
+    for (const seed of ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']) {
+      const run = runAt(3, 'PASSADO');
+      run.cenasUsadas = [past.id, future.id, final.id];
+      expect(narration.build(run, new Rng(seed).stream('narracao')).id).not.toBe(final.id);
+    }
+  });
+
   it('never draws the final scene in chapter 1, whatever the seed', () => {
     const narration = new NarrationSystem([past, future, final], heroDef);
     for (const seed of ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']) {
