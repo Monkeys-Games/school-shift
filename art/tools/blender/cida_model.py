@@ -5,8 +5,14 @@ import bpy
 from model_kit import block, boolean_cut, capsule_between, create_materials, ellipsoid, reset_scene, tapered
 
 MATERIALS = {
-    'hair': 'Wwv', 'fur': 'WWw', 'skin': 'TSs', 'cape': 'Ggq', 'tunic': 'WCc', 'tabard': 'RRr',
-    'gold': 'Yyy', 'leather': 'aBb', 'wood': 'Bbd', 'gem': 'RRr', 'shield': 'WCc',
+    'passado': {
+        'hair': 'Wwv', 'fur': 'WWw', 'skin': 'TSs', 'cape': 'Ggq', 'tunic': 'WCc', 'tabard': 'RRr',
+        'gold': 'Yyy', 'leather': 'aBb', 'wood': 'Bbd', 'gem': 'RRr', 'shield': 'WCc',
+    },
+    'futuro': {
+        'hair': 'Wwv', 'fur': 'wv6', 'skin': 'TSs', 'cape': '544', 'tunic': '123', 'tabard': '744',
+        'gold': '+88', 'leather': '233', 'wood': '123', 'gem': '+88', 'shield': '+88',
+    },
 }
 
 SHIELD_OUTLINE = [(-6, 11), (6, 11), (6.5, 4), (6, -1), (3.5, -7), (0, -12), (-3.5, -7), (-6, -1), (-6.5, 4)]
@@ -135,8 +141,8 @@ def build_shield(coll):
     ellipsoid('block_flash', (x, y - 2, z + 4), (4, 1, 4), coll, 'gold', segments=16).hide_render = True
 
 
-def build():
-    create_materials(MATERIALS)
+def build(era='passado'):
+    create_materials(MATERIALS[era])
     colls = reset_scene()
     build_head(colls['corpo'])
     build_cape(colls['corpo'])
