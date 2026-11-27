@@ -67,6 +67,7 @@ export interface PlayerShotOpts {
   onEnd?: (x: number, y: number) => void;
   visual?: ProjectileVisual;
   artScale?: number;
+  artTint?: number;
 }
 
 interface ShotData {
@@ -309,7 +310,7 @@ export class Arena {
     const dir = o.dir.clone().normalize();
     p.setVelocity(dir.x * o.vel, dir.y * o.vel).setDepth(8).setScale(o.escala ?? 1);
     if (o.cor !== undefined) p.setTint(o.cor);
-    if (o.visual) this.fx.dressProjectile(p, o.visual, o.artScale ?? 1);
+    if (o.visual) this.fx.dressProjectile(p, o.visual, o.artScale ?? 1, o.artTint);
     const veiculo = o.dano <= 0 && !o.rolar; // frasco: o efeito é no onEnd
     const data: ShotData = {
       dano: o.dano,

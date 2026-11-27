@@ -105,6 +105,7 @@ interface ShotOptions {
   tipo?: 'projetil' | 'habilidade';
   visual?: ProjectileVisual;
   artScale?: number;
+  artTint?: number;
 }
 
 function tiro(c: AbilityCtx, dir: Phaser.Math.Vector2, base: number, o: ShotOptions = {}): void {
@@ -123,6 +124,7 @@ function tiro(c: AbilityCtx, dir: Phaser.Math.Vector2, base: number, o: ShotOpti
     onHit: o.onHit,
     visual: o.visual,
     artScale: o.artScale,
+    artTint: o.artTint,
   });
 }
 
@@ -418,5 +420,5 @@ export const KITS: Record<HeroId, Kit> = {
 /** Dano do Tiro Perfurante pelo tempo carregado (30–60). */
 export function tiroPerfurante(c: AbilityCtx, cargaMs: number): void {
   const t = Math.min(1, cargaMs / 1000);
-  tiro(c, c.mira, 30 + 30 * t, { vel: 340, alcance: 320, pierce: true, escala: 2, cor: COLORS.dourado, tipo: 'habilidade', onHit: embedShot(c), visual: 'bolt', artScale: PIERCING_ART_SCALE });
+  tiro(c, c.mira, 30 + 30 * t, { vel: 340, alcance: 320, pierce: true, escala: 2, cor: COLORS.dourado, tipo: 'habilidade', onHit: embedShot(c), visual: 'bolt', artScale: PIERCING_ART_SCALE, artTint: COLORS.dourado });
 }

@@ -114,13 +114,14 @@ export class CombatFx {
     this.scene.tweens.add({ targets: flash, alpha: 0, scale: 1.15, duration: FALLBACK_EXPLOSION_MS, onComplete: () => flash.destroy() });
   }
 
-  dressProjectile(shot: Phaser.Physics.Arcade.Sprite, visual: ProjectileVisual, artScale: number): boolean {
+  dressProjectile(shot: Phaser.Physics.Arcade.Sprite, visual: ProjectileVisual, artScale: number, artTint?: number): boolean {
     const key = projectileAnim(visual, this.options.era());
     if (!this.has(key)) return false;
     const body = shot.body as Phaser.Physics.Arcade.Body;
     const hitboxWidth = shot.displayWidth;
     const hitboxHeight = shot.displayHeight;
     shot.clearTint().setScale(artScale).play({ key, repeat: -1 });
+    if (artTint !== undefined) shot.setTint(artTint);
     shot.setRotation(Math.atan2(body.velocity.y, body.velocity.x));
     body.setSize(hitboxWidth / artScale, hitboxHeight / artScale, true);
     return true;
