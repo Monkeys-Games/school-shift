@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { depthForBaseY } from '@/core/depthSort';
 import type { Era } from '@/config/constants';
 import { heroAnimPrefix, type AnimAction } from '@/core/animations';
 import type { HeroDef } from '@/data/types';
@@ -46,7 +47,7 @@ export class Hero extends Phaser.Physics.Arcade.Sprite {
     scene.add.existing(this);
     scene.physics.add.existing(this);
     this.setCollideWorldBounds(true);
-    this.setDepth(10);
+    this.setDepth(depthForBaseY(y));
     this.animator = new SpriteAnimator(this, heroPlaceholderKey(def.id), 1, HERO_HITBOX);
     this.label = chalkText(scene, x, y - this.labelOffsetY(), '', { size: 7, align: 'center' }).setOrigin(0.5, 1).setDepth(11);
     this.escudoGfx = scene.add.graphics().setDepth(12);
@@ -80,6 +81,7 @@ export class Hero extends Phaser.Physics.Arcade.Sprite {
   protected override preUpdate(time: number, delta: number): void {
     super.preUpdate(time, delta);
     const body = this.body as Phaser.Physics.Arcade.Body | null;
+    if (body) this.setDepth(depthForBaseY(body.bottom));
     const moving = !!body && !this.scene.physics.world.isPaused && body.velocity.lengthSq() > 1;
     this.animator.update(moving, this.facing.x, this.facing.y, this.isHoldingSkill(time) ? 'skill_hold' : undefined);
   }

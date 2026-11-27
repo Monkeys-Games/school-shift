@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { depthForBaseY } from '@/core/depthSort';
 import { BALANCE } from '@/config/balance';
 import type { Era } from '@/config/constants';
 import { bossAnimPrefix, enemyAnimPrefix, type AnimAction } from '@/core/animations';
@@ -108,7 +109,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements SynergyTarget
     scene.add.existing(this);
     scene.physics.add.existing(this);
     this.setCollideWorldBounds(true);
-    this.setDepth(5);
+    this.setDepth(depthForBaseY(y));
     const scale = placeholderScaleFor(def);
     const placeholder = this.placeholderKey(era);
     const frame = scene.textures.getFrame(placeholder);
@@ -153,6 +154,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements SynergyTarget
   protected override preUpdate(time: number, delta: number): void {
     super.preUpdate(time, delta);
     const body = this.body as Phaser.Physics.Arcade.Body | null;
+    if (body) this.setDepth(depthForBaseY(body.bottom));
     const moving = !!body && !this.scene.physics.world.isPaused && body.velocity.lengthSq() > 1;
     this.animator.update(moving, this.facing.x, this.facing.y);
   }

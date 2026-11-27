@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { arenaGroundTiles, obstacleTiles, type ArenaObstacle, type ArenaSize, type ArenaTile } from '@/core/arenaTiles';
+import { depthForBaseY } from '@/core/depthSort';
 
 const ATLAS_BY_PREFIX: Record<string, string> = {
   ts01: 'atlas:ts01_terreno_passado',
@@ -47,6 +48,11 @@ function stampTiles(layer: Phaser.GameObjects.RenderTexture, tiles: readonly Are
   }
 }
 
+function addStandingTiles(scene: Phaser.Scene, obstacle: ArenaObstacle, tile: number): Phaser.GameObjects.Image[] {
+  const depth = depthForBaseY((obstacle.y + obstacle.h) * tile);
+  return obstacleTiles(obstacle).map((t) => scene.add.image(t.col * tile, t.row * tile, atlasFor(t.frame), t.frame).setOrigin(0).setDepth(depth));
+}
+
 function addDoor(scene: Phaser.Scene, x: number, y: number, frame: string): Phaser.GameObjects.Image {
   return scene.add.image(x, y, DOOR_ATLAS, frame).setDepth(DOOR_DEPTH);
 }
@@ -60,7 +66,11 @@ export function paintArena(scene: Phaser.Scene, layout: ArenaLayout): PaintedAre
     .setOrigin(0)
     .setDepth(GROUND_DEPTH);
   stampTiles(layer, arenaGroundTiles(size), layout);
-  for (const obstacle of layout.obstacles) stampTiles(layer, obstacleTiles(obstacle), layout);
+  const standing: Phaser.GameObjects.Image[] = [];
+  for (const obstacle of layout.obstacles) {
+    if (obstacle.tipo === 'alto') standing.push(...addStandingTiles(scene, obstacle, layout.tile));
+    else stampTiles(layer, obstacleTiles(obstacle), layout);
+  }
   const entranceDoor = addDoor(scene, layout.tile / 2, layout.doorY, DOOR_CLOSED);
   const exitDoor = addDoor(scene, layout.cols * layout.tile - layout.tile / 2, layout.doorY, DOOR_CLOSED);
   return {
@@ -71,6 +81,7 @@ export function paintArena(scene: Phaser.Scene, layout: ArenaLayout): PaintedAre
       layer.setVisible(visible);
       entranceDoor.setVisible(visible);
       exitDoor.setVisible(visible);
+      for (const image of standing) image.setVisible(visible);
     },
     setExitOpen(open) {
       exitDoor.setFrame(open ? DOOR_OPEN : DOOR_CLOSED);
@@ -79,6 +90,7 @@ export function paintArena(scene: Phaser.Scene, layout: ArenaLayout): PaintedAre
       layer.destroy();
       entranceDoor.destroy();
       exitDoor.destroy();
+      for (const image of standing) image.destroy();
     },
   };
 }
