@@ -52,11 +52,14 @@ export class MenuList {
         t.on('pointerup', (p: Phaser.Input.Pointer) => {
           if (!this.enabled) return;
           this.select(i);
-          if (item.onConfirm) item.onConfirm();
-          else {
+          if (item.onConfirm) {
+            bus.emit('ui:confirm');
+            item.onConfirm();
+          } else {
             const meio = align === 'center' ? x : x + width / 2;
             if (p.worldX < meio) item.onLeft?.();
             else item.onRight?.();
+            if (item.onLeft || item.onRight) bus.emit('ui:navigate');
           }
           this.refresh();
         });
@@ -87,6 +90,7 @@ export class MenuList {
     if (this.index !== i) {
       this.index = i;
       this.opts.onSelect?.(i);
+      bus.emit('ui:navigate');
     }
     this.refresh();
   }
@@ -120,18 +124,23 @@ export class MenuList {
     const on = (ev: Parameters<typeof bus.on>[0], fn: () => void) => this.subs.add(bus.on(ev, () => this.ativo() && fn()));
     on('input:moveUp', () => this.move(-1));
     on('input:moveDown', () => this.move(1));
-    on('input:moveLeft', () => {
-      this.items[this.index]?.onLeft?.();
+    const changeValue = (change: MenuItem['onLeft']) => {
+      if (!change) return;
+      change();
+      bus.emit('ui:navigate');
       this.refresh();
-    });
-    on('input:moveRight', () => {
-      this.items[this.index]?.onRight?.();
-      this.refresh();
-    });
+    };
+    on('input:moveLeft', () => changeValue(this.items[this.index]?.onLeft));
+    on('input:moveRight', () => changeValue(this.items[this.index]?.onRight));
     on('input:confirm', () => {
       const it = this.items[this.index];
-      if (it?.onConfirm) it.onConfirm();
-      else it?.onRight?.();
+      if (it?.onConfirm) {
+        bus.emit('ui:confirm');
+        it.onConfirm();
+      } else if (it?.onRight) {
+        it.onRight();
+        bus.emit('ui:navigate');
+      }
       this.refresh();
     });
   }

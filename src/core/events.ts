@@ -33,6 +33,7 @@ export type GameEvents = InputEvents & {
   // Presente
   'narration:optionChosen': { index: number; moral: string | null };
   'roulette:spinStart': void;
+  'roulette:brake': void;
   'roulette:stopped': void;
   'buffs:granted': { ids: string[] };
   'enemyBuff:granted': { id: string; raridade: Raridade };
@@ -57,6 +58,7 @@ export type GameEvents = InputEvents & {
   // Gatilhos de buff vindos do mundo (GDD 15.3). `alvo`/`atacante` são o Enemy (opaco aqui).
   'player:hit': { alvo: unknown; dano: number; crit: boolean; x: number; y: number };
   'player:crit': { alvo: unknown; dano: number; crit: boolean; x: number; y: number };
+  'player:attack': void;
   'player:dash': void;
   'player:damaged': { dano: number; hpMax: number; atacante?: unknown };
   'player:idle1s': void;
@@ -71,6 +73,8 @@ export type GameEvents = InputEvents & {
 
   // UI / plataforma
   'ui:hintStickyKeys': void;
+  'ui:navigate': void;
+  'ui:confirm': void;
   'onboarding:hint': { hint: OnboardingHint };
   'onboarding:learned': { hint: LearnableHint };
   'settings:bindsChanged': void;

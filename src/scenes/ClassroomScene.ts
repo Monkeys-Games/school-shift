@@ -207,6 +207,7 @@ export class ClassroomScene extends Phaser.Scene {
   private brake(): void {
     if (this.step !== 'ROLETA' || !this.spinning || this.braking || !this.wheel || !this.wheelGfx) return;
     this.braking = true;
+    bus.emit('roulette:brake');
     this.hideBrakeHint();
     const fatia = 360 / this.wheel.fatias.length;
     const alvo = -(this.wheel.offset * fatia + fatia / 2); // centro da fatia `offset` sob o ponteiro do topo

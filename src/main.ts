@@ -11,6 +11,7 @@ import { HudScene } from '@/scenes/HudScene';
 import { RunEndScene } from '@/scenes/RunEndScene';
 import { OptionsScene } from '@/scenes/OptionsScene';
 import { initDisplay, initialScaleConfig } from '@/ui/display';
+import { initSfx } from '@/systems/SfxPlayer';
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -29,6 +30,7 @@ const game = new Phaser.Game({
 // GDD 15.4 (5, 6) — foco do canvas e Shift+clique.
 game.events.once(Phaser.Core.Events.READY, () => {
   initDisplay(game);
+  initSfx(game);
   const canvas = game.canvas;
   const overlay = document.getElementById('focus-overlay');
   canvas.tabIndex = 0;
