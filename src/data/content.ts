@@ -7,9 +7,11 @@ import enemyBuffsJson from './enemyBuffs.json';
 import enemiesJson from './enemies.json';
 import bossesJson from './bosses.json';
 import synergiesJson from './synergies.json';
+import creditsJson from './credits.json';
 import type { Era } from '@/config/constants';
 import type {
   BuffDef,
+  CreditDef,
   EnemyBuffDef,
   EnemyDef,
   HeroDef,
@@ -27,6 +29,7 @@ export const ENEMY_BUFFS = enemyBuffsJson as EnemyBuffDef[];
 export const ENEMIES = enemiesJson as EnemyDef[];
 export const BOSSES = bossesJson as EnemyDef[];
 export const SYNERGIES = synergiesJson as SynergyDef[];
+export const CREDITS = creditsJson as CreditDef[];
 
 const sceneModules = import.meta.glob<NarrativeScene>('./scenes/*.json', { eager: true, import: 'default' });
 export const NARRATIVE_SCENES: NarrativeScene[] = Object.values(sceneModules);

@@ -36,6 +36,17 @@ tabela 8.3, pool do 6.4, Enxame = 1 abate, "A Virada" na 3ª onda). Limpar a sal
 (provisório) são resolvidos no mapa; **Sala de Aula** é visita grátis ao Presente. **Chefe** com fases (Left Shift bloqueado) → **Boletim** (revela Morais, zera a Ficha do Vilão) → Cap. 2 na era oposta → Cap. 3 (Convergência: a era inverte a cada
 retorno do Presente) → vitória.
 
+**Abertura:** a logo da Monkeys Games cai quicando ("Monkeys Games apresenta"), depois a lousa mostra uma linha de giz que
+acompanha o carregamento ("Preparando a aula…") e a câmera se afasta da lousa até o menu.
+O som do navegador é liberado no primeiro clique ou tecla do jogador.
+
+**Tela inicial:** ilustração da sala (Passado à esquerda, Futuro à direita) com "School Shift" escrito na lousa e o menu no
+corredor: Começar a aula, Controles, Opções e Créditos. Escolher qualquer item dá zoom na lousa e entra na tela; ao voltar, a
+câmera faz o caminho contrário e o cursor fica no item de onde o jogador saiu.
+
+**Créditos:** no Título, "Créditos" abre uma tela com a logo da Monkeys Games animada (cai, quica, flutua e pisca; parada com
+"Reduzir flashes"), a equipe e o agradecimento. A lista da equipe fica em `src/data/credits.json`.
+
 **Combate (GDD 5.2, 6.2, 6.3):** cada aluno tem ataque, **Habilidade** (clique direito / K, com recarga própria na HUD) e **Entrada**
 (Right Shift; +50% na Troca Perfeita) do seu kit. Cada inimigo tem comportamento próprio com telégrafo ≥ 0,4 s: Perseguidor, Atirador,
 Investida (sobe de marcha, atordoa ao bater), Enxame, Suporte (escudo nos aliados), Bombardeiro (pavio), Brutamontes (armadura frontal,
@@ -115,6 +126,9 @@ src/
 │  ├─ animations.ts        nomes das animações do atlas e escolha por ação e direção
 │  ├─ timeTransitionFx.ts  curvas da transição do Left Shift (dessaturação, aberração, hue)
 │  ├─ combatJuice.ts       peso do golpe: hit-stop, tremor, faíscas e tamanho do número por tipo de acerto
+│  ├─ logoMotion.ts        queda, flutuação, sombra e piscada da logo nos créditos
+│  ├─ boardZoom.ts         conta do zoom da câmera na lousa da tela inicial
+│  ├─ introTimeline.ts     tempo da abertura e progresso da linha de giz do carregamento
 │  ├─ combatFx.ts          nomes das animações do atlas `fx` por era, posição do smear, escala da explosão, ponta da seta
 │  ├─ displayLayout.ts     contas de escala e resolução interna (zoom inteiro que preenche a janela)
 │  ├─ arenaTiles.ts        qual tile do TS01/TS02/PR01 vai em cada célula da sala e do entorno
@@ -139,11 +153,12 @@ src/
 ├─ entities/               Hero (um corpo, troca o def no Right Shift), Enemy (atributos e status),
 │                          SpriteAnimator (animação do atlas ou placeholder, caixa de colisão fixa; heróis de 64 px em escala 0,5)
 │  └─ behaviors/           um comportamento por inimigo: basic (E01–E06), elites (EL1, EL2), bosses (B1–B3)
-├─ scenes/                 Boot, Preload, Title, Classroom (Presente), World (ação), Hud, Map, Boletim, RunEnd, Options
+├─ scenes/                 Boot, Preload, Title, Classroom (Presente), World (ação), Hud, Map, Boletim, RunEnd, Options, Credits (logo da Monkeys animada e equipe), Controls
 ├─ shaders/                pipelines de WebGL (aberração cromática da transição, ColorFilterPipeline do daltonismo)
 ├─ ui/                     texto "a giz", relógio da aula (GDD 9.6), menus navegáveis, opções de vídeo, synergyFeedback (anel e ícone),
-│                          keycapHint (balão de dica com a tecla desenhada)
-└─ data/                   heroes, buffs, morals, enemyBuffs, enemies, bosses, synergies (.json) + scenes/*.json (cenas narrativas)
+│                          keycapHint (balão de dica com a tecla desenhada), titleBackdrop (ilustração da tela inicial),
+│                          boardTransition (zoom na lousa ao entrar e sair das telas do menu), introSequence (abertura do jogo)
+└─ data/                   heroes, buffs, morals, enemyBuffs, enemies, bosses, synergies, credits (.json) + scenes/*.json (cenas narrativas)
                            + rooms/*.json (templates de sala 30×17 tiles: 6 de combate, arena, vazia)
 tests/                     Vitest
 tools/validate-data.ts     roda no build

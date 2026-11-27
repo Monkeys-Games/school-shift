@@ -76,6 +76,11 @@ export interface BuffDef {
   efeitos: BuffEffect[];
 }
 
+export interface CreditDef {
+  nome: string;
+  funcao: string;
+}
+
 export interface MoralDef {
   id: string;
   nome: string;

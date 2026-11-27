@@ -1,44 +1,45 @@
 import Phaser from 'phaser';
-import { COLORS, GAME_HEIGHT, GAME_WIDTH, SCENE_KEYS } from '@/config/constants';
+import { COLORS, SCENE_KEYS } from '@/config/constants';
 import { save } from '@/core/services';
 import { HEROES } from '@/data/content';
 import { queueAtlases, registerAtlasAnimations } from '@/systems/AtlasLoader';
-import { chalkText, hexToNumber, INK } from '@/ui/text';
+import { hexToNumber } from '@/ui/text';
+import { MONKEYS_LOGO_KEY } from '@/scenes/CreditsScene';
+import { leaveToTitle } from '@/ui/boardTransition';
+import { IntroSequence } from '@/ui/introSequence';
+import { TITLE_ART_KEY, TITLE_ART_PATH } from '@/ui/titleBackdrop';
 
-/**
- * Carrega atlas e áudio (quando existirem) e gera texturas placeholder.
- * Termina na tela "Clique para começar a aula", que desbloqueia o AudioContext (GDD 15.5).
- */
 export class PreloadScene extends Phaser.Scene {
+  private intro!: IntroSequence;
+  private leaving = false;
+
   constructor() {
     super(SCENE_KEYS.preload);
   }
 
   preload(): void {
+    this.leaving = false;
+    this.intro = new IntroSequence(this, {
+      logoKey: MONKEYS_LOGO_KEY,
+      animated: !save.data.opcoes.reduzirFlashes,
+      saveWarning: !save.persistente,
+      onFinish: () => this.goToTitle(),
+    });
+    this.load.on(Phaser.Loader.Events.PROGRESS, (progress: number) => this.intro.setLoadProgress(progress));
     queueAtlases(this);
-    // this.load.audio('tema-presente', 'assets/audio/music/tema-presente.ogg');
+    this.load.image(TITLE_ART_KEY, TITLE_ART_PATH);
   }
 
   create(): void {
     this.makePlaceholderTextures();
     registerAtlasAnimations(this);
+    this.intro.markLoaded();
+  }
 
-    const cx = GAME_WIDTH / 2;
-    chalkText(this, cx, GAME_HEIGHT / 2 - 10, 'Clique para começar a aula', { size: 12, align: 'center' }).setOrigin(0.5);
-    if (!save.persistente) {
-      chalkText(this, cx, GAME_HEIGHT / 2 + 14, 'Aviso: o progresso não será salvo neste navegador.', {
-        size: 8,
-        color: INK.perigo,
-        align: 'center',
-      }).setOrigin(0.5);
-    }
-
-    this.input.once('pointerdown', () => {
-      const ctx = (this.sound as Phaser.Sound.WebAudioSoundManager).context;
-      void ctx?.resume();
-      this.game.canvas.focus();
-      this.scene.start(SCENE_KEYS.title);
-    });
+  private goToTitle(): void {
+    if (this.leaving) return;
+    this.leaving = true;
+    leaveToTitle(this, 'jogar');
   }
 
   private makePlaceholderTextures(): void {

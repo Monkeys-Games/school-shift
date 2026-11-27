@@ -1,63 +1,73 @@
 import Phaser from 'phaser';
-import { COLORS, GAME_HEIGHT, GAME_WIDTH, SCENE_KEYS } from '@/config/constants';
-import { titleControls } from '@/core/controlsSummary';
-import { activeBinds, startRun } from '@/core/services';
+import { SCENE_KEYS } from '@/config/constants';
+import { startRun } from '@/core/services';
 import { openOptions } from '@/scenes/OptionsScene';
+import { zoomIntoBoard, zoomOutOfBoard, type TitleMenuItem, type TitleSceneData } from '@/ui/boardTransition';
 import { MenuList } from '@/ui/menu';
-import { chalkText, INK } from '@/ui/text';
+import { chalkText } from '@/ui/text';
+import { drawChalkPanel, drawTitleBackdrop } from '@/ui/titleBackdrop';
+
+const GAME_TITLE = 'School Shift';
+const BOARD_CENTER = { x: 242, y: 25 } as const;
+const BOARD_SHADE = { width: 150, height: 34, alpha: 0.55 } as const;
+const MENU_PANEL = { x: 243, y: 223, width: 112, height: 66 } as const;
+const MENU_TOP_Y = 202;
+const MENU_SPACING = 14;
+const MENU_ORDER: readonly TitleMenuItem[] = ['jogar', 'controles', 'opcoes', 'creditos'];
 
 export class TitleScene extends Phaser.Scene {
+  private menu!: MenuList;
+  private busy = false;
+
   constructor() {
     super(SCENE_KEYS.title);
   }
 
-  create(): void {
-    const cx = GAME_WIDTH / 2;
-    this.add.rectangle(cx, GAME_HEIGHT / 2, GAME_WIDTH - 24, GAME_HEIGHT - 24, COLORS.lousa).setStrokeStyle(4, COLORS.lousaBorda);
+  create(data?: TitleSceneData): void {
+    this.busy = false;
+    drawTitleBackdrop(this);
+    this.add.rectangle(BOARD_CENTER.x, BOARD_CENTER.y, BOARD_SHADE.width, BOARD_SHADE.height, 0x000000, BOARD_SHADE.alpha);
+    chalkText(this, BOARD_CENTER.x, BOARD_CENTER.y, GAME_TITLE, { size: 20, align: 'center' }).setOrigin(0.5);
+    drawChalkPanel(this, MENU_PANEL.x, MENU_PANEL.y, MENU_PANEL.width, MENU_PANEL.height);
 
-    chalkText(this, cx, 52, 'SHIFT', { size: 32, align: 'center' }).setOrigin(0.5);
-    chalkText(this, cx, 80, 'Turno da Noite', { size: 12, color: INK.dourado, align: 'center' }).setOrigin(0.5);
-
-    const controlsText = () => titleControls(activeBinds()).join('\n');
-    const ajuda = chalkText(this, cx, 214, controlsText(), { size: 7, color: INK.apagado, align: 'center' }).setOrigin(0.5);
-
-    const creditos = chalkText(this, cx, 214, 'SHIFT: Turno da Noite — Monkeys Games\nCréditos completos em breve.', {
-      size: 8,
-      align: 'center',
-    })
-      .setOrigin(0.5)
-      .setVisible(false);
-
-    let started = false;
-    const menu = new MenuList(
+    this.menu = new MenuList(
       this,
-      cx,
-      118,
+      MENU_PANEL.x,
+      MENU_TOP_Y,
       [
-        {
-          label: () => 'Começar a aula',
-          onConfirm: () => {
-            if (started) return;
-            started = true;
-            startRun();
-            this.scene.start(SCENE_KEYS.classroom, { motivo: 'abertura' });
-          },
-        },
-        {
-          label: () => 'Opções',
-          onConfirm: () => {
-            menu.enabled = false;
-            openOptions(this);
-          },
-        },
-        { label: () => 'Créditos', onConfirm: () => ajuda.setVisible(!creditos.setVisible(!creditos.visible).visible) },
+        { label: () => 'Começar a aula', onConfirm: () => this.enterBoard(() => this.startClass()) },
+        { label: () => 'Controles', onConfirm: () => this.enterBoard(() => this.scene.start(SCENE_KEYS.controls)) },
+        { label: () => 'Opções', onConfirm: () => this.enterBoard(() => openOptions(this)) },
+        { label: () => 'Créditos', onConfirm: () => this.enterBoard(() => this.scene.start(SCENE_KEYS.credits)) },
       ],
-      { size: 11, spacing: 18, width: 160 },
+      { size: 10, spacing: MENU_SPACING, width: MENU_PANEL.width - 8 },
     );
-    this.events.on('options:closed', () => {
-      menu.enabled = true;
-      ajuda.setText(controlsText());
-    });
+    this.events.on('options:closed', () => this.leaveBoard());
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off('options:closed'));
+
+    if (!data?.fromBoard) return;
+    this.menu.select(MENU_ORDER.indexOf(data.fromBoard));
+    this.events.once(Phaser.Scenes.Events.CREATE, () => this.leaveBoard());
+  }
+
+  private startClass(): void {
+    startRun();
+    this.scene.start(SCENE_KEYS.classroom, { motivo: 'abertura', fromBoard: true });
+  }
+
+  private enterBoard(onInside: () => void): void {
+    if (this.busy) return;
+    this.busy = true;
+    this.menu.enabled = false;
+    zoomIntoBoard(this, onInside);
+  }
+
+  private leaveBoard(): void {
+    this.busy = true;
+    this.menu.enabled = false;
+    zoomOutOfBoard(this, () => {
+      this.busy = false;
+      this.menu.enabled = true;
+    });
   }
 }
