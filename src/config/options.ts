@@ -79,10 +79,6 @@ export const ACTION_NAMES: Record<RebindableAction, string> = {
   dash: 'Dash',
   timeShift: 'Ir para a aula',
   partySwap: 'Trocar aluno',
-  hero1: 'Aluno 1',
-  hero2: 'Aluno 2',
-  hero3: 'Aluno 3',
-  hero4: 'Aluno 4',
   interact: 'Interagir',
 };
 

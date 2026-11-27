@@ -87,7 +87,8 @@ describe('accessibility and controls options (A-14)', () => {
   it('every rebindable action has a row in the Controls tab, plus the pause and restore', () => {
     const ids = optionsOf('controles').map((option) => option.id);
     expect(ids).toContain('bind.timeShift');
-    expect(ids).toContain('bind.hero4');
+    expect(ids).toContain('bind.partySwap');
+    expect(ids.some((id) => id.startsWith('bind.hero'))).toBe(false);
     expect(ids).toContain('bind.pause');
     expect(ids.at(-1)).toBe('bind.restaurar');
   });

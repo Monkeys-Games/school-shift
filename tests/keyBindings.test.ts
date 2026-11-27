@@ -7,7 +7,7 @@ import {
   defaultBinds,
   effectiveBinds,
   isOneHandLocked,
-  preferNonShiftKeys,
+  nonShiftKeys,
   preferShiftKeys,
   sanitizeBinds,
 } from '@/core/keyBindings';
@@ -57,8 +57,8 @@ describe('assignKey (GDD 14.1 rebind)', () => {
     expect(binds.pause).toEqual(['KeyF', 'Escape']);
   });
 
-  it('ignores the keys of the Present, which share digits with the heroes on purpose', () => {
-    const { binds, displaced } = rebound(assignKey(defaultBinds(), 'hero1', 0, 'Digit1'));
+  it('ignores the keys of the Present, which share digits with the action keys on purpose', () => {
+    const { binds, displaced } = rebound(assignKey(defaultBinds(), 'interact', 0, 'Digit1'));
     expect(displaced).toBeNull();
     expect(binds.option1).toEqual(DEFAULT_BINDS.option1);
   });
@@ -171,6 +171,10 @@ describe('sanitizeBinds', () => {
   it('returns the defaults for anything that is not an object', () => {
     expect(sanitizeBinds(null)).toEqual(DEFAULT_BINDS);
   });
+
+  it('swaps the party with Right Shift or E by default', () => {
+    expect(DEFAULT_BINDS.partySwap).toEqual(['ShiftRight', 'KeyE']);
+  });
 });
 
 describe('Shift preference', () => {
@@ -179,8 +183,9 @@ describe('Shift preference', () => {
     expect(preferShiftKeys(['Space'])).toEqual(['Space']);
   });
 
-  it('picks the alternatives to Shift for the Sticky Keys tip', () => {
-    expect(preferNonShiftKeys(DEFAULT_BINDS.partySwap)).toEqual(['KeyE']);
-    expect(preferNonShiftKeys(['ShiftLeft'])).toEqual(['ShiftLeft']);
+  it('lists only the keys that are not Shift for the Sticky Keys tip', () => {
+    expect(nonShiftKeys(DEFAULT_BINDS.timeShift)).toEqual(['KeyT']);
+    expect(nonShiftKeys(DEFAULT_BINDS.partySwap)).toEqual(['KeyE']);
+    expect(nonShiftKeys(['ShiftRight'])).toEqual([]);
   });
 });
