@@ -824,7 +824,7 @@ Formato: fala do professor (incompleta) → opções. Cada opção: **Dupla que 
 | A) "…a nossa história começa num reino antigo chamado **Aurora**, onde um rei sem rosto roubou a memória do povo." | Cap. 1 = **Passado**. Duda ❗ ("Tem espada?"), Jonas 💪 |
 | B) "…a nossa história começa numa cidade do futuro chamada **Neo-Aurora**, onde uma corporação apaga o passado de todo mundo." | Cap. 1 = **Futuro**. Kenji 💡 ("Tem robô?"), Lívia 👀 |
 
-A abertura de capítulo **sempre** inclui, em seguida, uma cena normal (com roleta). No Cap. 1 essa cena é a escolha da equipe (acima). Nas aberturas do Cap. 2 e 3, a 1ª opção mantém a party do capítulo anterior e as outras 2 chamam uma dupla; todas têm Moral. A Moral é da party inteira e fica ativa até o fim da run; a da Aula de Abertura é a primeira. Toda abertura mostra 3 opções: se a cena não tiver histórias suficientes com Moral nova, completa com histórias de Moral já ativa (escolher uma delas não dá Moral nova).
+A abertura de capítulo **sempre** inclui, em seguida, uma cena normal (com roleta). No Cap. 1 essa cena é a escolha da equipe (acima). Nas aberturas do Cap. 2 e 3, a 1ª opção mantém a party do capítulo anterior e as outras 2 chamam uma dupla; todas têm Moral. A Moral é da party inteira e fica ativa até o fim da run; a da Aula de Abertura é a primeira. Toda abertura mostra 3 opções: se a cena não tiver histórias suficientes com Moral nova, completa com histórias de Moral já ativa (escolher uma delas não dá Moral nova). A abertura do Cap. 3 é sempre a Convergência (Cena 5, cena com era `FINAL`), que não aparece nos Cap. 1 e 2; nas narrações do meio do Cap. 3 ela não volta.
 
 #### Cena 1 — A Ponte do Desfiladeiro (Passado)
 

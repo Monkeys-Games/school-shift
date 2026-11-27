@@ -42,7 +42,7 @@ export class NarrationSystem {
   ) {}
 
   build(run: RunState, rnd: RandomFn, maxOpcoes = 3, opening: OpeningKind | null = null): BuiltScene {
-    const cena = this.pickScene(run, rnd);
+    const cena = this.pickScene(run, rnd, opening);
     if (carteira(run).length < 2) throw new Error('A carteira precisa de pelo menos 2 alunos');
 
     const stories = pickStories(cena, run, maxOpcoes, opening !== null);
@@ -98,10 +98,12 @@ export class NarrationSystem {
     return keeping.length > 0 ? keeping : candidates;
   }
 
-  private pickScene(run: RunState, rnd: RandomFn): NarrativeScene {
+  private pickScene(run: RunState, rnd: RandomFn, opening: OpeningKind | null): NarrativeScene {
     const daEra = this.scenes.filter((s) => isSceneAvailable(s, run));
     const pool = daEra.length > 0 ? daEra : [...this.scenes];
     const novas = pool.filter((s) => !run.cenasUsadas.includes(s.id));
+    const finalOpening = opening !== null && isFinalChapter(run.capitulo) ? novas.find(isFinalScene) : undefined;
+    if (finalOpening) return finalOpening;
     const lista = novas.length > 0 ? novas : pool;
     return lista[Math.floor(rnd() * lista.length)];
   }
@@ -142,7 +144,11 @@ function allPairs(ids: HeroId[]): [HeroId, HeroId][] {
   return out;
 }
 
+function isFinalScene(scene: NarrativeScene): boolean {
+  return scene.era === FINAL_SCENE_ERA;
+}
+
 export function isSceneAvailable(scene: NarrativeScene, run: RunState): boolean {
-  if (scene.era === FINAL_SCENE_ERA) return isFinalChapter(run.capitulo);
+  if (isFinalScene(scene)) return isFinalChapter(run.capitulo);
   return isFinalChapter(run.capitulo) || scene.era === run.era;
 }

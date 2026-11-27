@@ -161,6 +161,28 @@ describe('final chapter scene', () => {
     expect(isSceneAvailable(future, runAt(1, 'PASSADO'))).toBe(false);
   });
 
+  it('opens chapter 3 with the final scene, whatever the seed', () => {
+    const narration = new NarrationSystem([past, future, final], heroDef);
+    for (const seed of ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']) {
+      const cena = narration.build(runAt(3, 'PASSADO'), new Rng(seed).stream('narracao'), 3, 'chapterStart');
+      expect(cena.id).toBe(final.id);
+      expect(cena.opcoes.map((o) => o.lineup.kind)).toEqual(['keep', 'pair', 'pair']);
+    }
+  });
+
+  it('draws among the other scenes when the chapter 3 opening already used the final scene', () => {
+    const narration = new NarrationSystem([past, future, final], heroDef);
+    const run = runAt(3, 'PASSADO');
+    run.cenasUsadas = [final.id];
+    expect(narration.build(run, new Rng('A').stream('narracao'), 3, 'chapterStart').id).not.toBe(final.id);
+  });
+
+  it('does not force the final scene on narrations inside chapter 3', () => {
+    const narration = new NarrationSystem([past, future, final], heroDef);
+    const ids = new Set(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].map((seed) => narration.build(runAt(3, 'PASSADO'), new Rng(seed).stream('narracao')).id));
+    expect(ids.size).toBeGreaterThan(1);
+  });
+
   it('never draws the final scene in chapter 1, whatever the seed', () => {
     const narration = new NarrationSystem([past, future, final], heroDef);
     for (const seed of ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']) {
