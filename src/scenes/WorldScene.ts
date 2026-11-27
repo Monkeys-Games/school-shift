@@ -164,7 +164,7 @@ export class WorldScene extends Phaser.Scene {
     });
 
     this.scene.launch(SCENE_KEYS.hud);
-    this.playReturn(); // a run/capítulo começa vindo da Aula de Abertura (estado RETORNO)
+    this.events.once(Phaser.Scenes.Events.CREATE, () => this.startChapter());
   }
 
   update(time: number, delta: number): void {
@@ -778,14 +778,27 @@ export class WorldScene extends Phaser.Scene {
     });
   }
 
-  /** Transição de retorno (GDD 3.2.3) — também usada no início de cada capítulo. */
+  private startChapter(): void {
+    if (!this.scene.isActive()) return;
+    this.beginReturn();
+    this.finishReturn();
+  }
+
   private playReturn(): void {
+    const eraFlipped = this.beginReturn();
+    const reduzir = save.data.opcoes.reduzirFlashes;
+    const ms = reduzir ? BALANCE.timeShift.reduzirFlashesMs : BALANCE.timeShift.retornoMs;
+    this.tweenZoom(1, ms);
+    const hueStartDegrees = returnHueStartDegrees(this.era, eraFlipped);
+    this.transitionFx.play({ direction: 'return', durationMs: ms, reduceFlashes: reduzir, hueStartDegrees });
+    this.time.delayedCall(ms, () => this.finishReturn());
+  }
+
+  private beginReturn(): boolean {
     const { run } = this.s;
     this.emTransicao = true;
     this.s.party.bloquear('transicao');
     bus.emit('time:returnStart');
-
-    // Convergência (Cap. 3): cada retorno do Presente inverte a era (GDD 3.4).
     const eraFlipped = this.voltandoDoPresente && run.capitulo === 3 && run.era !== null;
     if (eraFlipped) this.setEra(this.era === 'PASSADO' ? 'FUTURO' : 'PASSADO');
     this.voltandoDoPresente = false;
@@ -793,24 +806,19 @@ export class WorldScene extends Phaser.Scene {
     this.hero.setEra(this.era);
     this.hero.setDef(hero(activeHeroId(run)));
     if (this.scene.isSleeping(SCENE_KEYS.hud)) this.scene.wake(SCENE_KEYS.hud);
+    return eraFlipped;
+  }
 
-    const reduzir = save.data.opcoes.reduzirFlashes;
-    const ms = reduzir ? BALANCE.timeShift.reduzirFlashesMs : BALANCE.timeShift.retornoMs;
-    this.tweenZoom(1, ms);
-    const hueStartDegrees = returnHueStartDegrees(this.era, eraFlipped);
-    this.transitionFx.play({ direction: 'return', durationMs: ms, reduceFlashes: reduzir, hueStartDegrees });
-
-    this.time.delayedCall(ms, () => {
-      const now = this.time.now;
-      this.physics.resume();
-      this.emTransicao = false;
-      this.s.party.desbloquear('transicao');
-      this.s.time.send('retornoConcluido', now);
-      this.invulUntil = now + BALANCE.timeShift.invulRetornoMs;
-      for (const e of this.arena.ativos()) e.atordoadoAte = Math.max(e.atordoadoAte, now + BALANCE.timeShift.atordoamentoInimigosMs);
-      bus.emit('time:returnEnd');
-      if (!this.node) this.openMap(); // início do capítulo: escolher o primeiro nó
-    });
+  private finishReturn(): void {
+    const now = this.time.now;
+    this.physics.resume();
+    this.emTransicao = false;
+    this.s.party.desbloquear('transicao');
+    this.s.time.send('retornoConcluido', now);
+    this.invulUntil = now + BALANCE.timeShift.invulRetornoMs;
+    for (const e of this.arena.ativos()) e.atordoadoAte = Math.max(e.atordoadoAte, now + BALANCE.timeShift.atordoamentoInimigosMs);
+    bus.emit('time:returnEnd');
+    if (!this.node) this.openMap();
   }
 
   // ------------------------------------------------------------------ buffs e Morais no mundo
