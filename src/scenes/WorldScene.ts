@@ -37,6 +37,7 @@ import { CombatFx } from '@/combat/CombatFx';
 import { CombatJuice } from '@/combat/CombatJuice';
 import { shakeIntensity } from '@/core/combatJuice';
 import { HitStop } from '@/systems/HitStop';
+import { bossHealthFraction } from '@/core/bossHealth';
 import { DebugHeroCycle } from '@/systems/DebugHeroCycle';
 
 const ENXAME_TAMANHO = 6;
@@ -124,7 +125,7 @@ export class WorldScene extends Phaser.Scene {
     this.juice = new CombatJuice(
       this,
       {
-        hitStop: (ms) => this.hitStop.request(ms),
+        hitStop: (ms) => this.requestHitStop(ms),
         shake: (spec) => this.shake(spec.durationMs, shakeIntensity(spec, GAME_WIDTH)),
         options: () => ({ screenShake: save.data.opcoes.tremorTela, hitStop: save.data.opcoes.hitStop }),
       },
@@ -444,8 +445,10 @@ export class WorldScene extends Phaser.Scene {
     this.salaAtiva = false;
     run.xp += BALANCE.recompensas.xp.chefe;
     bus.emit('boss:defeated', { bossId: e.def.id });
+    this.updateBossBar();
     this.arena.clear();
     this.say(`${e.def.arquetipo} foi derrotado!`, INK.dourado);
+    this.hitStop.release();
     this.emTransicao = true;
     this.physics.pause();
     this.time.delayedCall(1500, () => {
@@ -704,10 +707,15 @@ export class WorldScene extends Phaser.Scene {
     this.bossBar = this.add.container(0, 0, [bg, fill, ...tracos, label]).setDepth(60);
   }
 
+  private requestHitStop(ms: number): void {
+    if (this.emTransicao) return;
+    this.hitStop.request(ms);
+  }
+
   private updateBossBar(): void {
     if (!this.boss || !this.bossBar) return;
     const fill = this.bossBar.getByName('fill') as Phaser.GameObjects.Rectangle;
-    fill.width = 240 * Math.max(0, this.boss.hp / this.boss.hpMax);
+    fill.width = 240 * bossHealthFraction(this.boss.hp, this.boss.hpMax);
     fill.setFillStyle(this.boss.invulneravel ? 0x808080 : COLORS.perigo);
   }
 
