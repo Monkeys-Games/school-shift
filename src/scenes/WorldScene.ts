@@ -37,6 +37,7 @@ import { CombatFx } from '@/combat/CombatFx';
 import { CombatJuice } from '@/combat/CombatJuice';
 import { shakeIntensity } from '@/core/combatJuice';
 import { HitStop } from '@/systems/HitStop';
+import { DebugHeroCycle } from '@/systems/DebugHeroCycle';
 
 const ENXAME_TAMANHO = 6;
 const HIT_IFRAMES_MS = 250;
@@ -51,6 +52,7 @@ interface TempMod {
 const ASSEMBLY_LINE_DELAY_MS = 120;
 const SHATTER_COLOR = 0x9fdcff;
 const ASSEMBLY_LINE_COLOR = 0x9ad94f;
+const DEBUG_LABEL_GAP = 10;
 
 /**
  * Mundo de ação (GDD 4.1). Cuida do FLUXO: mapa → sala → ondas → porta → mapa; Left/Right Shift;
@@ -503,6 +505,7 @@ export class WorldScene extends Phaser.Scene {
     this.subs.add(bus.on('party:entryFired', (e) => this.onEntry(e.perfect)));
     this.subs.add(bus.on('party:synergy', (e) => this.onSynergy(e.id, e.level)));
     this.subs.add(bus.on('party:wiped', () => this.onWipe()));
+    this.bindDebugHeroCycle();
 
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       if (!this.scene.isActive() || this.pausado || this.emTransicao) return;
@@ -514,6 +517,14 @@ export class WorldScene extends Phaser.Scene {
     this.input.on('wheel', (_p: unknown, _o: unknown, dx: number, dy: number) => {
       if (this.scene.isActive() && !this.pausado && dx + dy !== 0) party.swapNext(this.time.now);
     });
+  }
+
+  private bindDebugHeroCycle(): void {
+    const cycle = new DebugHeroCycle(this.s.run, bus, {
+      canCycle: () => this.scene.isActive() && !this.pausado && !this.emTransicao,
+      onCycle: ({ entering }) => this.arena.floatText(this.hero.x, this.hero.y - HERO_CALLOUT_OFFSET_Y - DEBUG_LABEL_GAP, `[Z+X] ${hero(entering).nome}`, INK.azul, 8),
+    });
+    this.subs.add(() => cycle.dispose());
   }
 
   private updateMovement(now: number): void {
