@@ -180,10 +180,11 @@ e capturam input. Novas cenas narrativas: basta soltar um `.json` em `src/data/s
 
 - **Lista fechada de gatilhos/efeitos (GDD 15.3) não cobre o catálogo 7.2.** Acrescentei e marquei com `(+)` em `config/constants.ts`:
   gatilhos `player:skill` (B09) e `party:heroDown` (B19); efeitos `spawnDecoy` (B14), `revive` (B19) e `selfDamage` (B23).
-- **Equipes da Aula de Abertura (DA-29 e DA-32, já no GDD):** o peso de cada equipe aleatória é 1 + 1 por sinergia possível
+- **Equipes da Aula de Abertura (DA-29 e DA-33, já no GDD):** o peso de cada equipe aleatória é 1 + 1 por sinergia possível
   (`BALANCE.party.openingTeamBaseWeight` e `openingTeamWeightPerSynergy`); equipe sem nenhum Par tem peso 0. A opção "Party da última
-  vitória" espera o chefe final: até lá, a vaga é uma segunda equipe aleatória. A história de cada equipe cita 2 alunos dela, de
-  preferência os que gostam da tag da opção.
+  vitória" espera o caminho jogável até o chefe final e o balanceamento: até lá, a vaga é uma segunda equipe aleatória. A história de cada equipe cita 2 alunos dela, de
+  preferência os que gostam da tag da opção. A Moral vale para a party inteira até o fim da run; toda abertura mostra 3 opções e,
+  se faltar história com Moral nova, completa com uma de Moral já ativa (que não dá Moral nova).
 - **Left Shift no mapa:** o mapa não é "ação", então o Left Shift só funciona dentro das salas (inclusive depois de limpas, antes de sair).
 - **Salas por enquanto em JSON**, não em Tiled: só 6 layouts de combate, então eles se repetem quando um capítulo tem mais de 6 salas de combate (a regra 9.3 pede 12 layouts).
 - **Interpretações de buffs** (GDD ambíguo): Segunda Chance revive 1× por aluno por capítulo; o Pacto do Giz cobra HP só no Left Shift

@@ -229,7 +229,7 @@ No Presente a party é **visível**: os 4 alunos "na história" ficam **de pé a
 | XP / nível | **Compartilhado** ("Nível da Lenda"). Ninguém fica para trás. |
 | Cooldowns | Zerados ao entrar. |
 
-**Party inicial:** na Aula de Abertura da run o professor pede *"quatro voluntários"* e oferece 3 equipes, cada uma com sua história (opção da cena, com Moral): (1) **Voluntários**: Dona Cida, Kenji, Lívia e Duda (1 tank, 1 dano à distância, 1 controle, 1 corpo a corpo); (2) **Party da última vitória**: a party que venceu o chefe final na run anterior; (3) **Equipe aleatória** com peso para combos (mais sinergias possíveis, mais chance; sempre com pelo menos 1 Par). Enquanto o jogador não tiver vencido o chefe final, a opção 2 é trocada por outra equipe aleatória. ⚠️ DECISÃO ASSUMIDA (DA-29, DA-32)
+**Party inicial:** na Aula de Abertura da run o professor pede *"quatro voluntários"* e oferece 3 equipes, cada uma com sua história (opção da cena, com Moral): (1) **Voluntários**: Dona Cida, Kenji, Lívia e Duda (1 tank, 1 dano à distância, 1 controle, 1 corpo a corpo); (2) **Party da última vitória**: a party que venceu o chefe final na run anterior; (3) **Equipe aleatória** com peso para combos (mais sinergias possíveis, mais chance; sempre com pelo menos 1 Par). Enquanto o jogador não tiver vencido o chefe final, a opção 2 é trocada por outra equipe aleatória. ⚠️ DECISÃO ASSUMIDA (DA-29, DA-33)
 
 **MVP (turma de 6):** só 2 alunos ficam na carteira, então só existe 1 dupla possível; as opções diferem em tag, Exagero e Moral, não em quem entra.
 
@@ -816,7 +816,7 @@ Formato: fala do professor (incompleta) → opções. Cada opção: **Dupla que 
 
 > **Professor:** "Boa noite, pessoal. Acorda aí, Rafa. Última aula do semestre, então vou contar a melhor história que eu sei. E vou precisar de **quatro voluntários**…"
 
-1. **Escolha dos voluntários:** depois da era, a cena normal da abertura mostra 3 equipes completas, cada uma ligada a uma das opções da cena (texto, tag, Exagero e Moral): Voluntários (Dona Cida, Kenji, Lívia, Duda), Party da última vitória (ou outra equipe aleatória, enquanto o chefe final não foi vencido) e uma equipe aleatória com peso para combos. A história cita 2 alunos da equipe. Os escolhidos vão até a lousa.
+1. **Escolha dos voluntários:** depois da era, a cena normal da abertura mostra 3 equipes completas, cada uma ligada a uma das opções da cena (texto, tag, Exagero e Moral): Voluntários (Dona Cida, Kenji, Lívia, Duda), Party da última vitória (ou outra equipe aleatória, enquanto o chefe final não foi vencido, DA-33) e uma equipe aleatória com peso para combos. A história cita 2 alunos da equipe. Os escolhidos vão até a lousa.
 2. **Escolha da era:**
 
 | Opção | Resultado |
@@ -824,7 +824,7 @@ Formato: fala do professor (incompleta) → opções. Cada opção: **Dupla que 
 | A) "…a nossa história começa num reino antigo chamado **Aurora**, onde um rei sem rosto roubou a memória do povo." | Cap. 1 = **Passado**. Duda ❗ ("Tem espada?"), Jonas 💪 |
 | B) "…a nossa história começa numa cidade do futuro chamada **Neo-Aurora**, onde uma corporação apaga o passado de todo mundo." | Cap. 1 = **Futuro**. Kenji 💡 ("Tem robô?"), Lívia 👀 |
 
-A abertura de capítulo **sempre** inclui, em seguida, uma cena normal (com roleta). No Cap. 1 essa cena é a escolha da equipe (acima). Nas aberturas do Cap. 2 e 3, a 1ª opção mantém a party do capítulo anterior e as outras 2 chamam uma dupla; todas têm Moral.
+A abertura de capítulo **sempre** inclui, em seguida, uma cena normal (com roleta). No Cap. 1 essa cena é a escolha da equipe (acima). Nas aberturas do Cap. 2 e 3, a 1ª opção mantém a party do capítulo anterior e as outras 2 chamam uma dupla; todas têm Moral. A Moral é da party inteira e fica ativa até o fim da run; a da Aula de Abertura é a primeira. Toda abertura mostra 3 opções: se a cena não tiver histórias suficientes com Moral nova, completa com histórias de Moral já ativa (escolher uma delas não dá Moral nova).
 
 #### Cena 1 — A Ponte do Desfiladeiro (Passado)
 
@@ -2087,9 +2087,9 @@ Escala 1–5 quando aplicável; perguntas abertas no fim.
 | DA-27 | Pipeline 3D → pixel no Blender, condicionado ao spike do D1–D2 | 11.10 | Pixel art à mão |
 | DA-29 | Abertura da run oferece 3 equipes com história e Moral: Voluntários, Party da última vitória e equipe aleatória com peso para combos | 3.1, 7.6 | Party inicial fixa no tutorial |
 | DA-30 | Twist: a etiqueta da caixa de giz foi escrita pelo próprio Teodoro (laço no tempo) | 10.4 | Sem twist; só o mistério do Esquecimento |
-| DA-32 | Party da última vitória: o save guarda a party que venceu o chefe final e a oferece na abertura da run seguinte. Pendente até o chefe final existir; até lá, a vaga é outra equipe aleatória | 3.1, 7.6, 15.3 | Party da última run, vencida ou não |
 | DA-31 | Sinergias são core: 8 Traços (1 por aluno), níveis Par/Trio/Quarteto, Coringas (Bené e Rafa) e garantia de 1 Par por run; só efeito de combate, fora da narração | 3.3.5, 5.3 | Só os 8 Pares |
 | DA-32 | Troca de aluno só pelo Right Shift ou pelo `E`: sem roda do mouse e sem `1`–`4` (troca direta) | 3.3.1, 14.1 | Roda do mouse e `1`–`4` também trocam |
+| DA-33 | Party da última vitória: o save guarda a party que venceu o chefe final e a oferece na abertura da run seguinte. Pendente: o chefe B3 já existe, mas ainda falta o caminho jogável até ele e o balanceamento; até lá, a vaga é outra equipe aleatória | 3.1, 7.6, 15.3 | Party da última run, vencida ou não |
 
 (DA-13 foi substituída pela confirmação C-03; a DA-27 foi confirmada pela C-05; o número DA-28 não é usado.)
 
@@ -2167,7 +2167,7 @@ Efeitos colaterais dessas mudanças, já aplicados: 2 arquétipos novos (Alquimi
 | F09 | Exploit | Enxame (6 corpos, custo 2) rendia 12 de Giz por grupo e podia lotar uma onda inteira | O grupo conta como 1 abate; máx. 1 Enxame por onda | 6.2, 8.4 |
 | F10 | Lacuna | O buff Paradoxo adiciona ponteiros, mas a roleta só definia 4 a 90° | 6 ponteiros a 60° | 7.2 |
 | F11 | Lacuna | A mesma roleta podia dar o mesmo buff 2×; e não havia saída quando todos os buffs de uma tag/raridade estavam no limite | Sorteio sem repetição + regra de fallback | 7.1 |
-| F12 | Design | Morais reaproveitadas em várias cenas podiam ser escolhidas de novo na mesma run sem efeito (escolha "vazia" e invisível) | O sistema não oferece opção com Moral já ativa | 7.3, 7.6 |
+| F12 | Design | Morais reaproveitadas em várias cenas podiam ser escolhidas de novo na mesma run sem efeito (escolha "vazia" e invisível) | O sistema não oferece opção com Moral já ativa; exceção: nas aberturas de capítulo, que sempre mostram 3 opções, as vagas que faltarem são completadas com Moral já ativa, por último | 7.3, 7.6 |
 | F13 | Inconsistência | Ficha do Vilão com "até 3 ícones", mas um capítulo pode gerar 4–6 buffs inimigos | Mostra os 4 mais recentes + contador | 3.1 (Q5) |
 | F14 | Balanceamento | Turma Unida (+10% por aluno vivo) sem limite: com party de 4, daria +40% de redução de dano | Máx. +30% | 7.2 |
 | F15 | Código | Comentário dizia "cyrb53", mas a função de hash é FNV-1a | Comentário corrigido | 15.3 |
