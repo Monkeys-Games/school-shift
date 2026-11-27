@@ -103,7 +103,7 @@ def walk_pose(i):
 
 
 ATTACK_FRAMES = {'down': [31, 32], 'up': [41, 42], 'side': [51, 52]}
-ATTACK_DURATIONS = [60, 90]
+ATTACK_DURATIONS = [60, 240]
 FRONT_ATTACK_STEPS = [
     {'main': (-80, 20, 0), 'off': (-75, 0, 0), 'chest': (14, 0, -14), 'lunge': (6, 30), 'reach': 5, 'impact': True},
     {'main': (-65, 8, 0), 'off': (-72, 0, 0), 'chest': (6, 0, -6), 'lunge': (3, 15), 'reach': 2},
