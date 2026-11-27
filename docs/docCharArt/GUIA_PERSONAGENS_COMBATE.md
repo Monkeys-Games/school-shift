@@ -128,7 +128,7 @@ O ataque inteiro precisa caber no tempo de ataque do kit, para a animação acom
 | Seu Bené | cajado | 0,5 s | 170 · 60 · 120 · 150 ms |
 | Rafa | onda sonora | 0,45 s | 150 · 60 · 110 · 130 ms |
 | Tati | arremesso de frasco | 0,6 s | 200 · 60 · 160 · 180 ms |
-| Jonas | 2 socos | 0,3 s | 2 socos de 2 frames (60 · 90 ms) |
+| Jonas | 2 socos | 0,3 s | 2 frames por soco (60 · 240 ms) |
 
 ---
 
