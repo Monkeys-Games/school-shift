@@ -26,7 +26,8 @@ cartas de buff + Ficha do Vilão → **ação** (ondas de inimigos) → Giz chei
 
 Na **Aula de Abertura** do Cap. 1 o jogador escolhe a equipe: os Voluntários (Dona Cida, Kenji, Lívia e Duda) ou uma de duas equipes
 aleatórias com peso para combos (mais sinergias possíveis, mais chance). Nas aberturas do Cap. 2 e 3, a primeira opção mantém a party
-e as outras duas chamam uma dupla, que entra na hora com a regra da volta do Presente. Toda opção tem história e Moral.
+e as outras duas chamam uma dupla, que entra na hora com a regra da volta do Presente. Toda opção tem história e Moral. O Cap. 3
+abre sempre com a cena da Convergência, que não aparece antes dele.
 
 **Atalho de teste (temporário):** na sala, apertar **Z + X** juntas coloca em campo o próximo dos 8 alunos da turma (ordem do
 `heroes.json`), com a mesma regra de quem entra na recomposição (pelo menos 50% de HP e habilidade pronta) e a Entrada disparada com

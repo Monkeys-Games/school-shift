@@ -4,6 +4,7 @@ import type { RoomTemplate } from '@/data/types';
 import { chalkText } from '@/ui/text';
 import { arenaMood } from '@/core/arenaMood';
 import { textSalt } from '@/core/cellHash';
+import { depthForFeet } from '@/core/depthSort';
 import { save } from '@/core/services';
 import { ARENA_BACKGROUND, canPaintArena, paintArena, type PaintedArena } from '@/systems/ArenaPainter';
 
@@ -11,6 +12,7 @@ export const TILE = 16;
 export const ROOM_COLS = 30;
 export const ROOM_ROWS = 17;
 const PORTA_LINHA = 8;
+const LOW_OBSTACLE_DEPTH = -5;
 
 /** Paleta provisória por era (obstáculo baixo, alto, chão, parede, porta). */
 const PELE: Record<Era, { baixo: number; alto: number; chao: number; parede: number }> = {
@@ -51,7 +53,7 @@ export function buildRoom(scene: Phaser.Scene, template: RoomTemplate, era: Era,
   const altos = scene.physics.add.staticGroup();
   const rects: { r: Phaser.GameObjects.Rectangle; tipo: 'baixo' | 'alto' }[] = [];
   for (const o of template.obstaculos) {
-    const r = scene.add.rectangle((o.x + o.w / 2) * TILE, (o.y + o.h / 2) * TILE, o.w * TILE, o.h * TILE, 0).setDepth(o.tipo === 'alto' ? 6 : -5);
+    const r = scene.add.rectangle((o.x + o.w / 2) * TILE, (o.y + o.h / 2) * TILE, o.w * TILE, o.h * TILE, 0).setDepth(o.tipo === 'alto' ? depthForFeet((o.y + o.h) * TILE) : LOW_OBSTACLE_DEPTH);
     (o.tipo === 'alto' ? altos : baixos).add(r);
     rects.push({ r, tipo: o.tipo });
     objetos.push(r);

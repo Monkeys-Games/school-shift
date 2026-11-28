@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import ponte from '@/data/scenes/passado_ponte.json';
 import mercado from '@/data/scenes/futuro_mercado.json';
+import convergencia from '@/data/scenes/convergencia.json';
 import { Rng } from '@/core/Rng';
 import { carteira } from '@/core/RunState';
 import type { HeroId, NarrativeScene } from '@/data/types';
-import { NarrationSystem, type BuiltOption, type OpeningKind } from '@/systems/NarrationSystem';
+import { isSceneAvailable, NarrationSystem, type BuiltOption, type OpeningKind } from '@/systems/NarrationSystem';
 import { heroDef, makeRun } from './helpers';
 
 const scenes = [ponte, mercado] as NarrativeScene[];
@@ -126,5 +127,75 @@ describe('NarrationSystem: chapter openings', () => {
     const { run, narration, cena } = buildOpening('chapterStart');
     narration.aplicarEscolha(run, cena.id, cena.opcoes[0]);
     expect(run.morais).toEqual([cena.opcoes[0].moral]);
+  });
+});
+
+describe('final chapter scene', () => {
+  const final = convergencia as NarrativeScene;
+  const past = ponte as NarrativeScene;
+  const future = mercado as NarrativeScene;
+
+  function runAt(capitulo: 1 | 2 | 3, era: 'PASSADO' | 'FUTURO') {
+    const run = makeRun();
+    run.capitulo = capitulo;
+    run.era = era;
+    return run;
+  }
+
+  it('keeps the final scene out of chapters 1 and 2', () => {
+    for (const capitulo of [1, 2] as const) {
+      expect(isSceneAvailable(final, runAt(capitulo, 'PASSADO'))).toBe(false);
+      expect(isSceneAvailable(final, runAt(capitulo, 'FUTURO'))).toBe(false);
+    }
+  });
+
+  it('allows the final scene and both eras in chapter 3', () => {
+    const run = runAt(3, 'PASSADO');
+    expect(isSceneAvailable(final, run)).toBe(true);
+    expect(isSceneAvailable(past, run)).toBe(true);
+    expect(isSceneAvailable(future, run)).toBe(true);
+  });
+
+  it('only offers scenes of the current era before chapter 3', () => {
+    expect(isSceneAvailable(past, runAt(1, 'PASSADO'))).toBe(true);
+    expect(isSceneAvailable(future, runAt(1, 'PASSADO'))).toBe(false);
+  });
+
+  it('opens chapter 3 with the final scene, whatever the seed', () => {
+    const narration = new NarrationSystem([past, future, final], heroDef);
+    for (const seed of ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']) {
+      const cena = narration.build(runAt(3, 'PASSADO'), new Rng(seed).stream('narracao'), 3, 'chapterStart');
+      expect(cena.id).toBe(final.id);
+      expect(cena.opcoes.map((o) => o.lineup.kind)).toEqual(['keep', 'pair', 'pair']);
+    }
+  });
+
+  it('draws among the other scenes when the chapter 3 opening already used the final scene', () => {
+    const narration = new NarrationSystem([past, future, final], heroDef);
+    const run = runAt(3, 'PASSADO');
+    run.cenasUsadas = [final.id];
+    expect(narration.build(run, new Rng('A').stream('narracao'), 3, 'chapterStart').id).not.toBe(final.id);
+  });
+
+  it('does not force the final scene on narrations inside chapter 3', () => {
+    const narration = new NarrationSystem([past, future, final], heroDef);
+    const ids = new Set(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].map((seed) => narration.build(runAt(3, 'PASSADO'), new Rng(seed).stream('narracao')).id));
+    expect(ids.size).toBeGreaterThan(1);
+  });
+
+  it('keeps the final scene out of chapter 3 narrations even after every scene was used', () => {
+    const narration = new NarrationSystem([past, future, final], heroDef);
+    for (const seed of ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']) {
+      const run = runAt(3, 'PASSADO');
+      run.cenasUsadas = [past.id, future.id, final.id];
+      expect(narration.build(run, new Rng(seed).stream('narracao')).id).not.toBe(final.id);
+    }
+  });
+
+  it('never draws the final scene in chapter 1, whatever the seed', () => {
+    const narration = new NarrationSystem([past, future, final], heroDef);
+    for (const seed of ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']) {
+      expect(narration.build(runAt(1, 'PASSADO'), new Rng(seed).stream('narracao')).id).not.toBe(final.id);
+    }
   });
 });

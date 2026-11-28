@@ -2,7 +2,7 @@
 // Roda em Node puro (type stripping do Node ≥ 22.6), sem bundler: `node tools/validate-data.ts`.
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { BUFF_EFFECTS, BUFF_TRIGGERS, ERAS, RARIDADES, STATS, TAGS } from '../src/config/constants.ts';
+import { BUFF_EFFECTS, BUFF_TRIGGERS, ERAS, FINAL_SCENE_ERA, RARIDADES, STATS, TAGS } from '../src/config/constants.ts';
 
 const DATA = join(import.meta.dirname, '..', 'src', 'data');
 const errors: string[] = [];
@@ -154,7 +154,7 @@ const scenes: Json[] = sceneFiles.map((f) => ({ file: f, ...JSON.parse(readFileS
 uniqueIds('scenes/', scenes);
 for (const s of scenes) {
   const w = `scenes/${s.file}`;
-  oneOf(w, 'era', s.era, [...ERAS, 'QUALQUER']);
+  oneOf(w, 'era', s.era, [...ERAS, FINAL_SCENE_ERA]);
   if (!Array.isArray(s.opcoes) || s.opcoes.length < 2) fail(w, 'precisa de pelo menos 2 opções');
   for (const [i, o] of (s.opcoes ?? []).entries()) {
     const wo = `${w} opção ${i + 1}`;
