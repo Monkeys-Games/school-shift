@@ -11,6 +11,7 @@ Inventário de todo efeito de ataque que hoje é desenhado com círculo, arco, r
 - **Duas eras quando o efeito existe nas duas:** Passado (giz, pedra, runas, tinta) e Futuro (holograma, grade de dados, neon). Chave com `<era>` como o FX07.
 - **Opção "reduzir flashes":** os sprites não podem depender de piscar branco. O pulso é feito por alpha no código e é desligado com a opção.
 - **Tamanho do quadro:** o diâmetro da área arredondado para cima em múltiplo de 16. Círculo de raio 64 → quadro 128×128.
+- **Segmentos esticáveis (FX29, FX30, FX31, FX33):** o código repete o quadro ao longo da linha e usa a altura do próprio quadro como espessura. Um quadro de 16×4 vira uma faixa de 4 px.
 - **Formato de entrega:** atlas `fx` (ou um atlas `fx2` novo), tags no padrão `fxNN_<era>_<nome>`, com `_idle` no fim quando o efeito fica em loop.
 
 ## Alunos
@@ -32,9 +33,9 @@ Inventário de todo efeito de ataque que hoje é desenhado com círculo, arco, r
 ### FX17 Carga do Tiro Perfurante (Kenji)
 - **Código:** `Hero.ts`. Hoje: círculo dourado de 1 px que fecha de raio 14 para 6 ao longo de 1 s.
 - **Área:** em volta do herói, quadro 32×32.
-- **Ideia:** partículas douradas sendo puxadas para o arco, anel fechando; no máximo (1 s) um brilho fixo para avisar que está carregado.
-- **Quadros:** 6 × ~166 ms seguindo a carga (o código escolhe o quadro pelo tempo) + 2 × 80 ms em loop no máximo.
-- **Chave:** `fx17_carga`, `fx17_carga_cheia_idle`.
+- **Ideia:** partículas douradas sendo puxadas para o arco, anel fechando. O tiro sai sozinho ao completar 1 s, então não há estado de "carga cheia" para desenhar.
+- **Quadros:** 6 × ~166 ms, tocados ao longo de 1 s de carga.
+- **Chave:** `fx17_carga`.
 
 ### FX18 Escudo recebido (qualquer aluno com escudo)
 - **Código:** `Hero.ts`. Hoje: círculo azul-claro de 1 px, raio 10, enquanto houver escudo.
@@ -124,7 +125,7 @@ Inventário de todo efeito de ataque que hoje é desenhado com círculo, arco, r
 ### FX31 Correntes em cruz (B1 Rei Sem Rosto, fase A Corte)
 - **Código:** `addLaser` em `bosses.ts` com `cor: 0xc0c0c0`, 4 feixes de 150 px girando 22 graus/s a partir do trono. Hoje: linha cinza de 2 px.
 - **Ideia:** corrente de ferro com elos visíveis, presa ao trono, girando. Faíscas onde ela raspa o chão.
-- **Quadros:** segmento de elo 16×8 repetível (o código estica e gira) + ponta com gancho 16×16. Loop 2 × 100 ms.
+- **Quadros:** segmento de elo 16×8 repetível (o código estica e gira). Loop 2 × 100 ms.
 - **Chave:** `fx31_corrente_idle`.
 
 ### FX32 Poça de sombra (B1, teleporte) e rastro de investida (B1)
@@ -151,8 +152,8 @@ Inventário de todo efeito de ataque que hoje é desenhado com círculo, arco, r
 
 ### FX36 Lado quente e lado frio (B3, fase Red/Blue Shift)
 - **Código:** retângulo de metade da arena, laranja `#FF8A3A` ou azul `#3A9AFF` com 14% de alpha.
-- **Ideia:** sobreposição com textura: brasas subindo no lado quente, cristais de gelo no lado frio, borda central ondulada onde as duas se encontram.
-- **Quadros:** textura repetível 32×32 em loop 4 × 120 ms por lado + borda 16×32.
+- **Ideia:** sobreposição com textura: brasas subindo no lado quente, cristais de gelo no lado frio.
+- **Quadros:** textura repetível 32×32 em loop 4 × 120 ms por lado.
 - **Chave:** `fx36_lado_quente_idle`, `fx36_lado_frio_idle`.
 
 ## Efeitos gerais

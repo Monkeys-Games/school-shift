@@ -8,7 +8,7 @@ export interface FloorLight {
   row: number;
 }
 
-const WALL_EXTRA_ROW = -2;
+const WALL_EXTRA_ROW = 0;
 const WALL_EXTRA_OFFSET = 2;
 const CARPET_FRAMES = ['pr05_tapete_0', 'pr05_tapete_1'] as const;
 const CANDLE_FRAME = 'pr05_velas_0';

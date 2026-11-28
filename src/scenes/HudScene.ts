@@ -36,6 +36,9 @@ const DENY_TEXT: Partial<Record<ShiftDenyReason, string>> = {
  * HUD de ação (GDD 14.2) — espelha o teclado: TEMPO à esquerda (Left Shift), PARTY à direita
  * (Right Shift). Roda em paralelo à WorldScene e é redesenhada a cada quadro a partir do RunState.
  */
+const INFO_ANCHOR = { x: GAME_WIDTH / 2, y: GAME_HEIGHT - 4 } as const;
+const VILLAIN_ANCHOR = { x: GAME_WIDTH - 8, y: GAME_HEIGHT - 60 } as const;
+
 export class HudScene extends Phaser.Scene {
   private s!: Session;
   private subs = new Subscriptions();
@@ -93,9 +96,8 @@ export class HudScene extends Phaser.Scene {
     this.habilidade = chalkText(this, GAME_WIDTH - 8, GAME_HEIGHT - 56, '', { size: 7, color: INK.azul }).setOrigin(1, 0);
     this.temporarios = chalkText(this, 24, GAME_HEIGHT - 40, '', { size: 7, color: INK.dourado });
 
-    // Topo
-    this.info = chalkText(this, 8, 6, '', { size: 8 });
-    this.vilao = chalkText(this, GAME_WIDTH - 8, 6, '', { size: 7, color: INK.perigo, align: 'right' }).setOrigin(1, 0);
+    this.info = chalkText(this, INFO_ANCHOR.x, INFO_ANCHOR.y, '', { size: 7, align: 'center' }).setOrigin(0.5, 1);
+    this.vilao = chalkText(this, VILLAIN_ANCHOR.x, VILLAIN_ANCHOR.y, '', { size: 7, color: INK.perigo, align: 'right' }).setOrigin(1, 1);
     this.toast = chalkText(this, GAME_WIDTH / 2, 58, '', { size: 9, color: INK.dourado, align: 'center' }).setOrigin(0.5).setAlpha(0);
 
     this.subs.add(bus.on('time:shiftDenied', ({ reason }) => this.onDenied(reason)));
@@ -150,7 +152,8 @@ export class HudScene extends Phaser.Scene {
     const era = run.era === 'FUTURO' ? 'Neo-Aurora' : 'Aurora';
     const buffs = Object.values(run.buffs).reduce((s, n) => s + n, 0);
     const camada = run.camada >= 6 ? 'chefe' : `camada ${run.camada}/5`;
-    this.info.setText(`Cap. ${run.capitulo} · ${era} · ${camada} · ◷ ${relogio(run.capitulo, run.camada)}   buffs ${buffs}   notas ${run.notas}`);
+    this.info.setText(`Cap. ${run.capitulo} · ${era} · ${camada}
+◷ ${relogio(run.capitulo, run.camada)} · buffs ${buffs} · notas ${run.notas}`);
 
     // Ficha do Vilão: 4 mais recentes + contador (F13)
     const recentes = run.enemyBuffs.slice(-4).map((b) => ENEMY_BUFFS.find((e) => e.id === b.id)?.nome ?? b.id);
