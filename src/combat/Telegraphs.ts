@@ -49,7 +49,8 @@ export class Telegraphs {
   }
 
   summon(x: number, y: number, ms: number): Removable {
-    return this.areaFx.timed('summon', { x, y, depth: GROUND_DEPTH }, ms) ?? this.circle(x, y, SUMMON_FALLBACK_RADIUS, ms, COLORS.giz);
+    const art = this.areaFx.timed('summon', { x, y, depth: GROUND_DEPTH }, ms);
+    return art ? this.expire([art], ms) : this.circle(x, y, SUMMON_FALLBACK_RADIUS, ms, COLORS.giz);
   }
 
   circle(x: number, y: number, r: number, ms: number, color: number = COLORS.perigo): Removable {
