@@ -6,6 +6,7 @@ import {
   explosionAnim,
   explosionScale,
   POOF_ANIM,
+  PROJECTILE_ART_SCALE,
   projectileAnim,
   SMEAR_ACTION,
   SMEAR_PREFIX,
@@ -121,10 +122,10 @@ export class CombatFx {
     const body = shot.body as Phaser.Physics.Arcade.Body;
     const hitboxWidth = shot.displayWidth;
     const hitboxHeight = shot.displayHeight;
-    shot.clearTint().setScale(1).play({ key, repeat: -1 });
+    shot.clearTint().setScale(PROJECTILE_ART_SCALE).play({ key, repeat: -1 });
     if (artTint !== undefined) shot.setTint(artTint);
     shot.setRotation(Math.atan2(body.velocity.y, body.velocity.x));
-    body.setSize(hitboxWidth, hitboxHeight, true);
+    body.setSize(hitboxWidth / PROJECTILE_ART_SCALE, hitboxHeight / PROJECTILE_ART_SCALE, true);
     return true;
   }
 

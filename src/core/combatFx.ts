@@ -1,4 +1,4 @@
-import type { Era } from '@/config/constants';
+import { HERO_ART_DENSITY, type Era } from '@/config/constants';
 
 export type FxEra = 'passado' | 'futuro';
 export type ProjectileVisual = 'bolt' | 'orb' | 'soundWave';
@@ -24,6 +24,8 @@ export interface Bounds {
 export const POOF_ANIM = 'fx03_poof';
 export const SMEAR_PREFIX = 'fx06';
 export const SMEAR_ACTION = 'smear';
+
+export const PROJECTILE_ART_SCALE = 1 / HERO_ART_DENSITY;
 
 const SMEAR_FRAME_PIXELS = 32;
 const EXPLOSION_FRAME_PIXELS = 32;
