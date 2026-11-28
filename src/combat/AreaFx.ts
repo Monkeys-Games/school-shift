@@ -88,7 +88,7 @@ export class AreaFx {
     const animation = this.scene.anims.get(this.key(id));
     if (!animation) return null;
     const frames = animation.frames.map((f) => f.textureFrame);
-    const strip = this.scene.add.tileSprite(0, 0, 1, AREA_FX[id].framePx, animation.frames[0].textureKey, frames[0]).setDepth(depth);
+    const strip = this.scene.add.tileSprite(0, 0, 1, animation.frames[0].frame.height, animation.frames[0].textureKey, frames[0]).setDepth(depth);
     if (tint !== undefined) strip.setTint(tint);
     let index = 0;
     const ticker = this.scene.time.addEvent({
@@ -116,12 +116,11 @@ export class AreaFx {
     return tiled;
   }
 
-  segment(id: AreaFxId, depth: number, tint?: number, thickness?: number): Segment | null {
+  segment(id: AreaFxId, depth: number, tint?: number): Segment | null {
     const tiled = this.tiled(id, depth, tint);
     if (!tiled) return null;
     const { strip } = tiled;
     strip.setOrigin(0, 0.5);
-    if (thickness !== undefined) strip.height = thickness;
     return {
       setEnds: (x1, y1, x2, y2) => {
         strip.setPosition(x1, y1).setRotation(Math.atan2(y2 - y1, x2 - x1));
