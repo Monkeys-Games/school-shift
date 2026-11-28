@@ -121,6 +121,8 @@ export interface LaserSpec {
 interface Laser extends LaserSpec {
   gfx: Phaser.GameObjects.Graphics;
   art: Segment | null;
+  emitter: Phaser.GameObjects.Sprite | null;
+  impact: Phaser.GameObjects.Sprite | null;
   proximoDano: number;
 }
 
@@ -139,6 +141,7 @@ const VEL_RICOCHETE = 220;
 const ENEMY_SHOT_RADIUS = 3;
 const ZONE_DEPTH = -3;
 const LASER_DEPTH = 7;
+const LASER_END_DEPTH = 7.1;
 const TURRET_DEPTH = 6;
 const OATH_RADIUS = 64;
 const OATH_DEPTH = -2;
@@ -461,7 +464,10 @@ export class Arena {
 
   addLaser(spec: LaserSpec): Laser {
     const art = spec.visual ? this.areaFx.segment(spec.visual, LASER_DEPTH) : null;
-    const l: Laser = { ...spec, gfx: this.scene.add.graphics().setDepth(LASER_DEPTH), art, proximoDano: 0 };
+    const ends = spec.visual === 'laser' && art;
+    const emitter = ends ? this.areaFx.loop('laserEmitter', { x: spec.cx, y: spec.cy, depth: LASER_END_DEPTH }) : null;
+    const impact = ends ? this.areaFx.loop('laserImpact', { x: spec.cx, y: spec.cy, depth: LASER_END_DEPTH }) : null;
+    const l: Laser = { ...spec, gfx: this.scene.add.graphics().setDepth(LASER_DEPTH), art, emitter, impact, proximoDano: 0 };
     this.lasers.push(l);
     return l;
   }
@@ -470,6 +476,8 @@ export class Arena {
     for (const l of this.lasers) {
       l.gfx.destroy();
       l.art?.destroy();
+      l.emitter?.destroy();
+      l.impact?.destroy();
     }
     this.lasers = [];
   }
@@ -588,6 +596,7 @@ export class Arena {
       const a = Phaser.Math.DegToRad(l.angulo);
       const x2 = l.cx + Math.cos(a) * l.comprimento;
       const y2 = l.cy + Math.sin(a) * l.comprimento;
+      l.impact?.setPosition(x2, y2);
       if (l.art) l.art.setEnds(l.cx, l.cy, x2, y2);
       else l.gfx.clear().lineStyle(2, l.cor ?? 0xff3fa0, 0.9).lineBetween(l.cx, l.cy, x2, y2);
       const linha = new Phaser.Geom.Line(l.cx, l.cy, x2, y2);
