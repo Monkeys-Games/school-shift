@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import type { AreaFx } from '@/combat/AreaFx';
 
 const OVERLAY_DEPTH = 12;
-const CHARGE_FULL_MS = 1000;
+const CHARGE_MS = 1000;
 
 type Overlay = Phaser.GameObjects.Sprite | null;
 
@@ -13,7 +13,6 @@ function follow(sprite: Overlay, x: number, y: number, rotation = 0): void {
 export class HeroOverlays {
   private blockSprite: Overlay = null;
   private chargeSprite: Overlay = null;
-  private chargeFull = false;
   private bubbleSprite: Overlay = null;
   private areaFx: AreaFx | null = null;
 
@@ -29,17 +28,11 @@ export class HeroOverlays {
     return true;
   }
 
-  charge(startedAt: number | null, now: number, x: number, y: number): boolean {
+  charge(startedAt: number | null, x: number, y: number): boolean {
     if (!this.areaFx?.has('chargeShot')) return false;
     if (startedAt === null) return this.clearCharge();
-    const full = now - startedAt >= CHARGE_FULL_MS;
-    if (full && !this.chargeFull) {
-      this.chargeSprite?.destroy();
-      this.chargeSprite = this.areaFx.loop('chargeShotFull', { x, y, depth: OVERLAY_DEPTH });
-      this.chargeFull = true;
-    }
     if (!this.chargeSprite) {
-      const sprite = this.areaFx.timed('chargeShot', { x, y, depth: OVERLAY_DEPTH }, CHARGE_FULL_MS);
+      const sprite = this.areaFx.timed('chargeShot', { x, y, depth: OVERLAY_DEPTH }, CHARGE_MS);
       this.chargeSprite = sprite instanceof Phaser.GameObjects.Sprite ? sprite : null;
     }
     follow(this.chargeSprite, x, y);
@@ -69,7 +62,6 @@ export class HeroOverlays {
   private clearCharge(): true {
     this.chargeSprite?.destroy();
     this.chargeSprite = null;
-    this.chargeFull = false;
     return true;
   }
 

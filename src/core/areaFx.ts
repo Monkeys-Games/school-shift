@@ -6,7 +6,6 @@ export type AreaFxId =
   | 'frontShield'
   | 'frontShieldReflect'
   | 'chargeShot'
-  | 'chargeShotFull'
   | 'shieldBubble'
   | 'runeCircle'
   | 'freeze'
@@ -54,7 +53,6 @@ export const AREA_FX: Record<AreaFxId, AreaFxEntry> = {
   frontShield: entry('fx16', 'escudo', 32, true, true),
   frontShieldReflect: entry('fx16', 'escudo_reflexo', 32, true),
   chargeShot: entry('fx17', 'carga', 32),
-  chargeShotFull: entry('fx17', 'carga_cheia', 32, false, true),
   shieldBubble: entry('fx18', 'escudo', 32, false, true),
   runeCircle: entry('fx19', 'circulo_runico', 128, true),
   freeze: entry('fx20', 'congelar', 96, true),

@@ -120,7 +120,7 @@ export class Hero extends Phaser.Physics.Arcade.Sprite {
     this.escudoGfx.clear();
     const ang = Math.atan2(this.facing.y, this.facing.x);
     const blockDrawn = this.overlays.block(this.bloqueando(now), this.x, this.y, ang);
-    const chargeDrawn = this.overlays.charge(this.carregandoDesde, now, this.x, this.y);
+    const chargeDrawn = this.overlays.charge(this.carregandoDesde, this.x, this.y);
     const bubbleDrawn = this.overlays.bubble(this.escudo > 0, this.x, this.y);
     if (!blockDrawn && this.bloqueando(now)) {
       this.escudoGfx.lineStyle(2, 0xf2efe6, 0.9);
