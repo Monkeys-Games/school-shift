@@ -41,12 +41,18 @@ function ringPoint(t: number, rect: Phaser.Geom.Rectangle): Phaser.Geom.Point {
   return Phaser.Geom.Rectangle.GetPoint(rect, t % 1, new Phaser.Geom.Point());
 }
 
-function addPulses(scene: Phaser.Scene, layout: FuturoExtrasLayout): Phaser.GameObjects.Image[] {
-  if (layout.steadyLight || !scene.textures.exists(LIGHT_TEXTURE)) return [];
+interface Pulses {
+  images: Phaser.GameObjects.Image[];
+  tweens: Phaser.Tweens.Tween[];
+}
+
+function addPulses(scene: Phaser.Scene, layout: FuturoExtrasLayout): Pulses {
+  const pulses: Pulses = { images: [], tweens: [] };
+  if (layout.steadyLight || !scene.textures.exists(LIGHT_TEXTURE)) return pulses;
   const inset = (NEON_RING_INSET + 0.5) * layout.tile;
   const { cols, rows } = layout.context.size;
   const rect = new Phaser.Geom.Rectangle(inset, inset, cols * layout.tile - inset * 2, rows * layout.tile - inset * 2);
-  return Array.from({ length: PULSE_COUNT }, (_, i) => {
+  for (let i = 0; i < PULSE_COUNT; i++) {
     const pulse = scene.add
       .image(0, 0, LIGHT_TEXTURE)
       .setScale(PULSE_SCALE)
@@ -55,7 +61,7 @@ function addPulses(scene: Phaser.Scene, layout: FuturoExtrasLayout): Phaser.Game
       .setAlpha(PULSE_ALPHA)
       .setDepth(EMISSIVE_DEPTH);
     const progress = { t: i / PULSE_COUNT };
-    scene.tweens.add({
+    const tween = scene.tweens.add({
       targets: progress,
       t: progress.t + 1,
       duration: PULSE_LAP_MS,
@@ -66,8 +72,10 @@ function addPulses(scene: Phaser.Scene, layout: FuturoExtrasLayout): Phaser.Game
         pulse.setPosition(p.x, p.y);
       },
     });
-    return pulse;
-  });
+    pulses.images.push(pulse);
+    pulses.tweens.push(tween);
+  }
+  return pulses;
 }
 
 export function addFuturoExtras(scene: Phaser.Scene, layout: FuturoExtrasLayout): FuturoExtras {
@@ -88,14 +96,14 @@ export function addFuturoExtras(scene: Phaser.Scene, layout: FuturoExtrasLayout)
     parts.push(animated(scene, (slot.col + 0.5) * tile, tile, MACHINE_ATLAS, `pr08_${slot.kind}_idle`).setOrigin(0.5, 1));
   }
   const pulses = addPulses(scene, layout);
-  parts.push(...pulses);
+  parts.push(...pulses.images);
   return {
     floorLights,
     setVisible(visible) {
       for (const part of parts) (part as Phaser.GameObjects.Sprite).setVisible(visible);
     },
     destroy() {
-      scene.tweens.killTweensOf(pulses);
+      for (const tween of pulses.tweens) tween.remove();
       for (const part of parts) part.destroy();
     },
   };
