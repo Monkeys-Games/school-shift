@@ -19,7 +19,7 @@ importlib.reload(pixel_rig)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(TOOLS_DIR)))
 ERA = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else 'passado'
-BLEND_PATH = os.path.join(ROOT, 'art', 'source', 'inimigos', 'inimigo_e03_passado.blend')
+BLEND_PATH = os.path.join(ROOT, 'art', 'source', 'inimigos', f'inimigo_e03_{ERA}.blend')
 RENDER_DIR = os.path.join(tempfile.gettempdir(), 'school_shift_blender', f'e03_{ERA}')
 PREFIX = f'inimigo_e03_{ERA}'
 
