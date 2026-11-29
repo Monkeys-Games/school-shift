@@ -12,7 +12,7 @@
 |---|---|---|---|
 | **A — Programação** (Lucas Vieira e Henrique Dias) | R1 Tech Lead + R2 Sistemas | Código do jogo, menu de opções/resolução, integração de assets, shaders de VFX, AudioDirector, build e deploy | VS Code, Claude Code, Phaser 3, Vitest |
 | **B — Arte** (Lucas Nery) | R3 Personagens + R4 Mundo/UI/VFX | Sprites e animações (alunos, inimigos, chefes), tilesets, sala de aula, HUD final, sprites de VFX | Blender + MCP do Blender, Aseprite + MCP `diivi/aseprite-mcp`, Tiled, free-tex-packer |
-| **C — Áudio, UX e QA** | R5 Narrativa/UX + R6 Áudio/QA | Música (M01–M15), SFX, textos, layout dos menus, playtests, checklist de compatibilidade | Reaper ou LMMS + Surge XT, ZzFX, Figma |
+| **C — Áudio, UX e QA** (Vinicius Cordeiro) | R5 Narrativa/UX + R6 Áudio/QA | Música (M01–M15), SFX, textos, layout dos menus, playtests, checklist de compatibilidade | Reaper ou LMMS + Surge XT, ZzFX, Figma |
 
 **Regras de handoff**
 - **B → A:** sprites entram em `public/assets/atlases/` como atlas do Aseprite (PNG + JSON), com tags de animação no padrão `aluno_cida_passado_walk_down` (GDD 11.x). A não precisa abrir o Aseprite para integrar.
@@ -106,6 +106,7 @@ Os dias seguem o GDD (D1–D15). Se a jam já começou, mantenha a **ordem** das
 | C-07 | 45 eventos de SFX (GDD 16.1) | C | Lista completa ligada |
 | C-08 | Textos finais de cenas, Morais, UI e tutorial | C | Revisados e nos JSONs |
 | C-09 | **Playtests externos #1 (D10) e #2 (D12)** | C | Top 5 problemas de cada um no quadro |
+| C-12 | **Retratos e miniaturas dos 8 alunos** (imagens geradas, no estilo da Dona Cida: pixel art, busto em 3/4 com cajado e escudo, fundo escuro). Cada aluno entrega o retrato e a miniatura quadrada para a HUD, no canto inferior direito, no lugar dos retângulos coloridos atuais. Os estados da party (ativo, espera, caído, recarga) seguem o UI03 | C (Vinicius Cordeiro) | 8 retratos e 8 miniaturas em `public/assets/`, legíveis no tamanho da HUD; a integração na HUD fica com A |
 
 **Alpha (D9):** tudo existe. **Content lock (D12):** nenhuma feature nova depois disso.
 
