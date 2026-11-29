@@ -19,6 +19,7 @@ ATLAS_DIR = os.path.join(ROOT, 'public', 'assets', 'atlases')
 WORK_DIR = os.path.join(tempfile.gettempdir(), 'school_shift_area_fx')
 ATLAS_NAME = 'fx_areas'
 RADII_PATH = os.path.join(ROOT, 'src', 'core', 'areaFxRadii.json')
+SOLID_FRAME_SHARE = 0.25
 CONE_OPENINGS = (90, 120, 144)
 
 ERA_STYLE = {
@@ -683,8 +684,14 @@ def painted_edge(frame):
     return max(edges, default=0)
 
 
+def painted_count(frame):
+    return sum(ch is not None for row in frame for ch in row)
+
+
 def drawn_radius(frames):
-    return round(max(painted_edge(frame) for frame in frames))
+    fullest = max(painted_count(frame) for frame in frames)
+    solid = [frame for frame in frames if painted_count(frame) >= SOLID_FRAME_SHARE * fullest]
+    return round(max(painted_edge(frame) for frame in solid))
 
 
 def build_file(name, spec, radii):

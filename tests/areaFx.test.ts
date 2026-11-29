@@ -33,6 +33,10 @@ describe('area fx placement', () => {
     expect(areaScale(72, drawnRadius('runeCircle')) * drawnRadius('runeCircle')).toBeCloseTo(72);
   });
 
+  it('measures the flask burst by its explosion, not by the last sparks', () => {
+    expect(drawnRadius('flaskBurst')).toBe(16);
+  });
+
   it('takes every area radius from the art generator, never from a hand table', () => {
     const ids = Object.keys(AREA_FX) as (keyof typeof AREA_FX)[];
     for (const id of ids.filter(isMeasuredArea)) {
