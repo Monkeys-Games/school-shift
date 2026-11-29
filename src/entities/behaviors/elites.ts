@@ -77,7 +77,7 @@ export class Metamorfo implements EnemyBehavior {
   update(e: Enemy, a: Arena, now: number): void {
     if (this.int.check(now)) {
       this.mirandoAte = 0;
-      if (this.inv.estado === 'mirando') this.inv.cancelar();
+      if (this.inv.estado === 'mirando') this.inv.cancelar(e);
     }
     if (this.proximaTroca === 0) {
       this.proximaTroca = now + 6000;
@@ -91,7 +91,7 @@ export class Metamorfo implements EnemyBehavior {
       e.setBaseTint(this.forma === 'B' ? 0xff7a7a : null);
       e.setPlaceholderScale(this.forma === 'B' ? 2.1 : 1.8);
       a.floatText(e.x, e.y - 18, 'vulnerável!', INK.dourado);
-      this.inv.cancelar();
+      this.inv.cancelar(e);
       this.mirandoAte = 0;
     }
     if (now < e.vulneravelAte) {

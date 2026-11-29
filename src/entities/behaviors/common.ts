@@ -122,8 +122,8 @@ export class Investida {
     else a.telegraphLine(e.x, e.y, endX, endY, mirarMs);
   }
 
-  cancelar(): void {
-    this.estado = 'parado';
+  cancelar(e: Enemy): void {
+    this.parar(e);
   }
 
   private parar(e: Enemy): void {
