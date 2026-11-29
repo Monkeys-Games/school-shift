@@ -5,6 +5,7 @@ import { animKey, artScaleFor, bossAnimPrefix, enemyAnimPrefix, type AnimAction 
 import type { EnemyDef } from '@/data/types';
 import type { EnemyMark, SynergyTarget } from '@/systems/SynergyEffects';
 import type { EnemyBehavior } from './behaviors/types';
+import { interruptsWindup } from '@/core/interruption';
 import { SpriteAnimator } from './SpriteAnimator';
 import { depthForFeet } from '@/core/depthSort';
 import { GroundShadow } from '@/entities/GroundShadow';
@@ -67,6 +68,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements SynergyTarget
   atordoadoAte = 0;
   holdAction: AnimAction | undefined;
   congeladoAte = 0;
+  interruptions = 0;
   lentoAte = 0;
   lentoFator = 0;
   enfraquecidoAte = 0;
@@ -215,15 +217,32 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements SynergyTarget
   }
 
   congelar(ms: number, now: number): void {
-    this.congeladoAte = Math.max(this.congeladoAte, now + (this.isBoss ? ms * 0.3 : ms));
+    const frozenMs = this.isBoss ? ms * 0.3 : ms;
+    this.congeladoAte = Math.max(this.congeladoAte, now + frozenMs);
+    this.interruptIfLong(frozenMs);
     this.setVelocity(0, 0);
   }
 
   atordoar(ms: number, now: number): void {
-    this.atordoadoAte = Math.max(this.atordoadoAte, now + (this.isBoss ? ms * 0.3 : ms));
+    const stunnedMs = this.isBoss ? ms * 0.3 : ms;
+    this.atordoadoAte = Math.max(this.atordoadoAte, now + stunnedMs);
     this.stunnedUntil = Math.max(this.stunnedUntil, this.atordoadoAte);
     this.animator.interruptOneShot();
+    this.interruptIfLong(stunnedMs);
     this.setVelocity(0, 0);
+  }
+
+  holdStill(ms: number, now: number): void {
+    this.atordoadoAte = Math.max(this.atordoadoAte, now + ms);
+    this.interruptIfLong(ms);
+  }
+
+  interrupt(): void {
+    this.interruptions++;
+  }
+
+  private interruptIfLong(controlMs: number): void {
+    if (interruptsWindup(controlMs)) this.interrupt();
   }
 
   adicionarDot(d: Omit<Dot, 'proximo'>, now: number): void {
