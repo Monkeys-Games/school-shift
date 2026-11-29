@@ -115,6 +115,8 @@ export const BALANCE = {
   /** GDD 9.2 — Recreio: curar 30% ou subir a raridade de um buff. */
   recreio: { cura: 0.3 },
 
+  evento: { custoHp: 0.15, giz: 30, notasRecusa: 10 },
+
   salas: {
     intervaloOndasMs: 600,
     /** Distância mínima do jogador para um ponto de spawn (GDD 8.4, item 5). */

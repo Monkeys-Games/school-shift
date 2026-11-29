@@ -1,0 +1,36 @@
+{
+  "nos": {
+    "combate": { "nome": "Combate", "descricao": "1 a 3 ondas. XP, Notas e Giz." },
+    "elite": { "nome": "Elite", "descricao": "Mais inimigos e 1 elite garantido." },
+    "evento": { "nome": "Evento", "descricao": "Uma cena curta com 2 escolhas." },
+    "loja": { "nome": "Loja", "descricao": "Gaste Notas em cura e Giz." },
+    "recreio": { "nome": "Recreio", "descricao": "Descanse (cura) ou estude (melhora um buff)." },
+    "salaDeAula": { "nome": "Sala de Aula", "descricao": "Visita grátis à aula: narração e roleta sem gastar Giz." },
+    "chefe": { "nome": "Chefe", "descricao": "Arena do chefe. Ninguém volta para a aula até o fim da luta." }
+  },
+  "instrucao": "1–3 ou clique: escolher o caminho",
+  "loja": {
+    "nome": { "PASSADO": "Cantina", "FUTURO": "Máquina de Venda" },
+    "saldo": "Notas: {notas}",
+    "marmita": "Marmita — {preco} Notas: cura {cura} da party",
+    "gizNovo": "Giz Novo — {preco} Notas: +{giz} Giz",
+    "sair": "Sair",
+    "semNotas": "Notas insuficientes"
+  },
+  "recreio": {
+    "titulo": "Recreio",
+    "texto": "O sinal do intervalo tocou. O que a turma faz?",
+    "descansar": "Descansar: cura {cura} da party",
+    "estudar": "Estudar: +1 raridade num buff aleatório",
+    "nadaParaEstudar": "Nenhum buff para melhorar. A turma descansou."
+  },
+  "evento": {
+    "titulo": { "PASSADO": "A Bruxa da Estrada", "FUTURO": "O Vendedor de Memórias" },
+    "texto": {
+      "PASSADO": "Uma bruxa na estrada oferece Giz em troca de um pouco de energia.",
+      "FUTURO": "Um vendedor de memórias oferece Giz em troca de um pouco de energia."
+    },
+    "aceitar": "Aceitar: −{hp} de HP da party, +{giz} Giz",
+    "recusar": "Recusar: +{notas} Notas pela prudência"
+  }
+}

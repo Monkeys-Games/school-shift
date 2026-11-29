@@ -1,9 +1,12 @@
 import Phaser from 'phaser';
 import { BALANCE } from '@/config/balance';
-import { COLORS, GAME_HEIGHT, GAME_WIDTH, SCENE_KEYS } from '@/config/constants';
+import { COLORS, GAME_HEIGHT, GAME_WIDTH, SCENE_KEYS, type Era } from '@/config/constants';
 import { Subscriptions } from '@/core/EventBus';
+import { formatPercent } from '@/core/numberFormat';
 import { bus, session, type Session } from '@/core/services';
-import { NODE_INFO, nextChoices, type MapNode, type NodeType } from '@/systems/MapGenerator';
+import { fillTemplate } from '@/core/textTemplate';
+import { MAP_TEXTS } from '@/data/content';
+import { NODE_ICONS, nextChoices, type MapNode, type NodeType } from '@/systems/MapGenerator';
 import { relogio } from '@/ui/clock';
 import { chalkText, INK } from '@/ui/text';
 
@@ -17,15 +20,14 @@ const COR_TIPO: Record<NodeType, number> = {
   chefe: 0xb57cff,
 };
 
-const DESCRICAO: Record<NodeType, string> = {
-  combate: '1–3 ondas. XP, Notas e Giz.',
-  elite: 'Orçamento maior e 1 elite garantido.',
-  evento: 'Uma cena curta com 2 escolhas.',
-  loja: 'Gaste Notas em cura e Giz.',
-  recreio: 'Descanse (cura) ou estude (melhora um buff).',
-  salaDeAula: 'Visita grátis ao Presente: narração e roleta sem gastar Giz.',
-  chefe: 'Arena do chefe. Left Shift bloqueado.',
-};
+function nodeLabel(tipo: NodeType): string {
+  const { nome, descricao } = MAP_TEXTS.nos[tipo];
+  return `${nome}: ${descricao}`;
+}
+
+function eraOf(era: Era | null): Era {
+  return era ?? 'PASSADO';
+}
 
 interface PanelOption {
   label: string;
@@ -65,7 +67,7 @@ export class MapScene extends Phaser.Scene {
     chalkText(this, 16, 12, `Cap. ${run.capitulo} · ${era} · mapa`, { size: 9, color: INK.dourado });
     chalkText(this, GAME_WIDTH - 16, 12, `◷ ${relogio(run.capitulo, run.camada)}   Notas ${run.notas}   Giz ${run.giz}`, { size: 8 }).setOrigin(1, 0);
     this.info = chalkText(this, GAME_WIDTH / 2, GAME_HEIGHT - 34, '', { size: 8, align: 'center', color: INK.apagado }).setOrigin(0.5);
-    chalkText(this, GAME_WIDTH / 2, GAME_HEIGHT - 20, '1–3 ou clique: escolher o caminho', { size: 8, align: 'center' }).setOrigin(0.5);
+    chalkText(this, GAME_WIDTH / 2, GAME_HEIGHT - 20, MAP_TEXTS.instrucao, { size: 8, align: 'center' }).setOrigin(0.5);
 
     this.drawGraph();
 
@@ -113,7 +115,7 @@ export class MapScene extends Phaser.Scene {
       const circ = this.add
         .circle(p.x, p.y, n.tipo === 'chefe' ? 15 : 11, 0x10201a)
         .setStrokeStyle(atual || escolhivel ? 2 : 1, atual ? COLORS.dourado : COR_TIPO[n.tipo], visitados.has(n.id) || escolhivel ? 1 : 0.5);
-      const icone = chalkText(this, p.x, p.y, NODE_INFO[n.tipo].icone, { size: n.tipo === 'chefe' ? 13 : 10, align: 'center' }).setOrigin(0.5);
+      const icone = chalkText(this, p.x, p.y, NODE_ICONS[n.tipo], { size: n.tipo === 'chefe' ? 13 : 10, align: 'center' }).setOrigin(0.5);
       if (visitados.has(n.id) && !atual) [circ, icone].forEach((o) => o.setAlpha(0.45));
 
       if (escolhivel) {
@@ -126,11 +128,11 @@ export class MapScene extends Phaser.Scene {
       } else {
         circ.setInteractive();
       }
-      circ.on('pointerover', () => this.info.setText(`${NODE_INFO[n.tipo].nome}: ${DESCRICAO[n.tipo]}`));
+      circ.on('pointerover', () => this.info.setText(nodeLabel(n.tipo)));
       circ.on('pointerout', () => this.info.setText(''));
     }
 
-    if (this.escolhas.length === 1) this.info.setText(`${NODE_INFO[this.escolhas[0].tipo].nome}: ${DESCRICAO[this.escolhas[0].tipo]}`);
+    if (this.escolhas.length === 1) this.info.setText(nodeLabel(this.escolhas[0].tipo));
   }
 
   // ---------------------------------------------------------------- escolha
@@ -172,41 +174,45 @@ export class MapScene extends Phaser.Scene {
   private showShop(): void {
     const { run, party, giz } = this.s;
     const { marmita, gizNovo } = BALANCE.loja;
-    const nome = run.era === 'FUTURO' ? 'Máquina de Venda' : 'Cantina';
+    const texts = MAP_TEXTS.loja;
     const comprar = (preco: number, efeito: () => void) => () => {
       if (run.notas < preco) {
-        this.flashInfo('Notas insuficientes', INK.perigo);
+        this.flashInfo(texts.semNotas, INK.perigo);
         return 'manter' as const;
       }
       run.notas -= preco;
       efeito();
-      this.showShop(); // redesenha com o saldo novo
+      this.showShop();
       return 'manter' as const;
     };
-    this.showPanel(nome, `Notas: ${run.notas}\n(Página Arrancada, Apagador e Bilhete de Recuperação: a fazer)`, [
-      { label: `Marmita — ${marmita.preco} Notas: cura ${marmita.cura * 100}% da party`, onPick: comprar(marmita.preco, () => party.healParty(marmita.cura)) },
-      { label: `Giz Novo — ${gizNovo.preco} Notas: +${gizNovo.giz} Giz`, onPick: comprar(gizNovo.preco, () => giz.add(gizNovo.giz)) },
-      { label: 'Sair', onPick: () => 'fechar' },
+    this.showPanel(texts.nome[eraOf(run.era)], fillTemplate(texts.saldo, { notas: run.notas }), [
+      {
+        label: fillTemplate(texts.marmita, { preco: marmita.preco, cura: formatPercent(marmita.cura) }),
+        onPick: comprar(marmita.preco, () => party.healParty(marmita.cura)),
+      },
+      { label: fillTemplate(texts.gizNovo, { preco: gizNovo.preco, giz: gizNovo.giz }), onPick: comprar(gizNovo.preco, () => giz.add(gizNovo.giz)) },
+      { label: texts.sair, onPick: () => 'fechar' },
     ]);
   }
 
   private showRest(): void {
     const { party, buffs, rng } = this.s;
-    this.showPanel('Recreio', 'O sinal do intervalo tocou. O que a turma faz?', [
+    const texts = MAP_TEXTS.recreio;
+    this.showPanel(texts.titulo, texts.texto, [
       {
-        label: `Descansar: cura ${BALANCE.recreio.cura * 100}% da party`,
+        label: fillTemplate(texts.descansar, { cura: formatPercent(BALANCE.recreio.cura) }),
         onPick: () => {
           party.healParty(BALANCE.recreio.cura);
           return 'fechar';
         },
       },
       {
-        label: 'Estudar: +1 raridade num buff aleatório',
+        label: texts.estudar,
         onPick: () => {
           const r = buffs.upgradeRandom(rng.stream('recreio'));
           if (!r) {
             party.healParty(BALANCE.recreio.cura);
-            this.flashInfo('Nenhum buff para melhorar — a turma descansou.', INK.apagado);
+            this.flashInfo(texts.nadaParaEstudar, INK.apagado);
           }
           return 'fechar';
         },
@@ -214,30 +220,28 @@ export class MapScene extends Phaser.Scene {
     ]);
   }
 
-  /** Evento provisório — o GDD prevê 6 eventos × 2 variantes de era (texto). */
   private showEvent(): void {
     const { run, giz } = this.s;
-    const texto =
-      run.era === 'FUTURO'
-        ? 'Um vendedor de memórias oferece Giz em troca de um pouco de energia.'
-        : 'Uma bruxa na estrada oferece Giz em troca de um pouco de energia.';
-    this.showPanel('Evento (provisório)', texto, [
+    const texts = MAP_TEXTS.evento;
+    const era = eraOf(run.era);
+    const { custoHp, giz: gizGanho, notasRecusa } = BALANCE.evento;
+    this.showPanel(texts.titulo[era], texts.texto[era], [
       {
-        label: 'Aceitar: −15% HP da party, +30 Giz',
+        label: fillTemplate(texts.aceitar, { hp: formatPercent(custoHp), giz: gizGanho }),
         onPick: () => {
           for (const id of run.party) {
             const h = run.heroes[id];
-            if (h.hp > 0) h.hp = Math.max(1, h.hp - Math.round(h.hpMax * 0.15));
+            if (h.hp > 0) h.hp = Math.max(1, h.hp - Math.round(h.hpMax * custoHp));
           }
-          giz.add(30);
+          giz.add(gizGanho);
           this.recompensaDeEvento();
           return 'fechar';
         },
       },
       {
-        label: 'Recusar: +10 Notas pela prudência',
+        label: fillTemplate(texts.recusar, { notas: notasRecusa }),
         onPick: () => {
-          run.notas += 10;
+          run.notas += notasRecusa;
           this.recompensaDeEvento();
           return 'fechar';
         },
