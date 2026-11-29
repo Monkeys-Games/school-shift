@@ -108,7 +108,8 @@ desenhadas; Esc fecha. Nova opção é uma linha em `src/config/options.ts`.
   aprendizado fica no save. Trocar de aluno com o Giz cheio e a sala limpa lembra que Shift da esquerda é tempo e o da direita é turma.
 - As teclas mostradas no Título, na HUD e nas dicas vêm das teclas atuais (com o nome da tecla no layout do teclado do jogador).
 
-Os 8 alunos já têm sprites de combate nas duas eras (Passado e Futuro), feitos no Blender e montados no Aseprite. A arena do Passado escurece
+Os 8 alunos já têm sprites de combate nas duas eras (Passado e Futuro), feitos no Blender e montados no Aseprite. O
+Esqueleto Recruta (E01) do Passado também já tem arte: anda, avisa o golpe, ataca e cai ao morrer. A arena do Passado escurece
 a cada camada do capítulo (guarda, masmorra, catacumbas e sala do trono com braseiros e tapete) e
 está em vista 3/4 a 30 graus, com parede de fundo alta, tochas animadas com poças de luz e brasas, estandartes, caixotes,
 barris, sombra nos pés dos personagens, quem passa atrás de pilares e caixotes fica encoberto e desgaste no chão concentrado perto das paredes (sem tremulação com "reduzir flashes"). O resto da
