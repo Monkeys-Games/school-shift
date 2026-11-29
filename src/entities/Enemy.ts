@@ -222,6 +222,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements SynergyTarget
   atordoar(ms: number, now: number): void {
     this.atordoadoAte = Math.max(this.atordoadoAte, now + (this.isBoss ? ms * 0.3 : ms));
     this.stunnedUntil = Math.max(this.stunnedUntil, this.atordoadoAte);
+    this.animator.interruptOneShot();
     this.setVelocity(0, 0);
   }
 
