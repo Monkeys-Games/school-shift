@@ -1,4 +1,4 @@
-import { HERO_ART_DENSITY, type Era } from '@/config/constants';
+import type { Era } from '@/config/constants';
 
 export type FxEra = 'passado' | 'futuro';
 export type ProjectileVisual = 'bolt' | 'orb' | 'soundWave';
@@ -25,8 +25,11 @@ export const POOF_ANIM = 'fx03_poof';
 export const SMEAR_PREFIX = 'fx06';
 export const SMEAR_ACTION = 'smear';
 
-export const PROJECTILE_SIZE_FACTOR = 0.75;
-export const PROJECTILE_ART_SCALE = PROJECTILE_SIZE_FACTOR / HERO_ART_DENSITY;
+export const PROJECTILE_ART_SCALE = 0.75;
+
+export function projectileArtScale(artScale = 1): number {
+  return PROJECTILE_ART_SCALE * artScale;
+}
 
 const SMEAR_FRAME_PIXELS = 32;
 const EXPLOSION_FRAME_PIXELS = 32;

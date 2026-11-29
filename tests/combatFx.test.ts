@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { artScaleFor, heroAnimPrefix } from '@/core/animations';
-import { arrowHead, explosionAnim, explosionScale, fxEra, lengthInsideBounds, pixelScale, PROJECTILE_ART_SCALE, projectileAnim, smearPlacement, sparkAnim } from '@/core/combatFx';
+import { arrowHead, explosionAnim, explosionScale, fxEra, lengthInsideBounds, pixelScale, projectileAnim, projectileArtScale, smearPlacement, sparkAnim } from '@/core/combatFx';
 
 describe('combat fx', () => {
   describe('animation names from the fx atlas', () => {
@@ -61,12 +60,12 @@ describe('combat fx', () => {
   });
 
   describe('projectile art scale', () => {
-    it('draws projectiles 25% smaller than the student pixel density', () => {
-      expect(PROJECTILE_ART_SCALE).toBe(artScaleFor(heroAnimPrefix('livia', 'passado')) * 0.75);
+    it('draws the 16 px arrow 25% smaller, 12 px wide', () => {
+      expect(16 * projectileArtScale()).toBe(12);
     });
 
-    it('draws the 16 px arrow frame 6 px wide', () => {
-      expect(16 * PROJECTILE_ART_SCALE).toBe(6);
+    it('draws the piercing arrow 25% smaller than its old 32 px', () => {
+      expect(16 * projectileArtScale(2)).toBe(24);
     });
   });
 
