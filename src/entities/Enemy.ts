@@ -30,6 +30,7 @@ export interface Dot {
 }
 
 const BOSS_PLACEHOLDER_SCALE = 3;
+const BOSS_PLACEHOLDER_TINT = 0xb0a0ff;
 const ELITE_PLACEHOLDER_SCALE = 1.8;
 const SWARM_PLACEHOLDER_SCALE = 0.6;
 
@@ -125,7 +126,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements SynergyTarget
     this.era = era;
     this.animator.setSource(this.animPrefix(), placeholder);
     this.animator.setPlaceholderScale(scale);
-    if (def.comportamento === 'boss') this.setBaseTint(0xb0a0ff);
+    if (def.comportamento === 'boss') this.setBaseTint(this.bossBaseTint());
     if (def.comportamento === 'static') (this.body as Phaser.Physics.Arcade.Body).setImmovable(true);
   }
 
@@ -247,6 +248,10 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements SynergyTarget
     this.facePlaceholder();
     dir.scale(vel * this.velMult(now));
     this.setVelocity(dir.x, dir.y);
+  }
+
+  bossBaseTint(): number | null {
+    return this.animator.hasArt() ? null : BOSS_PLACEHOLDER_TINT;
   }
 
   setBaseTint(cor: number | null): void {
