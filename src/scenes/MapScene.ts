@@ -122,6 +122,7 @@ export class MapScene extends Phaser.Scene {
         this.tweens.add({ targets: circ, scale: 1.15, duration: 450, yoyo: true, repeat: -1 });
         circ.setInteractive({ useHandCursor: true });
         circ.on('pointerdown', () => this.choose(n));
+        circ.on('pointerover', () => bus.emit('ui:navigate'));
       } else {
         circ.setInteractive();
       }
@@ -149,6 +150,7 @@ export class MapScene extends Phaser.Scene {
     run.noAtual = n.id;
     run.camada = n.camada;
     run.caminho.push(n.id);
+    bus.emit('ui:confirm');
     bus.emit('map:nodeChosen', { nodeId: n.id, tipo: n.tipo });
 
     switch (n.tipo) {
@@ -264,7 +266,10 @@ export class MapScene extends Phaser.Scene {
     c.add(chalkText(this, x + 10, y + 24, texto, { size: 8, wrap: w - 20, color: INK.apagado }));
     opcoes.forEach((o, i) => {
       const t = chalkText(this, x + 14, y + 52 + i * 18, `${i + 1}) ${o.label}`, { size: 8 }).setInteractive({ useHandCursor: true });
-      t.on('pointerover', () => t.setColor(INK.dourado));
+      t.on('pointerover', () => {
+        t.setColor(INK.dourado);
+        bus.emit('ui:navigate');
+      });
       t.on('pointerout', () => t.setColor(INK.giz));
       t.on('pointerdown', () => this.pickPanel(i));
       c.add(t);
@@ -275,6 +280,7 @@ export class MapScene extends Phaser.Scene {
   private pickPanel(i: number): void {
     const o = this.panelOptions[i];
     if (!o) return;
+    bus.emit('ui:confirm');
     if (o.onPick() === 'fechar') {
       // Nó resolvido: o mapa avança para as próximas escolhas.
       this.time.delayedCall(250, () => this.scene.restart());

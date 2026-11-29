@@ -4,7 +4,7 @@ import enemyBuffs from '@/data/enemyBuffs.json';
 import { BALANCE } from '@/config/balance';
 import { Rng } from '@/core/Rng';
 import type { BuffDef, EnemyBuffDef } from '@/data/types';
-import { composeWheel, spinWheel } from '@/systems/RouletteSystem';
+import { composeWheel, quadBrakeDurationMs, sliceCrossingSpeed, spinWheel } from '@/systems/RouletteSystem';
 
 const BUFFS = buffs as BuffDef[];
 const ENEMY = enemyBuffs as EnemyBuffDef[];
@@ -50,5 +50,39 @@ describe('RouletteSystem (GDD 7.1)', () => {
   it('mesma seed → mesmo resultado (DA-15)', () => {
     const run = () => spinWheel({ tagFoco: 'astucia', exagero: 1, rnd: new Rng('7F3K29').stream('roleta'), buffs: BUFFS, enemyBuffs: ENEMY, pilhas: {} });
     expect(run()).toEqual(run());
+  });
+});
+
+describe('roulette ratchet ticks', () => {
+  const turn = { sliceCount: 12, deltaMs: 1000 / 60, freeSpinSpeed: 600 };
+
+  it('stays silent while the pointer is still over the same slice', () => {
+    expect(sliceCrossingSpeed({ ...turn, fromAngle: 2, toAngle: 12 })).toBeNull();
+  });
+
+  it('ticks at full speed when a slice passes during the free spin', () => {
+    expect(sliceCrossingSpeed({ ...turn, fromAngle: 25, toAngle: 35 })).toBe(1);
+  });
+
+  it('reports a slower tick as the brake slows the wheel down', () => {
+    expect(sliceCrossingSpeed({ ...turn, fromAngle: 59, toAngle: 61 })).toBeCloseTo(0.2);
+  });
+
+  it('never ticks on a wheel without slices', () => {
+    expect(sliceCrossingSpeed({ ...turn, sliceCount: 0, fromAngle: 0, toAngle: 90 })).toBeNull();
+  });
+});
+
+describe('roulette brake', () => {
+  it('starts braking at the free spin speed so the ratchet never speeds up', () => {
+    const quadEaseOut = (progress: number) => progress * (2 - progress);
+    const distance = 540;
+    const firstFrameMs = 1000 / 60;
+    const turned = distance * quadEaseOut(firstFrameMs / quadBrakeDurationMs(distance, 600));
+    expect((turned * 1000) / firstFrameMs).toBeCloseTo(600, -1);
+  });
+
+  it('takes longer when the wheel has more to turn', () => {
+    expect(quadBrakeDurationMs(720, 600)).toBeGreaterThan(quadBrakeDurationMs(360, 600));
   });
 });

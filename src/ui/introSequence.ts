@@ -23,6 +23,7 @@ const CHALK_STICK = { width: 14, height: 4, offsetY: -3 } as const;
 
 export class IntroSequence {
   private startedAt: number | null = null;
+  private begun = false;
   private loadProgress = 0;
   private loaded = false;
   private finished = false;
@@ -38,8 +39,8 @@ export class IntroSequence {
     private readonly scene: Phaser.Scene,
     private readonly options: IntroOptions,
   ) {
-    this.shadow = scene.add.ellipse(CX, LOGO_Y + SHADOW_OFFSET_Y, 64, 7, 0x000000, 0.45);
-    this.logo = scene.add.image(CX, LOGO_Y, options.logoKey);
+    this.shadow = scene.add.ellipse(CX, LOGO_Y + SHADOW_OFFSET_Y, 64, 7, 0x000000, 0.45).setVisible(false);
+    this.logo = scene.add.image(CX, LOGO_Y, options.logoKey).setVisible(false);
     this.studioTexts = [
       chalkText(scene, CX, STUDIO_Y, 'Monkeys Games', { size: 13, align: 'center', color: INK.dourado }).setOrigin(0.5),
       chalkText(scene, CX, PRESENTS_Y, 'apresenta', { size: 8, align: 'center', color: INK.apagado }).setOrigin(0.5),
@@ -49,6 +50,12 @@ export class IntroSequence {
     this.board = this.buildBoard();
     scene.events.on(Phaser.Scenes.Events.UPDATE, this.tick, this);
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.events.off(Phaser.Scenes.Events.UPDATE, this.tick, this));
+  }
+
+  begin(): void {
+    this.begun = true;
+    this.logo.setVisible(true);
+    this.shadow.setVisible(true);
   }
 
   setLoadProgress(progress: number): void {
@@ -75,7 +82,7 @@ export class IntroSequence {
   }
 
   private tick(): void {
-    if (this.finished) return;
+    if (this.finished || !this.begun) return;
     this.startedAt ??= this.scene.time.now;
     const elapsed = this.scene.time.now - this.startedAt;
     this.animateLogo(elapsed);

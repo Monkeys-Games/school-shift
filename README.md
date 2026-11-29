@@ -108,6 +108,12 @@ desenhadas; Esc fecha. Nova opção é uma linha em `src/config/options.ts`.
   aprendizado fica no save. Trocar de aluno com o Giz cheio e a sala limpa lembra que Shift da esquerda é tempo e o da direita é turma.
 - As teclas mostradas no Título, na HUD e nas dicas vêm das teclas atuais (com o nome da tecla no layout do teclado do jogador).
 
+**Música adaptativa (A-11, GDD 12.2, 15.5):** o tema toca em 5 camadas sincronizadas (Presente, Passado, Futuro e as duas de
+combate), que começam no clique "Clique para começar a aula" e só trocam de volume. No Left Shift o crossfade de 250 ms para o
+Presente termina no instante em que a sala de aula aparece; no retorno volta para o arranjo da era. Os stems M01 a M05 colocados em
+`public/assets/audio/music/` entram sozinhos (o nome do arquivo só precisa começar pelo ID, ex.: `M02_cronica_passado.ogg`); camada
+sem OGG usa o arranjo sintetizado em código (`docs/MUSICA.md`).
+
 Os 8 alunos já têm sprites de combate nas duas eras (Passado e Futuro), feitos no Blender e montados no Aseprite. O
 Esqueleto Recruta (E01), o Goblin Besteiro (E02) e o Javali Corrompido (E03) do Passado também já têm arte, assim como as
 versões do Futuro (Androide de Patrulha, Drone Vigia e Motoqueiro Neon): andam, avisam o ataque (golpe, mira ou investida),
@@ -134,7 +140,8 @@ src/
 │  ├─ SaveManager.ts       localStorage versionado com fallback em memória (v2: `diario.duplas` virou `diario.sinergias`)
 │  ├─ synergyJournal.ts    registro de descoberta das sinergias e estrelas por nível
 │  ├─ synergyChime.ts      notas do acorde das sinergias por nível
-│  ├─ AudioDirector.ts     stems sincronizados + crossfade (aguardando as faixas)
+│  ├─ AudioDirector.ts     stems sincronizados + crossfade com atraso
+│  ├─ musicCues.ts         atraso do crossfade na saída do Left Shift e busca dos OGG pelo ID (M01–M05)
 │  ├─ Telemetry.ts         log local de playtest (`shiftTelemetry.dump()` no console)
 │  ├─ animations.ts        nomes das animações do atlas e escolha por ação e direção
 │  ├─ timeTransitionFx.ts  curvas da transição do Left Shift (dessaturação, aberração, hue)
@@ -171,7 +178,8 @@ src/
 │                          SynergySystem + SynergyEffects (sinergias e seus efeitos), SynergySfx (acorde em WebAudio),
 │                          AtlasLoader (atlas do Aseprite),
 │                          TimeTransitionFx (efeito da transição na câmera), ColorFilterFx (filtro de daltonismo nas cenas),
-│                          HitStop (congela física e relógio da cena), DebugHeroCycle (atalho Z + X de teste, temporário)
+│                          HitStop (congela física e relógio da cena), DebugHeroCycle (atalho Z + X de teste, temporário),
+│                          MusicPlayer (carrega os OGG ou sintetiza as camadas, volume e aba oculta)
 ├─ combat/                 Arena (dano, status, projéteis, zonas, lasers, telégrafos) · kits.ts (os 8 kits do GDD 5.2)
 │                          AreaFx (toca os sprites FX15–FX39 e cai no desenho por código quando a arte não existe)
 │                          · CombatJuice (números de dano, faíscas de impacto, pedidos de hit-stop e tremor)
@@ -209,7 +217,7 @@ e capturam input. Novas cenas narrativas: basta soltar um `.json` em `src/data/s
 | Presente | Atenção da turma, reações no hover, Diário de Classe, nível da Lenda (XP já é contado) | 5.5, 3.1 Q3, 8.1 |
 | Meta | Estrelas Douradas, Sala dos Professores | 8.2 |
 | Acessibilidade | teclas da sala de aula (frear, escolher opção) ainda fixas, fora da troca de teclas | 14.1 |
-| Feedback | traço de giz da transição (FX02), VFX das sinergias (A-12), música adaptativa (A-11), SFX | 3.2.3, 12, 13 |
+| Feedback | traço de giz da transição (FX02), VFX das sinergias (A-12), faixas M01–M05 em OGG (C-03), SFX | 3.2.3, 12, 13 |
 
 ## Pontos para o time decidir
 

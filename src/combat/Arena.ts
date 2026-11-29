@@ -14,6 +14,7 @@ import type { CombatFx } from '@/combat/CombatFx';
 import type { CombatJuice } from '@/combat/CombatJuice';
 import { Telegraphs } from '@/combat/Telegraphs';
 import type { ProjectileVisual } from '@/core/combatFx';
+import { bus } from '@/core/services';
 import { behaviorFor } from '@/entities/behaviors';
 import type { EnemyBuffMods } from '@/systems/EnemyBuffs';
 import { NO_AREA_BONUS, type AreaBonus } from '@/systems/SynergyEffects';
@@ -441,6 +442,7 @@ export class Arena {
       data.refletido = true;
       this.areaFx.burst('frontShieldReflect', { x: this.hero.x, y: this.hero.y, rotation: Math.atan2(this.hero.facing.y, this.hero.facing.x), depth: REFLECT_DEPTH });
       p.setTint(COLORS.dourado);
+      bus.emit('player:blocked', { reflected: true });
       return;
     }
     this.hooks.hitHero(data.dano, origem, data.atacante?.active ? data.atacante : undefined);
