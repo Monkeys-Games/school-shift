@@ -109,8 +109,9 @@ desenhadas; Esc fecha. Nova opção é uma linha em `src/config/options.ts`.
 - As teclas mostradas no Título, na HUD e nas dicas vêm das teclas atuais (com o nome da tecla no layout do teclado do jogador).
 
 Os 8 alunos já têm sprites de combate nas duas eras (Passado e Futuro), feitos no Blender e montados no Aseprite. O
-Esqueleto Recruta (E01), o Goblin Besteiro (E02) e o Javali Corrompido (E03) do Passado também já têm arte: andam, avisam o
-ataque (golpe, mira da besta ou investida), atacam, ficam atordoados (javali) e caem ao morrer. A arena do Passado escurece
+Esqueleto Recruta (E01), o Goblin Besteiro (E02) e o Javali Corrompido (E03) do Passado também já têm arte, assim como as
+versões do Futuro (Androide de Patrulha, Drone Vigia e Motoqueiro Neon): andam, avisam o ataque (golpe, mira ou investida),
+atacam, ficam atordoados (javali e motoqueiro) e caem ao morrer. A arena do Passado escurece
 a cada camada do capítulo (guarda, masmorra, catacumbas e sala do trono com braseiros e tapete) e
 está em vista 3/4 a 30 graus, com parede de fundo alta, tochas animadas com poças de luz e brasas, estandartes, caixotes,
 barris, sombra nos pés dos personagens, quem passa atrás de pilares e caixotes fica encoberto e desgaste no chão concentrado perto das paredes (sem tremulação com "reduzir flashes"). O resto da
