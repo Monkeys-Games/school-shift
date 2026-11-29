@@ -5,6 +5,8 @@ import type { ThemeLayer } from './music';
 
 const ERA_LAYER: Record<Era, ThemeLayer> = { PASSADO: 'passado', FUTURO: 'futuro' };
 
+export type MusicChangeCause = 'shiftExit' | 'immediate';
+
 export interface MusicState {
   theme: ThemeLayer;
   combat: boolean;
@@ -23,7 +25,7 @@ export class MusicRouter {
 
   constructor(
     bus: EventBus<GameEvents>,
-    private onChange: (next: MusicState, previous: MusicState) => void,
+    private onChange: (next: MusicState, previous: MusicState, cause: MusicChangeCause) => void,
   ) {
     const on: typeof bus.on = (event, handler) => {
       const off = bus.on(event, handler);
@@ -32,7 +34,7 @@ export class MusicRouter {
     };
     on('era:changed', ({ era }) => this.set({ era }));
     on('time:returnStart', () => this.set({ inWorld: true }));
-    on('time:freezeStart', () => this.set({ inWorld: false }));
+    on('time:freezeStart', () => this.set({ inWorld: false }, 'shiftExit'));
     on('world:exit', () => this.set({ inWorld: false, roomActive: false }));
     on('room:combatStart', () => this.set({ roomActive: true }));
     on('room:cleared', () => this.set({ roomActive: false }));
@@ -47,13 +49,13 @@ export class MusicRouter {
     this.subs.dispose();
   }
 
-  private set(change: Partial<GameFacts>): void {
+  private set(change: Partial<GameFacts>, cause: MusicChangeCause = 'immediate'): void {
     this.facts = { ...this.facts, ...change };
     const { era, inWorld, roomActive } = this.facts;
     const next: MusicState = { theme: inWorld ? ERA_LAYER[era] : 'presente', combat: inWorld && roomActive };
     if (next.theme === this.current.theme && next.combat === this.current.combat) return;
     const previous = this.current;
     this.current = next;
-    this.onChange(next, previous);
+    this.onChange(next, previous, cause);
   }
 }

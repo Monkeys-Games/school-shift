@@ -4,22 +4,15 @@ import { fileURLToPath, URL } from 'node:url';
 import { existsSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
-function atlasManifest(): Plugin {
-  const id = 'virtual:atlas-manifest';
+function folderManifest(name: string, folder: string, listFiles: (dir: string) => string[]): Plugin {
+  const id = `virtual:${name}`;
   const resolvedId = '\0' + id;
-  const dir = resolve(fileURLToPath(new URL('./public/assets/atlases', import.meta.url)));
-  const listAtlases = () =>
-    existsSync(dir)
-      ? readdirSync(dir)
-          .filter((file) => file.endsWith('.json'))
-          .map((file) => file.slice(0, -'.json'.length))
-          .filter((name) => existsSync(join(dir, `${name}.png`)))
-          .sort()
-      : [];
+  const dir = resolve(fileURLToPath(new URL(folder, import.meta.url)));
+  const list = () => (existsSync(dir) ? listFiles(dir) : []);
   return {
-    name: 'atlas-manifest',
+    name,
     resolveId: (source) => (source === id ? resolvedId : undefined),
-    load: (loadId) => (loadId === resolvedId ? `export default ${JSON.stringify(listAtlases())};` : undefined),
+    load: (loadId) => (loadId === resolvedId ? `export default ${JSON.stringify(list())};` : undefined),
     configureServer(server) {
       server.watcher.add(dir);
       const onChange = (file: string) => {
@@ -35,10 +28,25 @@ function atlasManifest(): Plugin {
   };
 }
 
+const listAtlases = (dir: string) =>
+  readdirSync(dir)
+    .filter((file) => file.endsWith('.json'))
+    .map((file) => file.slice(0, -'.json'.length))
+    .filter((name) => existsSync(join(dir, `${name}.png`)))
+    .sort();
+
+const listMusic = (dir: string) =>
+  readdirSync(dir)
+    .filter((file) => file.toLowerCase().endsWith('.ogg'))
+    .sort();
+
 // GDD 15.1 / 15.7: base './' para funcionar dentro do iframe do itch.io e no GitHub Pages.
 export default defineConfig({
   base: './',
-  plugins: [atlasManifest()],
+  plugins: [
+    folderManifest('atlas-manifest', './public/assets/atlases', listAtlases),
+    folderManifest('music-manifest', './public/assets/audio/music', listMusic),
+  ],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

@@ -9,8 +9,9 @@ Enquanto as faixas M01 a M03 da C-03 não chegam em OGG, o tema "A Crônica de A
 | `src/core/musicTheme.ts` | A partitura: acordes por compasso e a melodia em notação `Nota:colcheias` (ex.: `D5:2`, `-:2` é pausa) |
 | `src/core/music.ts` | Instrumentos, os cinco arranjos (três calmos e dois de combate) e o render do loop (as caudas das notas dão a volta para o início, então o loop não estala) |
 | `src/core/musicRouter.ts` | Escolhe o arranjo pelos eventos (Presente no título e na sala de aula, a era atual durante a história) e liga a camada de combate enquanto a sala tem inimigos |
-| `src/core/AudioDirector.ts` | Toca os cinco arranjos juntos, sincronizados, e troca só o ganho (crossfade de 250 ms no Left Shift) |
-| `src/systems/MusicPlayer.ts` | Renderiza os arranjos no `AudioContext` do Phaser e aplica o volume de Música das Opções |
+| `src/core/AudioDirector.ts` | Toca os cinco arranjos juntos, sincronizados, e troca só o ganho (crossfade de 250 ms, com atraso opcional) |
+| `src/core/musicCues.ts` | Atraso do crossfade na saída do Left Shift e busca dos OGG pelo ID da faixa |
+| `src/systems/MusicPlayer.ts` | Carrega os OGG que existirem, renderiza os arranjos que faltam no `AudioContext` do Phaser e aplica o volume de Música das Opções |
 
 ## Arranjos
 
@@ -36,6 +37,14 @@ A música começa no clique da tela "Clique para começar a aula" (evento `ui:ga
 
 Cada arranjo leva cerca de 300 ms para renderizar. O Presente é renderizado no boot e os outros quatro logo depois, entrando no loop já sincronizados.
 
-## Quando os OGG chegarem
+## Tempo da troca no Left Shift
 
-Trocar `renderMusicLayer` por buffers decodificados dos stems em `MusicPlayer`. O `AudioDirector` e o `MusicRouter` continuam iguais.
+A saída do Left Shift dura 600 ms (300 ms com "reduzir flashes"). O GDD 3.2.3 põe o crossfade para o Presente na "Saída 2", então a troca espera e só começa 350 ms depois do Shift (50 ms com "reduzir flashes"): os 250 ms terminam no instante em que a sala de aula aparece. A camada de combate sai junto. A conta fica em `exitCrossfadeDelayMs` e usa `BALANCE.timeShift.musicCrossfadeMs`. No retorno o crossfade para a era começa na hora, como pede a "Retorno 1".
+
+## Aba oculta
+
+O Phaser suspende o `AudioContext` quando a janela perde o foco (`pauseOnBlur`, ligado por padrão) e retoma ao voltar; como todos os stems usam o mesmo relógio, eles seguem alinhados. O `MusicPlayer` também zera o volume da música com a aba oculta, por garantia.
+
+## Faixas em OGG
+
+Coloque os stems em `public/assets/audio/music/`. O nome só precisa começar pelo ID da faixa (M01 Presente, M02 Passado, M03 Futuro, M04 Combate Passado, M05 Combate Futuro), por exemplo `M02_cronica_passado.ogg`; o plugin `music-manifest` do `vite.config.ts` lista a pasta sozinho. Cada camada com OGG usa o arquivo; as que não têm continuam com o arranjo sintetizado. Se um arquivo não puder ser lido, aparece um aviso no console e a camada cai no sintetizado. Todos os stems precisam ter exatamente 1.693.440 amostras a 44,1 kHz (GDD 12.2) para não saírem de sincronia. Um stem com outro tamanho também gera aviso no console (com o tamanho lido e o esperado) e a camada cai no sintetizado, para não tocar fora de sincronia.

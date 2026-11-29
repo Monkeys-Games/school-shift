@@ -66,6 +66,17 @@ describe('music router', () => {
     expect(router.state).toEqual({ theme: 'passado', combat: false });
   });
 
+  it('marks the Left Shift exit so the music can wait for the classroom to appear', () => {
+    const { bus } = recordingBus();
+    const causes: string[] = [];
+    new MusicRouter(bus, (_next, _previous, cause) => causes.push(cause));
+    bus.emit('time:returnStart');
+    bus.emit('time:freezeStart');
+    bus.emit('time:returnStart');
+    bus.emit('world:exit');
+    expect(causes).toEqual(['immediate', 'shiftExit', 'immediate', 'immediate']);
+  });
+
   it('stops listening after dispose', () => {
     const { bus, changes, router } = setup();
     router.dispose();
