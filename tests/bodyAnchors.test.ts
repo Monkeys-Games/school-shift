@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HURTBOX, hurtboxFromFeet, muzzlePoint, rectHitsCircle } from '@/core/bodyAnchors';
+import { enemyHurtbox, HURTBOX, hurtboxFromFeet, muzzlePoint, rectHitsCircle } from '@/core/bodyAnchors';
 import { depthForAirborne, depthForFeet } from '@/core/depthSort';
 
 describe('hurtbox', () => {
@@ -16,6 +16,20 @@ describe('hurtbox', () => {
     expect(rectHitsCircle(box, 100, 155, 3)).toBe(true);
     expect(rectHitsCircle(box, 100, 120, 3)).toBe(false);
     expect(rectHitsCircle(box, 120, 145, 3)).toBe(false);
+  });
+});
+
+describe('enemy hurtbox', () => {
+  it('reaches the height the player sees above a feet collision box', () => {
+    const box = enemyHurtbox(100, 166, 12, 12);
+    expect(box.y + box.height).toBe(166);
+    expect(box.height).toBe(HURTBOX.height);
+    expect(rectHitsCircle(box, 100, 150, 2)).toBe(true);
+  });
+
+  it('keeps a body larger than the student hurtbox', () => {
+    const box = enemyHurtbox(100, 200, 40, 50);
+    expect(box).toEqual({ x: 80, y: 150, width: 40, height: 50 });
   });
 });
 

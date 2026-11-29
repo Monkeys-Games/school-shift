@@ -3,7 +3,7 @@
 // uma luta passa por aqui. Comportamentos de inimigos e kits dos alunos só falam com a Arena.
 import type { AreaFx, Removable, Segment } from '@/combat/AreaFx';
 import type { AreaFxId } from '@/core/areaFx';
-import { hurtboxFromFeet, rectHitsCircle, type Rect } from '@/core/bodyAnchors';
+import { enemyHurtbox, hurtboxFromFeet, rectHitsCircle, type Rect } from '@/core/bodyAnchors';
 import { depthForAirborne } from '@/core/depthSort';
 import Phaser from 'phaser';
 import { COLORS, TAG_INFO, type Era } from '@/config/constants';
@@ -184,7 +184,6 @@ export class Arena {
     this.enemyShots = physics.add.group();
     this.auras = scene.add.graphics().setDepth(4);
     physics.add.collider(this.enemies, this.enemies);
-    physics.add.overlap(this.playerShots, this.enemies, (p, e) => this.onPlayerShot(p as Phaser.Physics.Arcade.Image, e as Enemy));
     physics.add.overlap(this.enemyShots, this.enemies, (p, e) => this.onReflectedShot(p as Phaser.Physics.Arcade.Image, e as Enemy));
   }
 
@@ -257,6 +256,23 @@ export class Arena {
     for (const p of this.enemyShots.getChildren() as Phaser.Physics.Arcade.Image[]) {
       if (!p.active) continue;
       if (rectHitsCircle(hurtbox, p.x, p.y, ENEMY_SHOT_RADIUS)) this.onEnemyShotHero(p);
+    }
+  }
+
+  enemyHurtbox(e: Enemy): Rect {
+    const body = e.body as Phaser.Physics.Arcade.Body;
+    return enemyHurtbox(body.center.x, body.bottom, body.width, body.height);
+  }
+
+  private hitEnemiesWithShots(): void {
+    const enemies = this.ativos();
+    for (const p of this.playerShots.getChildren() as Phaser.Physics.Arcade.Image[]) {
+      const radius = (p.body as Phaser.Physics.Arcade.Body).halfWidth;
+      for (const e of enemies) {
+        if (!p.active) break;
+        if (!e.active) continue;
+        if (rectHitsCircle(this.enemyHurtbox(e), p.x, p.y, radius)) this.onPlayerShot(p, e);
+      }
     }
   }
 
@@ -588,6 +604,7 @@ export class Arena {
 
   update(now: number, dt: number): void {
     this.hitHeroWithShots();
+    this.hitEnemiesWithShots();
     this.sortShotsByHeight();
     const vilao = this.hooks.enemyMods();
     for (const e of this.ativos()) {
