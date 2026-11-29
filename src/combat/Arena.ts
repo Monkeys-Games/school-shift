@@ -141,6 +141,10 @@ const VEL_RICOCHETE = 220;
 
 const ENEMY_SHOT_RADIUS = 3;
 const AURA_GAP = 3;
+
+function isReflected(p: Phaser.Physics.Arcade.Image): boolean {
+  return !!(p.getData('shot') as ShotData | undefined)?.refletido;
+}
 const AURA_FLOOR_LIFT = 1;
 const AURA_FORESHORTENING = 0.5;
 const SHIELD_BAR_MIN_WIDTH = 8;
@@ -184,7 +188,6 @@ export class Arena {
     this.enemyShots = physics.add.group();
     this.auras = scene.add.graphics().setDepth(4);
     physics.add.collider(this.enemies, this.enemies);
-    physics.add.overlap(this.enemyShots, this.enemies, (p, e) => this.onReflectedShot(p as Phaser.Physics.Arcade.Image, e as Enemy));
   }
 
   get now(): number {
@@ -266,12 +269,23 @@ export class Arena {
 
   private hitEnemiesWithShots(): void {
     const enemies = this.ativos();
-    for (const p of this.playerShots.getChildren() as Phaser.Physics.Arcade.Image[]) {
+    this.hitEnemiesWith(this.playerShots, enemies, (p, e) => this.onPlayerShot(p, e));
+    this.hitEnemiesWith(this.enemyShots, enemies, (p, e) => this.onReflectedShot(p, e), isReflected);
+  }
+
+  private hitEnemiesWith(
+    shots: Phaser.Physics.Arcade.Group,
+    enemies: Enemy[],
+    onHit: (p: Phaser.Physics.Arcade.Image, e: Enemy) => void,
+    accepts: (p: Phaser.Physics.Arcade.Image) => boolean = () => true,
+  ): void {
+    for (const p of shots.getChildren() as Phaser.Physics.Arcade.Image[]) {
+      if (!p.active || !accepts(p)) continue;
       const radius = (p.body as Phaser.Physics.Arcade.Body).halfWidth;
       for (const e of enemies) {
         if (!p.active) break;
         if (!e.active) continue;
-        if (rectHitsCircle(this.enemyHurtbox(e), p.x, p.y, radius)) this.onPlayerShot(p, e);
+        if (rectHitsCircle(this.enemyHurtbox(e), p.x, p.y, radius)) onHit(p, e);
       }
     }
   }
