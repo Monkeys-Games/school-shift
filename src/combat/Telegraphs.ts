@@ -1,6 +1,6 @@
-import { areaScale, drawnRadius } from '@/core/areaFx';
 import Phaser from 'phaser';
 import { COLORS } from '@/config/constants';
+import { areaScale, drawnRadius } from '@/core/areaFx';
 import { arrowHead } from '@/core/combatFx';
 import type { AreaFx, Removable } from '@/combat/AreaFx';
 

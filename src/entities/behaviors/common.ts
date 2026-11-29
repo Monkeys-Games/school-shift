@@ -1,8 +1,8 @@
 // Peças reutilizáveis de comportamento: golpe frontal, combo telegrafado e investida em linha.
-import { areaScale, drawnRadius } from '@/core/areaFx';
 import Phaser from 'phaser';
 import { COLORS } from '@/config/constants';
 import type { Arena } from '@/combat/Arena';
+import { areaScale, drawnRadius } from '@/core/areaFx';
 import { lengthInsideBounds } from '@/core/combatFx';
 import type { Enemy } from '../Enemy';
 
