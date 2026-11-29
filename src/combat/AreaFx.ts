@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { Era } from '@/config/constants';
-import { AREA_FX, areaFxKey, areaScale, outroStartMs, segmentLength, zoneKeys, type AreaFxId } from '@/core/areaFx';
+import { AREA_FX, areaFxKey, areaScale, drawnRadius, outroStartMs, segmentLength, zoneKeys, type AreaFxId } from '@/core/areaFx';
 
 export interface AreaFxOptions {
   era(): Era;
@@ -134,7 +134,7 @@ export class AreaFx {
 
   private place(id: AreaFxId, at: FxPlacement): Phaser.GameObjects.Sprite | null {
     if (!this.has(id, at.halfAngleRad)) return null;
-    const scale = at.scale ?? (at.radius !== undefined ? areaScale(at.radius, AREA_FX[id].framePx) : 1);
+    const scale = at.scale ?? (at.radius !== undefined ? areaScale(at.radius, drawnRadius(id)) : 1);
     const sprite = this.scene.add.sprite(at.x, at.y, EMPTY_TEXTURE).setDepth(at.depth).setScale(scale).setRotation(at.rotation ?? 0);
     if (at.tint !== undefined) sprite.setTint(at.tint);
     return sprite;

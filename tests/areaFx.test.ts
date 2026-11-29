@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AREA_FX, areaFxKey, areaScale, CONE_OPENINGS_DEG, nearestOpening, outroStartMs, segmentLength, zoneKeys } from '@/core/areaFx';
+import { AREA_FX, areaFxKey, areaScale, CONE_OPENINGS_DEG, drawnRadius, nearestOpening, outroStartMs, segmentLength, zoneKeys } from '@/core/areaFx';
 
 describe('area fx catalog', () => {
   it('names era effects with the era and shared effects without it', () => {
@@ -26,9 +26,10 @@ describe('area fx catalog', () => {
 
 describe('area fx placement', () => {
   it('scales the sprite so it covers exactly the rule radius', () => {
-    expect(areaScale(64, 128)).toBe(1);
-    expect(areaScale(48, 96)).toBe(1);
-    expect(areaScale(72, 128)).toBeCloseTo(1.125);
+    expect(areaScale(56, drawnRadius('sanctuary'))).toBe(1);
+    expect(areaScale(56, drawnRadius('cauldron')) * drawnRadius('cauldron')).toBeCloseTo(56);
+    expect(areaScale(16, drawnRadius('toxicPuddle')) * drawnRadius('toxicPuddle')).toBe(16);
+    expect(areaScale(72, drawnRadius('runeCircle')) * drawnRadius('runeCircle')).toBeCloseTo(72);
   });
 
   it('starts the outro so it ends with the zone, never before the intro finishes', () => {

@@ -108,8 +108,31 @@ export function zoneKeys(id: AreaFxId, era: Era): { intro: string; idle: string 
   return { intro, idle: `${intro}${IDLE_SUFFIX}` };
 }
 
-export function areaScale(radius: number, framePx: number): number {
-  return (radius * 2) / framePx;
+const DRAWN_RADIUS: Partial<Record<AreaFxId, number>> = {
+  shockwave: 47,
+  freeze: 46,
+  runeCircle: 62,
+  sanctuary: 56,
+  cauldron: 57,
+  toxicPuddle: 13,
+  flaskBurst: 16,
+  enemySwing: 31,
+  coneWarning: 31,
+  circleWarningRing: 62,
+  circleWarningFill: 62,
+  oath: 62,
+  shadowPool: 22,
+  dustTrail: 12,
+  electricTrail: 11,
+  smoke: 28,
+};
+
+export function drawnRadius(id: AreaFxId): number {
+  return DRAWN_RADIUS[id] ?? AREA_FX[id].framePx / 2;
+}
+
+export function areaScale(radius: number, drawn: number): number {
+  return radius / drawn;
 }
 
 export function outroStartMs(durationMs: number, introMs: number, outroMs: number): number {
