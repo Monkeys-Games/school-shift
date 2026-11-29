@@ -1,8 +1,10 @@
 import Phaser from 'phaser';
 import { BALANCE } from '@/config/balance';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH, SCENE_KEYS } from '@/config/constants';
+import { countLabel } from '@/core/countLabel';
 import { Subscriptions } from '@/core/EventBus';
 import type { ShiftDenyReason } from '@/core/events';
+import { formatSeconds } from '@/core/numberFormat';
 import { keysLabel } from '@/core/keyNames';
 import type { OnboardingHint } from '@/core/onboarding';
 import { hintContent, stickyKeysTip, type HintAnchor } from '@/core/onboardingHints';
@@ -108,7 +110,7 @@ export class HudScene extends Phaser.Scene {
     this.subs.add(bus.on('onboarding:learned', ({ hint }) => this.onboardingHint?.hint === hint && this.hideOnboardingHint()));
     this.subs.add(bus.on('party:synergy', ({ heroes, level }) => this.linkPortraits(heroes, level)));
     this.subs.add(bus.on('synergy:discovered', ({ id, stars }) => this.onSynergyDiscovered(id, stars)));
-    this.subs.add(bus.on('giz:changed', ({ desperdicio }) => desperdicio > 0 && this.showToast(`Giz esfarelou (+${desperdicio} perdido)`, INK.apagado)));
+    this.subs.add(bus.on('giz:changed', ({ desperdicio }) => desperdicio > 0 && this.showToast(`O Giz esfarelou: −${desperdicio}`, INK.apagado)));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.subs.dispose());
   }
 
@@ -135,16 +137,15 @@ export class HudScene extends Phaser.Scene {
       p.entrada.setVisible(!ativo && h.hp > 0 && time >= h.entradaProntaEm);
     });
 
-    // Habilidade do aluno em campo (clique direito / K) e trocas livres do Refrão.
     const ativoId = run.party[run.ativo];
     const resto = run.heroes[ativoId].habilidadeProntaEm - time;
     const nome = hero(ativoId).habilidade.nome;
-    const livres = party.trocasLivres > 0 ? `   Refrão: ${party.trocasLivres} troca(s) livre(s)` : '';
-    this.habilidade.setText(`${this.skillKeys} · ${nome} ${resto > 0 ? `${(resto / 1000).toFixed(1)}s` : '✓'}${livres}`);
+    const livres = party.trocasLivres > 0 ? `   Refrão: ${countLabel(party.trocasLivres, 'troca livre', 'trocas livres')}` : '';
+    this.habilidade.setText(`${this.skillKeys} · ${nome} ${resto > 0 ? formatSeconds(resto) : '✓'}${livres}`);
     this.habilidade.setColor(resto > 0 ? INK.apagado : INK.azul);
 
     const temp = this.s.buffs.temporariosAtivos();
-    this.temporarios.setText(temp.map((t) => `${t.nome}${t.pilhas > 1 ? ` ×${t.pilhas}` : ''} ${(t.restaMs / 1000).toFixed(1)}s`).join(' · '));
+    this.temporarios.setText(temp.map((t) => `${t.nome}${t.pilhas > 1 ? ` ×${t.pilhas}` : ''} ${formatSeconds(t.restaMs)}`).join(' · '));
 
     const cd = party.cooldownRestante(time);
     this.portraits.forEach((p, i) => p.box.setAlpha(i !== run.ativo && cd > 0 ? 0.5 : 1));
