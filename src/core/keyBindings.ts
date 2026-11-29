@@ -1,4 +1,5 @@
 import { ACTIONS, DEFAULT_BINDS, ONE_HAND_OVERRIDES, SHIFT_CODES, type Action, type Binds } from '@/config/binds';
+import { TELEMETRY_DUMP_CODE } from './Telemetry';
 
 export const REBINDABLE_ACTIONS = [
   'moveUp',
@@ -23,6 +24,7 @@ export const RESERVED_CODES: readonly string[] = [
   'Delete',
   'Tab',
   'F5',
+  TELEMETRY_DUMP_CODE,
   'F11',
   'F12',
   'ControlLeft',

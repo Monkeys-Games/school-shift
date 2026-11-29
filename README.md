@@ -146,7 +146,7 @@ src/
 │  ├─ synergyChime.ts      notas do acorde das sinergias por nível
 │  ├─ AudioDirector.ts     stems sincronizados + crossfade com atraso
 │  ├─ musicCues.ts         atraso do crossfade na saída do Left Shift e busca dos OGG pelo ID (M01–M05)
-│  ├─ Telemetry.ts         log local de playtest (`shiftTelemetry.dump()` no console)
+│  ├─ Telemetry.ts         log local de playtest (`F9` ou `shiftTelemetry.dump()` no console)
 │  ├─ animations.ts        nomes das animações do atlas e escolha por ação e direção
 │  ├─ timeTransitionFx.ts  curvas da transição do Left Shift (dessaturação, aberração, hue)
 │  ├─ combatJuice.ts       peso do golpe: hit-stop, tremor, faíscas e tamanho do número por tipo de acerto

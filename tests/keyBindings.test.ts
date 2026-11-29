@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BINDS, ONE_HAND_OVERRIDES, type Action } from '@/config/binds';
+import { TELEMETRY_DUMP_CODE } from '@/core/Telemetry';
 import {
   REBINDABLE_ACTIONS,
   assignKey,
@@ -49,6 +50,10 @@ describe('assignKey (GDD 14.1 rebind)', () => {
 
   it('refuses keys the game reserves', () => {
     for (const code of ['Escape', 'Backspace', 'F11', 'Tab']) expect(assignKey(defaultBinds(), 'dash', 0, code)).toEqual({ ok: false, reason: 'reserved' });
+  });
+
+  it('refuses the telemetry report key', () => {
+    expect(assignKey(defaultBinds(), 'dash', 0, TELEMETRY_DUMP_CODE)).toEqual({ ok: false, reason: 'reserved' });
   });
 
   it('can take P from the pause, which keeps Esc', () => {
