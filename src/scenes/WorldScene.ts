@@ -15,7 +15,8 @@ import type { HeroId } from '@/data/types';
 import type { BuffContexto, BuffWorld } from '@/systems/BuffSystem';
 import { Hero } from '@/entities/Hero';
 import { findNode, generateMap, type MapNode } from '@/systems/MapGenerator';
-import { TILE, ROOM_ROWS, buildRoom, type BuiltRoom } from '@/systems/RoomBuilder';
+import { TILE, ROOM_ROWS, ARENA_BOX, buildRoom, type BuiltRoom } from '@/systems/RoomBuilder';
+import { framedSpan } from '@/core/hudLayout';
 import { multiplicadores, planRoom, type SpawnPlan } from '@/systems/SpawnDirector';
 import {
   areaBonus,
@@ -30,8 +31,8 @@ import { showSynergyFeedback } from '@/ui/synergyFeedback';
 import type { SynergyLevel } from '@/data/types';
 import { chalkText, INK } from '@/ui/text';
 import { baseZoom, setContentSpan } from '@/ui/display';
-import { BACK_WALL_RISE } from '@/core/arenaTiles';
 import { TimeTransitionFx } from '@/systems/TimeTransitionFx';
+import { ArenaFrame } from '@/systems/ArenaFrame';
 import { returnHueStartDegrees } from '@/core/timeTransitionFx';
 import { openOptions } from '@/scenes/OptionsScene';
 import { CombatFx } from '@/combat/CombatFx';
@@ -94,6 +95,7 @@ export class WorldScene extends Phaser.Scene {
   private idleEmitido = false;
   private encontroInicio = 0;
   private proximaRegenEspera = 0;
+  private arenaFrame?: ArenaFrame;
   /** Histórico de posição/HP para o Déjà Vu (B15). */
   private historico: { t: number; x: number; y: number; heroId: HeroId; hp: number }[] = [];
 
@@ -123,7 +125,8 @@ export class WorldScene extends Phaser.Scene {
     }
 
     this.physics.world.setBounds(BOUNDS.x, BOUNDS.y, BOUNDS.width, BOUNDS.height);
-    setContentSpan(this, { top: -BACK_WALL_RISE * TILE, bottom: ROOM_ROWS * TILE });
+    setContentSpan(this, framedSpan(ARENA_BOX));
+    this.arenaFrame = ArenaFrame.available(this) ? new ArenaFrame(this, ARENA_BOX) : undefined;
     this.hero = new Hero(this, 40, 136, hero(activeHeroId(run)), this.era);
     this.hitStop = new HitStop(this);
     this.fx = new CombatFx(this, { era: () => this.era, reduceFlashes: () => save.data.opcoes.reduzirFlashes });
@@ -178,6 +181,7 @@ export class WorldScene extends Phaser.Scene {
 
   update(time: number, delta: number): void {
     this.hero.syncVisuals(time);
+    this.arenaFrame?.update(this.era);
     if (this.pausado || this.emTransicao) return;
     if (this.hitStop.holds(time)) return;
     this.tempMods = this.tempMods.filter((m) => m.ate > time);
