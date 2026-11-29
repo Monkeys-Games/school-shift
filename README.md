@@ -117,7 +117,11 @@ sem OGG usa o arranjo sintetizado em código (`docs/MUSICA.md`).
 Os 8 alunos já têm sprites de combate nas duas eras (Passado e Futuro), feitos no Blender e montados no Aseprite. A arena do Passado escurece
 a cada camada do capítulo (guarda, masmorra, catacumbas e sala do trono com braseiros e tapete) e
 está em vista 3/4 a 30 graus, com parede de fundo alta, tochas animadas com poças de luz e brasas, estandartes, caixotes,
-barris, sombra nos pés dos personagens, quem passa atrás de pilares e caixotes fica encoberto e desgaste no chão concentrado perto das paredes (sem tremulação com "reduzir flashes"). O resto da
+barris, sombra nos pés dos personagens, quem passa atrás de pilares e caixotes fica encoberto e desgaste no chão concentrado perto das paredes (sem tremulação com "reduzir flashes"). A arena do Futuro (Neo-Aurora) usa a mesma
+composição num terraço de prédio da cidade cyberpunk: horizonte de prédios com janelas e letreiros, outdoors holográficos da Omnis,
+parapeito com grade e postes de neon, cidade iluminada lá embaixo, chão de lajes molhadas, ar-condicionado, jardineiras, barreiras
+e torres de letreiro; a luz muda de cor a cada clima (ciano, violeta, alarme vermelho e magenta na sala da Diretora, com passarela
+iluminada). O Left Shift troca a arena inteira. O resto da
 arte e o áudio ainda são placeholders gerados em código (`PreloadScene`). Atlas do Aseprite (PNG + JSON) colocados em
 `public/assets/atlases/` entram sozinhos e substituem os placeholders de heróis, inimigos e chefes (convenção de nomes em
 `docs/WORKFLOW_EQUIPE.md`, seção 1).
@@ -157,6 +161,9 @@ src/
 │  ├─ arenaTiles.ts        qual tile do TS01/TS02/PR01 vai em cada célula da sala e do entorno
 │  ├─ arenaMood.ts         clima da arena pela profundidade: guarda, masmorra, catacumbas e sala do trono
 │  ├─ arenaMoodDecor.ts    tochas acesas/apagadas, correntes, velas, ossos e tapete de cada clima
+│  ├─ arenaTheme.ts        tema da arena por era: atlas de cada peça, cor da luz por clima, faíscas e estilo da cintilação
+│  ├─ futuroRooftop.ts     terraço do Futuro: horizonte de prédios, parapeito, borda da laje, céu e cidade lá embaixo
+│  ├─ futuroExtras.ts      neon e máquinas do Futuro: anel de neon no chão, setas, emblema central, vapor e máquinas
 │  ├─ arenaDecor.ts        tochas e estandartes da parede de fundo e decalques do chão (PR05), por regras de composição
 │  ├─ cellHash.ts          sorteio determinístico por célula, usado pelos tiles e pela decoração
 │  ├─ depthSort.ts         ordem de desenho pela altura dos pés (quem está mais embaixo fica na frente)
@@ -171,8 +178,9 @@ src/
 │  └─ services.ts          serviços globais + sessão da run
 ├─ systems/                PartySystem, GizMeter, RouletteSystem, NarrationSystem, BuffSystem (interpretador), EnemyBuffs,
 │                          MapGenerator (grafo 9.3), SpawnDirector (8.3/8.4), RoomBuilder (Phaser: monta a sala do template),
-│                          ArenaPainter (desenha a arena do Passado com os tilesets TS01, TS02, PR01, PR04 e PR05),
+│                          ArenaPainter (desenha a arena de cada era: Passado com TS01, TS02, PR01, PR04 e PR05; Futuro com TS03, TS04, PR02, PR06 e PR07),
 │                          ArenaLighting (escurecimento, poças de luz das tochas, brilho e brasas),
+│                          FuturoExtras (emblema holográfico, vapor, máquinas animadas e pulsos de luz no anel de neon),
 │                          SynergySystem + SynergyEffects (sinergias e seus efeitos), SynergySfx (acorde em WebAudio),
 │                          AtlasLoader (atlas do Aseprite),
 │                          TimeTransitionFx (efeito da transição na câmera), ColorFilterFx (filtro de daltonismo nas cenas),

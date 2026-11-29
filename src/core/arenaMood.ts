@@ -1,5 +1,4 @@
 export type MoodTier = 'guard' | 'dungeon' | 'catacomb' | 'throne';
-export type LightTone = 'warm' | 'ember';
 
 export interface ArenaMood {
   tier: MoodTier;
@@ -7,7 +6,6 @@ export interface ArenaMood {
   roomLight: number;
   litTorchDistances: readonly number[];
   torchFixture: 'tocha' | 'braseiro';
-  lightTone: LightTone;
   banner: 'pr05_estandarte' | 'pr05_estandarte_rasgado';
   wallExtras: readonly string[];
   edgeDecalOneIn: number;
@@ -29,7 +27,6 @@ const MOODS: Record<MoodTier, ArenaMood> = {
     roomLight: 0.75,
     litTorchDistances: [3, 9],
     torchFixture: 'tocha',
-    lightTone: 'warm',
     banner: 'pr05_estandarte',
     wallExtras: [],
     edgeDecalOneIn: 6,
@@ -44,7 +41,6 @@ const MOODS: Record<MoodTier, ArenaMood> = {
     roomLight: 0.6,
     litTorchDistances: [3],
     torchFixture: 'tocha',
-    lightTone: 'warm',
     banner: 'pr05_estandarte',
     wallExtras: ['pr05_correntes_0'],
     edgeDecalOneIn: 4,
@@ -59,7 +55,6 @@ const MOODS: Record<MoodTier, ArenaMood> = {
     roomLight: 0.45,
     litTorchDistances: [3],
     torchFixture: 'tocha',
-    lightTone: 'warm',
     banner: 'pr05_estandarte_rasgado',
     wallExtras: ['pr05_correntes_0', 'pr05_garras_0'],
     edgeDecalOneIn: 3,
@@ -74,7 +69,6 @@ const MOODS: Record<MoodTier, ArenaMood> = {
     roomLight: 0.4,
     litTorchDistances: [3, 9],
     torchFixture: 'braseiro',
-    lightTone: 'ember',
     banner: 'pr05_estandarte_rasgado',
     wallExtras: ['pr05_correntes_0', 'pr05_garras_0'],
     edgeDecalOneIn: 3,
