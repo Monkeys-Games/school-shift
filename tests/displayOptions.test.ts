@@ -13,8 +13,8 @@ describe('computeLayout', () => {
 
   it('keeps the zoom integer on wide screens and shows more of the room surroundings', () => {
     const l = computeLayout({ w: 2560, h: 1080 }, 1, 'preencher', 'alta');
-    expect(l.zoom).toBe(4);
-    expect(l.backW / l.zoom).toBeGreaterThan(480);
+    expect(l.zoom).toBe(3);
+    expect(l.backW / l.zoom).toBeGreaterThan(640);
   });
 
   it('limits huge screens with a whole-number downscale', () => {
@@ -28,21 +28,21 @@ describe('computeLayout', () => {
   it('inteira: escala inteira em pixels do aparelho', () => {
     const l = computeLayout({ w: 1366, h: 768 }, 1, 'inteira', 'alta');
     expect(l.zoom).toBe(2);
-    expect(l.cssW).toBe(960);
+    expect(l.cssW).toBe(1280);
     const hi = computeLayout({ w: 1280, h: 720 }, 1.5, 'inteira', 'alta');
-    expect(hi.cssW * 1.5).toBe(480 * 4); // 1920 pixels reais = ×4 exato
+    expect(hi.cssW * 1.5).toBe(640 * 3);
   });
 
-  it('retro mantém 480×270', () => {
+  it('keeps the retro view at 640x360 so the whole arena and the HUD fit', () => {
     const l = computeLayout({ w: 1920, h: 1080 }, 1, 'preencher', 'retro');
-    expect([l.backW, l.backH, l.zoom]).toEqual([480, 270, 1]);
+    expect([l.backW, l.backH, l.zoom]).toEqual([640, 360, 1]);
   });
 
   it('shrinks the zoom below 1 only when the window is smaller than the room, so the room stays whole', () => {
     const l = computeLayout({ w: 375, h: 812 }, 1, 'preencher', 'alta');
     expect([l.backW, l.backH]).toEqual([375, 812]);
-    expect(l.zoom).toBeCloseTo(375 / 480);
-    expect(l.backW / l.zoom).toBeCloseTo(480);
+    expect(l.zoom).toBeCloseTo(375 / 640);
+    expect(l.backW / l.zoom).toBeCloseTo(640);
   });
 });
 

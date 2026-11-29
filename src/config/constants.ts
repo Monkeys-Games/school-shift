@@ -4,6 +4,8 @@
 /** Resolução interna (GDD 14.2: HUD desenhada em 480×270; embed do itch.io em 960×540). */
 export const GAME_WIDTH = 480;
 export const GAME_HEIGHT = 270;
+export const VIEW_WIDTH = 640;
+export const VIEW_HEIGHT = 360;
 
 export const CHARACTER_ART_DENSITY = 2;
 export const HERO_CALLOUT_OFFSET_Y = 34;
