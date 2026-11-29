@@ -19,6 +19,7 @@ export function olharPara(e: Enemy, x: number, y: number): void {
 }
 
 const SWING_FRAME_RADIUS = 32;
+const CHARGE_ACTION = 'charge';
 const SWING_DEPTH = 9;
 
 /** Afasta-se de um ponto. */
@@ -116,12 +117,18 @@ export class Investida {
     const reach = Math.min(comprimento, lengthInsideBounds(e.x, e.y, this.dir.x, this.dir.y, a.bounds(), e.hitRadius));
     const endX = e.x + this.dir.x * reach;
     const endY = e.y + this.dir.y * reach;
+    e.playAction('telegraph');
     if (reach >= MIN_ARROW_LENGTH) a.telegraphArrow(e.x, e.y, endX, endY, mirarMs);
     else a.telegraphLine(e.x, e.y, endX, endY, mirarMs);
   }
 
   cancelar(): void {
     this.estado = 'parado';
+  }
+
+  private parar(e: Enemy): void {
+    this.estado = 'parado';
+    e.holdAction = undefined;
   }
 
   /**
@@ -137,6 +144,7 @@ export class Investida {
       e.setVelocity(0, 0);
       if (now >= this.ate) {
         this.estado = 'correndo';
+        e.holdAction = CHARGE_ACTION;
         this.ate = now + o.duracaoMs;
         this.acertou = false;
         e.setVelocity(this.dir.x * o.vel, this.dir.y * o.vel);
@@ -150,7 +158,7 @@ export class Investida {
       this.acertou = true;
       a.hooks.hitHero(o.dano, new Phaser.Math.Vector2(e.x - this.dir.x * 10, e.y - this.dir.y * 10), e);
       if (!e.active) {
-        this.estado = 'parado';
+        this.parar(e);
         return 'fim';
       }
     }
@@ -160,12 +168,12 @@ export class Investida {
     }
     const body = e.body as Phaser.Physics.Arcade.Body;
     if (!body.blocked.none) {
-      this.estado = 'parado';
+      this.parar(e);
       e.setVelocity(0, 0);
       return 'bateu';
     }
     if (now >= this.ate) {
-      this.estado = 'parado';
+      this.parar(e);
       e.setVelocity(0, 0);
       return 'fim';
     }

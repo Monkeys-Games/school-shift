@@ -46,6 +46,7 @@ function placeholderScaleFor(def: EnemyDef): number {
  * Cada inimigo é UM comportamento com DUAS skins (Passado/Futuro) — GDD 6.1.
  */
 const CORPSE_TEXTURE = '__DEFAULT';
+const STUNNED_ACTION = 'stunned';
 const CORPSE_LINGER_MS = 900;
 const CORPSE_FADE_MS = 500;
 
@@ -64,6 +65,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements SynergyTarget
 
   escudo = 0;
   atordoadoAte = 0;
+  holdAction: AnimAction | undefined;
   congeladoAte = 0;
   lentoAte = 0;
   lentoFator = 0;
@@ -170,7 +172,8 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements SynergyTarget
     const body = this.body as Phaser.Physics.Arcade.Body | null;
     const moving = !!body && !this.scene.physics.world.isPaused && body.velocity.lengthSq() > 1;
     if (body) this.sortByFeet(body);
-    this.animator.update(moving, this.facing.x, this.facing.y);
+    const hold = time < this.atordoadoAte ? STUNNED_ACTION : this.holdAction;
+    this.animator.update(moving, this.facing.x, this.facing.y, hold);
   }
 
   get hitRadius(): number {
