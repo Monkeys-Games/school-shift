@@ -124,7 +124,9 @@ barris, sombra nos pés dos personagens, quem passa atrás de pilares e caixotes
 composição num terraço de prédio da cidade cyberpunk: horizonte de prédios com janelas e letreiros, outdoors holográficos da Omnis,
 parapeito com grade e postes de neon, cidade iluminada lá embaixo, chão de lajes molhadas, ar-condicionado, jardineiras, barreiras
 e torres de letreiro; a luz muda de cor a cada clima (ciano, violeta, alarme vermelho e magenta na sala da Diretora, com passarela
-iluminada). O Left Shift troca a arena inteira. O resto da
+iluminada). O Left Shift troca a arena inteira. A câmera mostra a arena inteira com moldura de pedra (Passado) ou metal (Futuro); embaixo fica a barra da
+party (retrato com os quatro estados, vida em números e barra de vida), com o Giz à esquerda e a Habilidade à direita; nas laterais ficam o
+capítulo, a Ficha do Vilão e os buffs da turma, sem cobrir a arena. O resto da
 arte e o áudio ainda são placeholders gerados em código (`PreloadScene`). Atlas do Aseprite (PNG + JSON) colocados em
 `public/assets/atlases/` entram sozinhos e substituem os placeholders de heróis, inimigos e chefes (convenção de nomes em
 `docs/WORKFLOW_EQUIPE.md`, seção 1).
@@ -161,6 +163,8 @@ src/
 │  ├─ areaFx.ts            catálogo dos sprites de ataque e área FX15–FX39: chave do atlas, tamanho do quadro e escala pelo raio
 │  ├─ areaFxRadii.json     raio desenhado de cada sprite de área, gerado pelo build_area_fx.py
 │  ├─ displayLayout.ts     contas de escala e resolução interna (zoom inteiro que preenche a janela)
+│  ├─ hudLayout.ts         enquadramento da arena com os gaps, regiões da HUD, posição e estado de cada card da party
+│  ├─ hudLists.ts          listas de buffs da turma e da Ficha do Vilão nas colunas laterais
 │  ├─ arenaTiles.ts        qual tile do TS01/TS02/PR01 vai em cada célula da sala e do entorno
 │  ├─ arenaMood.ts         clima da arena pela profundidade: guarda, masmorra, catacumbas e sala do trono
 │  ├─ arenaMoodDecor.ts    tochas acesas/apagadas, correntes, velas, ossos e tapete de cada clima
@@ -184,6 +188,7 @@ src/
 │                          ArenaPainter (desenha a arena de cada era: Passado com TS01, TS02, PR01, PR04 e PR05; Futuro com TS03, TS04, PR02, PR06 e PR07),
 │                          ArenaLighting (escurecimento, poças de luz das tochas, brilho e brasas),
 │                          FuturoExtras (emblema holográfico, vapor, máquinas animadas e pulsos de luz no anel de neon),
+│                          ArenaFrame (moldura de pedra ou metal em volta da arena, por era),
 │                          SynergySystem + SynergyEffects (sinergias e seus efeitos), SynergySfx (acorde em WebAudio),
 │                          AtlasLoader (atlas do Aseprite),
 │                          TimeTransitionFx (efeito da transição na câmera), ColorFilterFx (filtro de daltonismo nas cenas),
@@ -203,7 +208,7 @@ src/
 │                          keycapHint (balão de dica com a tecla desenhada), optionWidgets (barra, chave e teclas das Opções), pauseOverlay (quadro da pausa),
 │                          chalkDoodles (sino, rachadura, estrela e giz desenhados),
 │                          titleBackdrop (ilustração da tela inicial), boardTransition (zoom na lousa ao entrar e sair das telas do menu),
-│                          introSequence (abertura do jogo)
+│                          introSequence (abertura do jogo), partyBar (cards da party: retrato com estado, vida em números, barra de vida, tecla e anel de recarga)
 └─ data/                   heroes, buffs, morals, enemyBuffs, enemies, bosses, synergies, credits, endings (.json) + scenes/*.json (cenas narrativas)
                            + rooms/*.json (templates de sala 30×17 tiles: 6 de combate, arena, vazia)
 tests/                     Vitest
