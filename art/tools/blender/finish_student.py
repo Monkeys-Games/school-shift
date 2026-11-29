@@ -13,6 +13,7 @@ sys.path.insert(0, TOOLS)
 sys.path.insert(0, BLENDER_TOOLS)
 
 from PIL import Image
+import pixel_kit
 from pixel_kit import COLORS, grid, outline, save
 
 ASEPRITE = os.getenv('ASEPRITE_PATH', 'C:/aseprite/build/bin/aseprite.exe')
@@ -39,9 +40,10 @@ def nearest_letter(rgb, cache):
 
 def load_grid(path, cache):
     img = Image.open(path).convert('RGBA')
+    pixel_kit.SIZE = img.width
     g = grid()
-    for y in range(64):
-        for x in range(64):
+    for y in range(img.height):
+        for x in range(img.width):
             r, green, b, a = img.getpixel((x, y))
             if a >= ALPHA_CUTOFF:
                 g[y][x] = nearest_letter((r, green, b), cache)
@@ -108,13 +110,20 @@ def render_dir_for(student, era):
 
 
 ENEMY_ID = re.compile(r'^(e|el|b)\d+$')
+BOSS_PHASE_ID = re.compile(r'^b\d+_f\d+$')
 
 
 def is_enemy(character):
-    return bool(ENEMY_ID.match(character))
+    return bool(ENEMY_ID.match(character)) or is_boss_phase(character)
+
+
+def is_boss_phase(character):
+    return bool(BOSS_PHASE_ID.match(character))
 
 
 def target_for(character, era):
+    if is_boss_phase(character):
+        return os.path.join(ROOT, 'art', 'source', 'chefes', f'chefe_{character}.aseprite')
     if is_enemy(character):
         return os.path.join(ROOT, 'art', 'source', 'inimigos', f'inimigo_{character}_{era}.aseprite')
     return os.path.join(ROOT, 'art', 'source', 'alunos', f'aluno_{character}_{era}.aseprite')
