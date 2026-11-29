@@ -1,5 +1,6 @@
 import importlib
 import json
+import re
 import os
 import subprocess
 import sys
@@ -106,12 +107,23 @@ def render_dir_for(student, era):
     return os.path.join(tempfile.gettempdir(), 'school_shift_blender', f'{student}_{era}')
 
 
-def target_for(student, era):
-    return os.path.join(ROOT, 'art', 'source', 'alunos', f'aluno_{student}_{era}.aseprite')
+ENEMY_ID = re.compile(r'^(e|el|b)\d+$')
 
 
-def details_for(student, era):
-    module = importlib.import_module(f'{student}_details')
+def is_enemy(character):
+    return bool(ENEMY_ID.match(character))
+
+
+def target_for(character, era):
+    if is_enemy(character):
+        return os.path.join(ROOT, 'art', 'source', 'inimigos', f'inimigo_{character}_{era}.aseprite')
+    return os.path.join(ROOT, 'art', 'source', 'alunos', f'aluno_{character}_{era}.aseprite')
+
+
+def details_for(character, era):
+    if is_enemy(character):
+        return {}
+    module = importlib.import_module(f'{character}_details')
     return getattr(module, 'DETAILS' if era == 'passado' else f'DETAILS_{era.upper()}')
 
 
