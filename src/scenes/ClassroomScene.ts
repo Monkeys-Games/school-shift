@@ -143,6 +143,7 @@ export class ClassroomScene extends Phaser.Scene {
     const { run } = this.s;
     run.era = era;
     run.eraInicial = era;
+    bus.emit('ui:confirm');
     bus.emit('era:changed', { era });
     this.showNarration();
   }
@@ -367,6 +368,7 @@ export class ClassroomScene extends Phaser.Scene {
     const hit = this.add.rectangle(16, y - 2, GAME_WIDTH - 32, 40, 0xffffff, 0).setOrigin(0).setInteractive({ useHandCursor: true });
     hit.on('pointerover', () => {
       t.setColor(INK.dourado);
+      bus.emit('ui:navigate');
       onHover?.();
     });
     hit.on('pointerout', () => {
