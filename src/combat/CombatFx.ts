@@ -6,6 +6,7 @@ import {
   explosionAnim,
   explosionScale,
   POOF_ANIM,
+  PROJECTILE_ART_SCALE,
   projectileAnim,
   SMEAR_ACTION,
   SMEAR_PREFIX,
@@ -115,16 +116,16 @@ export class CombatFx {
     this.scene.tweens.add({ targets: flash, alpha: 0, scale: 1.15, duration: FALLBACK_EXPLOSION_MS, onComplete: () => flash.destroy() });
   }
 
-  dressProjectile(shot: Phaser.Physics.Arcade.Sprite, visual: ProjectileVisual, artScale: number, artTint?: number): boolean {
+  dressProjectile(shot: Phaser.Physics.Arcade.Sprite, visual: ProjectileVisual, artTint?: number): boolean {
     const key = projectileAnim(visual, this.options.era());
     if (!this.has(key)) return false;
     const body = shot.body as Phaser.Physics.Arcade.Body;
     const hitboxWidth = shot.displayWidth;
     const hitboxHeight = shot.displayHeight;
-    shot.clearTint().setScale(artScale).play({ key, repeat: -1 });
+    shot.clearTint().setScale(PROJECTILE_ART_SCALE).play({ key, repeat: -1 });
     if (artTint !== undefined) shot.setTint(artTint);
     shot.setRotation(Math.atan2(body.velocity.y, body.velocity.x));
-    body.setSize(hitboxWidth / artScale, hitboxHeight / artScale, true);
+    body.setSize(hitboxWidth / PROJECTILE_ART_SCALE, hitboxHeight / PROJECTILE_ART_SCALE, true);
     return true;
   }
 

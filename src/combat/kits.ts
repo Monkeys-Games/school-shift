@@ -61,7 +61,6 @@ const FREEZE_RADIUS = 48;
 const AREA_BURST_DEPTH = 9;
 const FLASK_BURST_RADIUS = 18;
 const BLEED_TICK_MS = 1000;
-const PIERCING_ART_SCALE = 2;
 
 function embedShot(c: AbilityCtx): (e: Enemy) => void {
   return (e) => e.mark('embeddedShots', c.arena.now);
@@ -110,7 +109,6 @@ interface ShotOptions {
   onHit?: (e: Enemy) => void;
   tipo?: 'projetil' | 'habilidade';
   visual?: ProjectileVisual;
-  artScale?: number;
   artTint?: number;
 }
 
@@ -130,7 +128,6 @@ function tiro(c: AbilityCtx, dir: Phaser.Math.Vector2, base: number, o: ShotOpti
     cor: o.cor,
     onHit: o.onHit,
     visual: o.visual,
-    artScale: o.artScale,
     artTint: o.artTint,
   });
 }
@@ -434,5 +431,5 @@ export const KITS: Record<HeroId, Kit> = {
 /** Dano do Tiro Perfurante pelo tempo carregado (30–60). */
 export function tiroPerfurante(c: AbilityCtx, cargaMs: number): void {
   const t = Math.min(1, cargaMs / 1000);
-  tiro(c, c.mira, 30 + 30 * t, { vel: 340, alcance: 320, pierce: true, escala: 2, cor: COLORS.dourado, tipo: 'habilidade', onHit: embedShot(c), visual: 'bolt', artScale: PIERCING_ART_SCALE, artTint: COLORS.dourado });
+  tiro(c, c.mira, 30 + 30 * t, { vel: 340, alcance: 320, pierce: true, escala: 2, cor: COLORS.dourado, tipo: 'habilidade', onHit: embedShot(c), visual: 'bolt', artTint: COLORS.dourado });
 }

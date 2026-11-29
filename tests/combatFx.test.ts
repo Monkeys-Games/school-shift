@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { arrowHead, explosionAnim, explosionScale, fxEra, lengthInsideBounds, pixelScale, projectileAnim, smearPlacement, sparkAnim } from '@/core/combatFx';
+import { artScaleFor, heroAnimPrefix } from '@/core/animations';
+import { arrowHead, explosionAnim, explosionScale, fxEra, lengthInsideBounds, pixelScale, PROJECTILE_ART_SCALE, projectileAnim, smearPlacement, sparkAnim } from '@/core/combatFx';
 
 describe('combat fx', () => {
   describe('animation names from the fx atlas', () => {
@@ -56,6 +57,12 @@ describe('combat fx', () => {
       expect(pixelScale(2.5)).toBe(3);
       expect(pixelScale(1.4)).toBe(1);
       expect(pixelScale(0.3)).toBe(1);
+    });
+  });
+
+  describe('projectile art scale', () => {
+    it('draws projectiles at the same pixel density as the students', () => {
+      expect(PROJECTILE_ART_SCALE).toBe(artScaleFor(heroAnimPrefix('livia', 'passado')));
     });
   });
 
