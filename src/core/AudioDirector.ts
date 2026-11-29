@@ -5,9 +5,14 @@
 
 export type MusicLayer = 'presente' | 'passado' | 'futuro' | 'combatePassado' | 'combateFuturo';
 
+const START_DELAY_S = 0.1;
+
 export class AudioDirector {
   private gains = new Map<MusicLayer, GainNode>();
   private sources: AudioBufferSourceNode[] = [];
+  private startedAt = 0;
+  private target: MusicLayer = 'presente';
+  private combatTarget: MusicLayer | null = null;
 
   constructor(
     private ctx: AudioContext,
@@ -16,23 +21,29 @@ export class AudioDirector {
 
   startTheme(buffers: Partial<Record<MusicLayer, AudioBuffer>>, initial: MusicLayer): void {
     this.stop();
-    const t0 = this.ctx.currentTime + 0.1; // mesmo instante para todos
+    this.startedAt = this.ctx.currentTime + START_DELAY_S;
+    this.target = initial;
     for (const layer of Object.keys(buffers) as MusicLayer[]) {
       const buffer = buffers[layer];
-      if (!buffer) continue;
-      const src = this.ctx.createBufferSource();
-      src.buffer = buffer;
-      src.loop = true; // loop sample-accurate (OGG decodificado)
-      const g = this.ctx.createGain();
-      g.gain.value = layer === initial ? 1 : 0;
-      src.connect(g).connect(this.master);
-      src.start(t0);
-      this.gains.set(layer, g);
-      this.sources.push(src);
+      if (buffer) this.addLayer(layer, buffer);
     }
   }
 
+  addLayer(layer: MusicLayer, buffer: AudioBuffer): void {
+    const at = Math.max(this.startedAt, this.ctx.currentTime + START_DELAY_S);
+    const src = this.ctx.createBufferSource();
+    src.buffer = buffer;
+    src.loop = true;
+    const g = this.ctx.createGain();
+    g.gain.value = layer === this.target || layer === this.combatTarget ? 1 : 0;
+    src.connect(g).connect(this.master);
+    src.start(at, (at - this.startedAt) % buffer.duration);
+    this.gains.set(layer, g);
+    this.sources.push(src);
+  }
+
   crossfade(to: MusicLayer, ms = 250): void {
+    this.target = to;
     const t = this.ctx.currentTime;
     for (const [layer, g] of this.gains) {
       if (layer.startsWith('combate')) continue; // camadas de combate têm controle próprio
@@ -43,6 +54,7 @@ export class AudioDirector {
   }
 
   setCombat(layer: 'combatePassado' | 'combateFuturo' | null, ms = 400): void {
+    this.combatTarget = layer;
     const t = this.ctx.currentTime;
     for (const name of ['combatePassado', 'combateFuturo'] as const) {
       const g = this.gains.get(name);

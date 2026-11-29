@@ -9,7 +9,7 @@ interface Entry {
   payload: unknown;
 }
 
-const IGNORAR = /^input:move/; // ruído
+const IGNORAR = /^(input:move|ui:navigate|player:swing)/;
 
 export class Telemetry {
   private entries: Entry[] = [];

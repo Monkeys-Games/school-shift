@@ -127,7 +127,7 @@ export class OptionsScene extends Phaser.Scene {
       const x = left + tabW * (i + 0.5);
       const box = this.add.rectangle(x, TABS_Y, tabW - TAB.gap, TAB.height, COLORS.giz, 0);
       const text = chalkText(this, x, TABS_Y, tab.label, { size: 9, align: 'center' }).setOrigin(0.5);
-      box.setInteractive({ useHandCursor: true }).on('pointerup', () => this.openTab(tab.id, TABS_ROW));
+      box.setInteractive({ useHandCursor: true }).on('pointerup', () => this.pickTab(tab.id));
       return { box, text };
     });
   }
@@ -201,9 +201,11 @@ export class OptionsScene extends Phaser.Scene {
 
   private click(def: OptionDef, index: number, pointer: Phaser.Input.Pointer): void {
     this.setRow(index);
-    if (this.isFullscreenRow(def)) return toggleFullscreen();
-    if (def.kind === 'action') return this.restoreBinds();
-    if (def.kind === 'bind') return this.startCapture(def);
+    if (this.isFullscreenRow(def)) {
+      bus.emit('ui:confirm');
+      return toggleFullscreen();
+    }
+    if (def.kind === 'action' || def.kind === 'bind') return this.activate(def);
     this.step(def.kind === 'slider' && pointer.worldX < SLIDER_SPLIT_X ? -1 : 1);
   }
 
@@ -214,6 +216,7 @@ export class OptionsScene extends Phaser.Scene {
   }
 
   private setRow(index: number): void {
+    if (index !== this.row) bus.emit('ui:navigate');
     this.row = index;
     this.refresh();
   }
@@ -234,11 +237,9 @@ export class OptionsScene extends Phaser.Scene {
     if (this.row === TABS_ROW) return this.stepTab(dir);
     const def = this.current();
     if (!def) return;
-    if (def.kind === 'bind') {
-      this.bindSlot = dir < 0 ? 0 : 1;
-      return this.refresh();
-    }
+    if (def.kind === 'bind') return this.pickBindSlot(dir < 0 ? 0 : 1);
     if (stepOption(def, save.data.opcoes, dir)) {
+      bus.emit('ui:navigate');
       save.save();
       this.applyEffect(def);
     }
@@ -248,7 +249,24 @@ export class OptionsScene extends Phaser.Scene {
   private stepTab(dir: -1 | 1): void {
     const index = OPTION_TABS.findIndex((tab) => tab.id === this.tab);
     const count = OPTION_TABS.length;
-    this.openTab(OPTION_TABS[(((index + dir) % count) + count) % count]!.id, TABS_ROW);
+    this.pickTab(OPTION_TABS[(((index + dir) % count) + count) % count]!.id);
+  }
+
+  private pickTab(tab: OptionTab): void {
+    if (tab !== this.tab) bus.emit('ui:navigate');
+    this.openTab(tab, TABS_ROW);
+  }
+
+  private pickBindSlot(slot: BindSlot): void {
+    if (slot !== this.bindSlot) bus.emit('ui:navigate');
+    this.bindSlot = slot;
+    this.refresh();
+  }
+
+  private activate(def: OptionDef): void {
+    bus.emit('ui:confirm');
+    if (def.kind === 'action') return this.restoreBinds();
+    if (def.kind === 'bind') this.startCapture(def);
   }
 
   private confirm(): void {
@@ -256,8 +274,7 @@ export class OptionsScene extends Phaser.Scene {
     if (this.row === TABS_ROW) return this.moveRow(1);
     const def = this.current();
     if (!def || this.isFullscreenRow(def)) return;
-    if (def.kind === 'action') return this.restoreBinds();
-    if (def.kind === 'bind') return this.startCapture(def);
+    if (def.kind === 'action' || def.kind === 'bind') return this.activate(def);
     this.step(1);
   }
 
