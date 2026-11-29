@@ -627,8 +627,7 @@ export class WorldScene extends Phaser.Scene {
     if (!this.scene.isActive()) return;
     const synergy = this.s.synergies.definition(id);
     if (!synergy) return;
-    const floatText = (x: number, y: number, text: string, color: string, size: number) => this.arena.floatText(x, y, text, color, size);
-    showSynergyFeedback(this, floatText, this.hero, synergy, save.data.opcoes.reduzirFlashes);
+    showSynergyFeedback(this, this.hero, synergy, save.data.opcoes.reduzirFlashes);
     playSynergyChime(this.sound, level, save.data.opcoes.volume.sfx);
   }
 
@@ -880,7 +879,6 @@ export class WorldScene extends Phaser.Scene {
         });
       },
       rewind: (segundos) => this.rewind(segundos),
-      announceMoral: (nome) => this.anunciarMoral(nome),
     };
   }
 
@@ -940,18 +938,6 @@ export class WorldScene extends Phaser.Scene {
       this.arena.spawnEnemy(enemy('E01'), x, y, mult).atordoar(400, this.time.now);
     }
     this.say('Emboscada!', INK.perigo);
-  }
-
-  /** GDD 3.1 Q3, camada 4: balão de giz "MORAL DA HISTÓRIA" + "Ahhh!" da turma. */
-  private anunciarMoral(nome: string): void {
-    const caixa = this.add.container(GAME_WIDTH / 2, 92).setDepth(90);
-    const texto = chalkText(this, 0, 0, `MORAL DA HISTÓRIA:\n"${nome}"`, { size: 9, color: INK.dourado, align: 'center' }).setOrigin(0.5);
-    const fundo = this.add.rectangle(0, 0, texto.width + 16, texto.height + 10, 0x16241d, 0.92).setStrokeStyle(1, COLORS.dourado);
-    const turma = chalkText(this, 0, texto.height / 2 + 10, 'Turma: "Ahhh!"', { size: 7, color: INK.apagado, align: 'center' }).setOrigin(0.5);
-    caixa.add([fundo, texto, turma]);
-    caixa.setScale(0.6).setAlpha(0);
-    this.tweens.add({ targets: caixa, scale: 1, alpha: 1, duration: 200, ease: 'Back.easeOut' });
-    this.tweens.add({ targets: caixa, alpha: 0, delay: 2600, duration: 400, onComplete: () => caixa.destroy() });
   }
 
   // ------------------------------------------------------------------ util

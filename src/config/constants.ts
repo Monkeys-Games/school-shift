@@ -31,7 +31,9 @@ export const FINAL_SCENE_ERA = 'FINAL';
 export const TAGS = ['bravura', 'engenho', 'astucia', 'coracao', 'caos'] as const;
 export type Tag = (typeof TAGS)[number];
 
-export const TAG_INFO: Record<Tag, { nome: string; materia: string; cor: number; forma: string }> = {
+export type TagShape = 'triangulo' | 'quadrado' | 'losango' | 'circulo' | 'xis';
+
+export const TAG_INFO: Record<Tag, { nome: string; materia: string; cor: number; forma: TagShape }> = {
   bravura: { nome: 'Bravura', materia: 'Educação Física', cor: 0xd9473f, forma: 'triangulo' },
   engenho: { nome: 'Engenho', materia: 'Ciências', cor: 0x3f7fd9, forma: 'quadrado' },
   astucia: { nome: 'Astúcia', materia: 'Matemática', cor: 0x4fb06d, forma: 'losango' },

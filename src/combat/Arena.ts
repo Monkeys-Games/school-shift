@@ -12,6 +12,7 @@ import { Enemy, type EnemyMods } from '@/entities/Enemy';
 import type { Hero } from '@/entities/Hero';
 import type { CombatFx } from '@/combat/CombatFx';
 import type { CombatJuice } from '@/combat/CombatJuice';
+import { EnemyAura } from '@/combat/EnemyAura';
 import { Telegraphs } from '@/combat/Telegraphs';
 import type { ProjectileVisual } from '@/core/combatFx';
 import { bus } from '@/core/services';
@@ -158,6 +159,7 @@ export class Arena {
   private isca?: { x: number; y: number; ate: number; gfx: Phaser.GameObjects.Image };
   private congelados = new WeakSet<Enemy>();
   private auras: Phaser.GameObjects.Graphics;
+  private readonly aura: EnemyAura;
   private readonly telegraphs: Telegraphs;
   private regenAcumulado = new WeakMap<Enemy, number>();
 
@@ -175,6 +177,7 @@ export class Arena {
     this.playerShots = physics.add.group({ classType: Phaser.Physics.Arcade.Sprite });
     this.enemyShots = physics.add.group();
     this.auras = scene.add.graphics().setDepth(4);
+    this.aura = new EnemyAura(scene);
     physics.add.collider(this.enemies, this.enemies);
     physics.add.overlap(this.playerShots, this.enemies, (p, e) => this.onPlayerShot(p as Phaser.Physics.Arcade.Image, e as Enemy));
     physics.add.overlap(this.enemyShots, this.enemies, (p, e) => this.onReflectedShot(p as Phaser.Physics.Arcade.Image, e as Enemy));
@@ -579,7 +582,7 @@ export class Arena {
       if (e.podeAgir(now)) e.behavior.update(e, this, now, dt);
       else e.setVelocity(0, 0);
     }
-    this.desenharAuras(vilao);
+    this.desenharAuras(vilao, now);
 
     for (const z of [...this.zones]) {
       if (now >= z.ate) {
@@ -629,16 +632,12 @@ export class Arena {
     }
   }
 
-  /** Aura de contorno na cor da tag dos buffs do vilão + barra cinza de escudo (GDD 3.1 Q5, 7.4). */
-  private desenharAuras(vilao: EnemyBuffMods): void {
+  private desenharAuras(vilao: EnemyBuffMods, now: number): void {
     const g = this.auras.clear();
-    for (const e of this.ativos()) {
+    const enemies = this.ativos();
+    this.aura.update(enemies, vilao.tags, now);
+    for (const e of enemies) {
       if (e.def.comportamento === 'static') continue;
-      const r = e.displayWidth / 2 + 2;
-      vilao.tags.forEach((tag, i) => {
-        g.lineStyle(1, TAG_INFO[tag].cor, 0.8);
-        g.strokeCircle(e.x, e.y, r + i * 2);
-      });
       if (e.escudo > 0) {
         const w = Math.max(8, e.displayWidth);
         g.fillStyle(0xb0b0b0, 0.9).fillRect(e.x - w / 2, e.y - e.displayHeight / 2 - 4, w * Math.min(1, e.escudo / (e.hpMax * 0.3 || 1)), 2);
@@ -684,6 +683,7 @@ export class Arena {
     this.isca?.gfx.destroy();
     this.isca = undefined;
     this.auras.clear();
+    this.aura.clear();
   }
 
   /** Remove só as zonas/lasers e projéteis inimigos (morte do chefe). */

@@ -12,6 +12,7 @@ import type { BuiltOption, BuiltScene, Lineup, OpeningKind } from '@/systems/Nar
 import { quadBrakeDurationMs, sliceCrossingSpeed, spinWheel, type WheelResult } from '@/systems/RouletteSystem';
 import { relogio } from '@/ui/clock';
 import { drawKeycapHint } from '@/ui/keycapHint';
+import { writeInChalk } from '@/ui/chalkWriter';
 import { chalkText, INK } from '@/ui/text';
 
 type Step = 'ERA' | 'NARRACAO' | 'ROLETA' | 'REVELACAO' | 'RECOMPOSICAO';
@@ -355,7 +356,7 @@ export class ClassroomScene extends Phaser.Scene {
   // ---------------------------------------------------------------- desenho
 
   private say(texto: string, y = 30): void {
-    this.layer.add(chalkText(this, 18, y, `Professor: "${texto}"`, { size: 8, wrap: GAME_WIDTH - 36 }));
+    this.layer.add(writeInChalk(this, 18, y, `Professor: "${texto}"`, { size: 8, wrap: GAME_WIDTH - 36 }).text);
   }
 
   private hint(texto: string): void {

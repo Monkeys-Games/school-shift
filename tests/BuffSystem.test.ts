@@ -30,7 +30,6 @@ function setup(ctx: Partial<BuffContexto> = {}) {
     spawnDecoy: () => chamadas.push('decoy'),
     revive: (id, f, ms) => chamadas.push(`revive ${id} ${f} ${ms}`),
     rewind: () => (chamadas.push('rewind'), true),
-    announceMoral: (n) => chamadas.push(`moral ${n}`),
   };
   b.attach(world, () => contexto);
   return { run, bus, log, names, b, party, giz, contexto, chamadas };
@@ -97,13 +96,12 @@ describe('BuffSystem — gatilhos', () => {
   });
 
   it('M01 acumula até 3× e se revela na primeira vez', () => {
-    const { run, b, bus, names, chamadas } = setup();
+    const { run, b, bus, names } = setup();
     run.morais = ['M01'];
     for (let i = 0; i < 5; i++) bus.emit('party:swapIn', { heroId: 'kenji', perfect: false, forced: false });
     expect(b.mul('dano')).toBeCloseTo(1.3);
     expect(names().filter((n) => n === 'moral:revealed')).toHaveLength(1);
     expect(run.moraisReveladas).toEqual(['M01']);
-    expect(chamadas).toContain('moral A união faz a força');
   });
 
   it('B05 Lenda Viva: +1% por abate até +30%, só no capítulo atual', () => {
