@@ -119,6 +119,7 @@ export class SfxRouter {
   private chalkWasFull = false;
   private lastPlayedAt = new Map<SfxId, number>();
   private activeHero: HeroId | null = null;
+  private strikeDueAt = 0;
 
   constructor(
     bus: EventBus<GameEvents>,
@@ -142,18 +143,17 @@ export class SfxRouter {
     on('party:swapOut', () => this.fire('chalkPoof'));
     on('party:swapIn', ({ heroId, perfect }) => {
       this.activeHero = heroId;
+      this.strikeDueAt = 0;
       this.fire('swap');
       if (perfect) this.fire('perfectSwap');
     });
     on('party:swapDenied', ({ reason }) => reason !== 'mesmoHeroi' && this.fire('swapDenied'));
     on('party:heroDown', () => this.fire('heroDown'));
 
+    on('player:swing', ({ heroId }) => this.onSwing(heroId));
     on('player:attack', (attack) => this.onAttack(attack));
-    on('player:hit', ({ crit }) => !crit && this.playHit());
-    on('player:crit', () => {
-      this.playHit();
-      this.fire('crit');
-    });
+    on('player:hit', ({ crit }) => !crit && this.playHit(this.hitSounds()));
+    on('player:crit', () => this.playHit([...this.hitSounds(), 'crit']));
     on('player:damaged', () => this.fire('heroHurt'));
     on('player:dash', () => this.fire('dash'));
     on('player:skill', ({ heroId }) => this.playLayers(SKILL_SOUNDS[heroId].skill[this.era]));
@@ -192,8 +192,9 @@ export class SfxRouter {
     this.fire('rouletteTick', { rate });
   }
 
-  private playHit(): void {
-    for (const id of this.hitSounds()) this.fire(id);
+  private playHit(ids: readonly SfxId[]): void {
+    const delayMs = Math.max(0, this.strikeDueAt - this.now());
+    for (const id of ids) this.fire(id, { delayMs });
   }
 
   private hitSounds(): readonly SfxId[] {
@@ -203,6 +204,11 @@ export class SfxRouter {
 
   private playLayers(layers: readonly SfxLayer[]): void {
     for (const layer of layers) this.output.play(layer.id, { rate: layer.rate ?? 1, delayMs: layer.offsetMs ?? 0 });
+  }
+
+  private onSwing(heroId: HeroId): void {
+    this.activeHero = heroId;
+    this.strikeDueAt = this.now() + ATTACK_SOUNDS[heroId].hitAtMs;
   }
 
   private onAttack({ heroId, comboStep }: GameEvents['player:attack']): void {

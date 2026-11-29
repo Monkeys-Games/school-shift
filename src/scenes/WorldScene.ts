@@ -593,6 +593,7 @@ export class WorldScene extends Phaser.Scene {
     this.miraMouse = pontoMouse;
     const c = this.ctx(pontoMouse);
     if (!this.hero.bloqueando(now)) this.hero.facing.copy(c.mira);
+    bus.emit('player:swing', { heroId: this.hero.def.id });
     KITS[this.hero.def.id].ataque(c);
     bus.emit('player:attack', { heroId: this.hero.def.id, comboStep: this.hero.combo });
     this.hero.playAction('attack');

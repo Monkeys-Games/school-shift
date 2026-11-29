@@ -60,6 +60,7 @@ export type GameEvents = InputEvents & {
   // Gatilhos de buff vindos do mundo (GDD 15.3). `alvo`/`atacante` são o Enemy (opaco aqui).
   'player:hit': { alvo: unknown; dano: number; crit: boolean; x: number; y: number };
   'player:crit': { alvo: unknown; dano: number; crit: boolean; x: number; y: number };
+  'player:swing': { heroId: HeroId };
   'player:attack': { heroId: HeroId; comboStep: number };
   'player:dash': void;
   'player:blocked': { reflected: boolean };

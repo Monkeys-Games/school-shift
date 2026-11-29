@@ -149,6 +149,27 @@ describe('sfx router', () => {
     expect(cues.map((c) => c.delayMs)).toEqual([200, 200]);
   });
 
+  it('plays the melee hit on the strike frame, not before the swing', () => {
+    const { bus, cues, advance } = setup();
+    bus.emit('player:swing', { heroId: 'cida' });
+    bus.emit('player:hit', hit);
+    bus.emit('player:attack', { heroId: 'cida', comboStep: 0 });
+    const strike = cues.find((c) => c.id === 'shieldThump')?.delayMs;
+    expect(cues.filter((c) => c.id === 'impact' || c.id === 'impactSnap').map((c) => c.delayMs)).toEqual([strike, strike]);
+    advance(150);
+    bus.emit('player:crit', { ...hit, crit: true });
+    expect(cues.filter((c) => c.id === 'crit').map((c) => c.delayMs)).toEqual([50]);
+  });
+
+  it('plays a projectile hit as it lands when the strike frame has passed', () => {
+    const { bus, cues, advance } = setup();
+    bus.emit('player:swing', { heroId: 'kenji' });
+    bus.emit('player:attack', { heroId: 'kenji', comboStep: 0 });
+    advance(400);
+    bus.emit('player:hit', hit);
+    expect(cues.find((c) => c.id === 'arrowThunk')?.delayMs).toBe(0);
+  });
+
   it('makes the last hit of a combo deeper', () => {
     const { bus, cues, advance } = setup();
     bus.emit('player:attack', { heroId: 'duda', comboStep: 0 });
