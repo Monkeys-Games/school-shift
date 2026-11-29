@@ -139,6 +139,11 @@ interface Torreta {
 const VEL_RICOCHETE = 220;
 
 const ENEMY_SHOT_RADIUS = 3;
+const AURA_GAP = 3;
+const AURA_FLOOR_LIFT = 1;
+const AURA_FORESHORTENING = 0.5;
+const SHIELD_BAR_MIN_WIDTH = 8;
+const SHIELD_BAR_ABOVE = 10;
 const ZONE_DEPTH = -3;
 const LASER_DEPTH = 7;
 const LASER_END_DEPTH = 7.1;
@@ -331,6 +336,7 @@ export class Arena {
     const vilao = this.hooks.enemyMods();
     const objeto = e.def.comportamento === 'static';
     e.behavior.onDeath?.(e, this);
+    if (!objeto) e.dropCorpse();
     e.destroy();
 
     if (!objeto && vilao.juramento > 0) {
@@ -632,14 +638,15 @@ export class Arena {
     const g = this.auras.clear();
     for (const e of this.ativos()) {
       if (e.def.comportamento === 'static') continue;
-      const r = e.displayWidth / 2 + 2;
+      const body = e.body as Phaser.Physics.Arcade.Body;
+      const r = e.hitRadius + AURA_GAP;
       vilao.tags.forEach((tag, i) => {
         g.lineStyle(1, TAG_INFO[tag].cor, 0.8);
-        g.strokeCircle(e.x, e.y, r + i * 2);
+        g.strokeEllipse(body.center.x, body.bottom - AURA_FLOOR_LIFT, (r + i * 2) * 2, (r + i * 2) * AURA_FORESHORTENING * 2);
       });
       if (e.escudo > 0) {
-        const w = Math.max(8, e.displayWidth);
-        g.fillStyle(0xb0b0b0, 0.9).fillRect(e.x - w / 2, e.y - e.displayHeight / 2 - 4, w * Math.min(1, e.escudo / (e.hpMax * 0.3 || 1)), 2);
+        const w = Math.max(SHIELD_BAR_MIN_WIDTH, body.width * 1.5);
+        g.fillStyle(0xb0b0b0, 0.9).fillRect(body.center.x - w / 2, body.top - SHIELD_BAR_ABOVE, w * Math.min(1, e.escudo / (e.hpMax * 0.3 || 1)), 2);
       }
     }
   }

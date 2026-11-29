@@ -70,6 +70,7 @@ export class Combo {
     this.ate = now + this.o.windupMs;
     e.setTint(TINT_PREPARO);
     a.telegraphCone(e.x, e.y, e.facing, this.o.alcance, this.o.meiaAberturaRad, this.o.windupMs);
+    e.playAction('telegraph');
   }
 
   cancelar(e: Enemy): void {
@@ -86,6 +87,7 @@ export class Combo {
     if (!this.ativo) return false;
     e.setVelocity(0, 0);
     if (now < this.ate) return true;
+    e.playAction('attack');
     golpeFrontal(a, e, this.o.alcance, this.o.meiaAberturaRad, e.danoSaida(now, e.dano * (this.o.danoMult ?? 1)));
     this.golpes++;
     if (this.golpes >= this.o.golpes) {
