@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { AREA_FX, areaFxKey, areaScale, CONE_OPENINGS_DEG, drawnRadius, nearestOpening, outroStartMs, segmentLength, zoneKeys } from '@/core/areaFx';
+import { AREA_FX, areaFxKey, areaScale, CONE_OPENINGS_DEG, drawnRadius, isMeasuredArea, nearestOpening, outroStartMs, referenceKey, segmentLength, zoneKeys } from '@/core/areaFx';
+import drawnRadii from '@/core/areaFxRadii.json';
 
 describe('area fx catalog', () => {
   it('names era effects with the era and shared effects without it', () => {
@@ -30,6 +31,15 @@ describe('area fx placement', () => {
     expect(areaScale(56, drawnRadius('cauldron')) * drawnRadius('cauldron')).toBeCloseTo(56);
     expect(areaScale(16, drawnRadius('toxicPuddle')) * drawnRadius('toxicPuddle')).toBe(16);
     expect(areaScale(72, drawnRadius('runeCircle')) * drawnRadius('runeCircle')).toBeCloseTo(72);
+  });
+
+  it('takes every area radius from the art generator, never from a hand table', () => {
+    const ids = Object.keys(AREA_FX) as (keyof typeof AREA_FX)[];
+    for (const id of ids.filter(isMeasuredArea)) {
+      expect(drawnRadius(id), id).toBeGreaterThan(0);
+      expect(drawnRadius(id), id).toBeLessThanOrEqual(AREA_FX[id].framePx / 2);
+      expect(Object.keys(drawnRadii), id).toContain(referenceKey(id));
+    }
   });
 
   it('starts the outro so it ends with the zone, never before the intro finishes', () => {

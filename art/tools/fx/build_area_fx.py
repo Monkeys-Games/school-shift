@@ -1,3 +1,4 @@
+import json
 import math
 import os
 import random
@@ -17,6 +18,7 @@ SOURCE_DIR = os.path.join(ROOT, 'art', 'source', 'fx')
 ATLAS_DIR = os.path.join(ROOT, 'public', 'assets', 'atlases')
 WORK_DIR = os.path.join(tempfile.gettempdir(), 'school_shift_area_fx')
 ATLAS_NAME = 'fx_areas'
+RADII_PATH = os.path.join(ROOT, 'src', 'core', 'areaFxRadii.json')
 CONE_OPENINGS = (90, 120, 144)
 
 ERA_STYLE = {
@@ -675,17 +677,36 @@ FILES = {
 }
 
 
-def build_file(name, spec):
+def painted_edge(frame):
+    center = len(frame[0]) / 2
+    edges = [abs(x + 0.5 - center) + 0.5 for row in frame for x, ch in enumerate(row) if ch is not None]
+    return max(edges, default=0)
+
+
+def drawn_radius(frames):
+    return round(max(painted_edge(frame) for frame in frames))
+
+
+def build_file(name, spec, radii):
     tags = {tag: (make(), ms) for tag, (make, ms) in spec['tags'].items()}
+    radii.update({tag: drawn_radius(frames) for tag, (frames, ms) in tags.items()})
     target = os.path.join(SOURCE_DIR, f'{name}.aseprite')
     size = spec['size'] if isinstance(spec['size'], tuple) else (spec['size'], spec['size'])
     return build_aseprite(os.path.join(WORK_DIR, name), target, size, tags)
 
 
+def write_radii(radii):
+    with open(RADII_PATH, 'w', encoding='utf-8') as f:
+        json.dump(dict(sorted(radii.items())), f, indent=2)
+        f.write('\n')
+
+
 def main():
     os.makedirs(SOURCE_DIR, exist_ok=True)
-    sources = [build_file(name, spec) for name, spec in FILES.items()]
+    radii = {}
+    sources = [build_file(name, spec, radii) for name, spec in FILES.items()]
     export_atlas(sources, os.path.join(ATLAS_DIR, f'{ATLAS_NAME}.png'), os.path.join(ATLAS_DIR, f'{ATLAS_NAME}.json'))
+    write_radii(radii)
     print('built', len(sources), 'area fx files and the', ATLAS_NAME, 'atlas')
 
 

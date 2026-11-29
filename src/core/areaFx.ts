@@ -1,5 +1,6 @@
 import { fxEra } from '@/core/combatFx';
 import type { Era } from '@/config/constants';
+import drawnRadii from '@/core/areaFxRadii.json';
 
 export type AreaFxId =
   | 'shockwave'
@@ -108,27 +109,42 @@ export function zoneKeys(id: AreaFxId, era: Era): { intro: string; idle: string 
   return { intro, idle: `${intro}${IDLE_SUFFIX}` };
 }
 
-const DRAWN_RADIUS: Partial<Record<AreaFxId, number>> = {
-  shockwave: 47,
-  freeze: 46,
-  runeCircle: 62,
-  sanctuary: 56,
-  cauldron: 57,
-  toxicPuddle: 13,
-  flaskBurst: 16,
-  enemySwing: 31,
-  coneWarning: 31,
-  circleWarningRing: 62,
-  circleWarningFill: 62,
-  oath: 62,
-  shadowPool: 22,
-  dustTrail: 12,
-  electricTrail: 11,
-  smoke: 28,
-};
+const MEASURED_AREAS: ReadonlySet<AreaFxId> = new Set<AreaFxId>([
+  'shockwave',
+  'freeze',
+  'runeCircle',
+  'sanctuary',
+  'cauldron',
+  'toxicPuddle',
+  'flaskBurst',
+  'enemySwing',
+  'coneWarning',
+  'circleWarningRing',
+  'circleWarningFill',
+  'oath',
+  'shadowPool',
+  'dustTrail',
+  'electricTrail',
+  'smoke',
+]);
+const REFERENCE_ERA: Era = 'PASSADO';
+const REFERENCE_OPENING_DEG = 120;
+const DRAWN_RADII: Readonly<Record<string, number>> = drawnRadii;
+
+export function referenceKey(id: AreaFxId): string {
+  const halfAngle = AREA_FX[id].openings ? (REFERENCE_OPENING_DEG * Math.PI) / 360 : undefined;
+  const key = areaFxKey(id, REFERENCE_ERA, halfAngle);
+  const idle = `${key}${IDLE_SUFFIX}`;
+  return idle in DRAWN_RADII ? idle : key;
+}
+
+export function isMeasuredArea(id: AreaFxId): boolean {
+  return MEASURED_AREAS.has(id);
+}
 
 export function drawnRadius(id: AreaFxId): number {
-  return DRAWN_RADIUS[id] ?? AREA_FX[id].framePx / 2;
+  const measured = isMeasuredArea(id) ? DRAWN_RADII[referenceKey(id)] : undefined;
+  return measured ?? AREA_FX[id].framePx / 2;
 }
 
 export function areaScale(radius: number, drawn: number): number {
