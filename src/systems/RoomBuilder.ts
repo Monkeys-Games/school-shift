@@ -1,8 +1,11 @@
 import Phaser from 'phaser';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH, type Era } from '@/config/constants';
 import type { RoomTemplate } from '@/data/types';
-import { depthForBaseY, shade } from '@/core/depthSort';
 import { chalkText } from '@/ui/text';
+import { arenaMood } from '@/core/arenaMood';
+import { textSalt } from '@/core/cellHash';
+import { depthForFeet } from '@/core/depthSort';
+import { save } from '@/core/services';
 import { ARENA_BACKGROUND, canPaintArena, paintArena, type PaintedArena } from '@/systems/ArenaPainter';
 
 export const TILE = 16;
@@ -10,13 +13,6 @@ export const ROOM_COLS = 30;
 export const ROOM_ROWS = 17;
 const PORTA_LINHA = 8;
 const LOW_OBSTACLE_DEPTH = -5;
-const WALL_FACE_DEPTH = -9;
-const TOP_FACE_LIGHT = 1.35;
-const WALL_FACE_DARK = 0.6;
-const LOW_EDGE_DARK = 0.55;
-const LOW_EDGE_PX = 3;
-const FLOOR_SHADOW_PX = 4;
-const FLOOR_SHADOW_ALPHA = 0.35;
 
 /** Paleta provisória por era (obstáculo baixo, alto, chão, parede, porta). */
 const PELE: Record<Era, { baixo: number; alto: number; chao: number; parede: number }> = {
@@ -47,7 +43,7 @@ export interface RoomActors {
   onPlayerShotBlocked: (p: Phaser.Physics.Arcade.Image) => void;
 }
 
-export function buildRoom(scene: Phaser.Scene, template: RoomTemplate, era: Era, actors: RoomActors): BuiltRoom {
+export function buildRoom(scene: Phaser.Scene, template: RoomTemplate, era: Era, actors: RoomActors, depth = 0): BuiltRoom {
   const objetos: Phaser.GameObjects.GameObject[] = [];
   const moldura = scene.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0).setDepth(-11);
   const chao = scene.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH - TILE * 2, ROOM_ROWS * TILE - TILE * 2, 0).setDepth(-10);
@@ -55,24 +51,13 @@ export function buildRoom(scene: Phaser.Scene, template: RoomTemplate, era: Era,
 
   const baixos = scene.physics.add.staticGroup();
   const altos = scene.physics.add.staticGroup();
-  const rects: { r: Phaser.GameObjects.Rectangle; relief: Phaser.GameObjects.Rectangle; tipo: 'baixo' | 'alto' }[] = [];
+  const rects: { r: Phaser.GameObjects.Rectangle; tipo: 'baixo' | 'alto' }[] = [];
   for (const o of template.obstaculos) {
-    const standing = o.tipo === 'alto';
-    const depth = standing ? depthForBaseY((o.y + o.h) * TILE) : LOW_OBSTACLE_DEPTH;
-    const r = scene.add.rectangle((o.x + o.w / 2) * TILE, (o.y + o.h / 2) * TILE, o.w * TILE, o.h * TILE, 0).setDepth(depth);
-    const relief = standing
-      ? scene.add.rectangle(o.x * TILE, o.y * TILE, o.w * TILE, Math.min(TILE, (o.h * TILE) / 2), 0).setOrigin(0).setDepth(depth)
-      : scene.add.rectangle(o.x * TILE, (o.y + o.h) * TILE - LOW_EDGE_PX, o.w * TILE, LOW_EDGE_PX, 0).setOrigin(0).setDepth(depth);
-    (standing ? altos : baixos).add(r);
-    rects.push({ r, relief, tipo: o.tipo });
-    objetos.push(r, relief);
+    const r = scene.add.rectangle((o.x + o.w / 2) * TILE, (o.y + o.h / 2) * TILE, o.w * TILE, o.h * TILE, 0).setDepth(o.tipo === 'alto' ? depthForFeet((o.y + o.h) * TILE) : LOW_OBSTACLE_DEPTH);
+    (o.tipo === 'alto' ? altos : baixos).add(r);
+    rects.push({ r, tipo: o.tipo });
+    objetos.push(r);
   }
-  const wallFace = scene.add.rectangle(TILE, 0, (ROOM_COLS - 2) * TILE, TILE, 0).setOrigin(0).setDepth(WALL_FACE_DEPTH);
-  const floorShadow = scene.add
-    .rectangle(TILE, TILE, (ROOM_COLS - 2) * TILE, FLOOR_SHADOW_PX, 0x000000, FLOOR_SHADOW_ALPHA)
-    .setOrigin(0)
-    .setDepth(WALL_FACE_DEPTH);
-  objetos.push(wallFace, floorShadow);
 
   const colliders = [
     scene.physics.add.collider(actors.hero, baixos),
@@ -86,7 +71,16 @@ export function buildRoom(scene: Phaser.Scene, template: RoomTemplate, era: Era,
 
   const yPorta = (PORTA_LINHA + 0.5) * TILE;
   const arena: PaintedArena | null = canPaintArena(scene)
-    ? paintArena(scene, { tile: TILE, cols: ROOM_COLS, rows: ROOM_ROWS, doorY: yPorta, obstacles: template.obstaculos })
+    ? paintArena(scene, {
+        tile: TILE,
+        cols: ROOM_COLS,
+        rows: ROOM_ROWS,
+        doorY: yPorta,
+        obstacles: template.obstaculos,
+        salt: textSalt(template.id),
+        steadyLight: save.data.opcoes.reduzirFlashes,
+        mood: arenaMood(depth),
+      })
     : null;
   const portaEntrada = scene.add.rectangle(TILE / 2, yPorta, TILE, TILE * 2, 0x000000).setDepth(-4);
   const portaSaida = scene.add.rectangle(GAME_WIDTH - TILE / 2, yPorta, TILE, TILE * 2, 0x000000).setDepth(-4);
@@ -120,23 +114,16 @@ export function buildRoom(scene: Phaser.Scene, template: RoomTemplate, era: Era,
       moldura.setVisible(!tiled);
       portaEntrada.setVisible(!tiled);
       portaSaida.setVisible(!tiled);
-      wallFace.setVisible(!tiled);
-      floorShadow.setVisible(!tiled);
-      for (const { relief } of rects) relief.setVisible(!tiled);
-      scene.cameras.main.setBackgroundColor(ARENA_BACKGROUND);
       if (tiled) {
+        scene.cameras.main.setBackgroundColor(ARENA_BACKGROUND);
         for (const { r } of rects) r.setFillStyle(0, 0).setStrokeStyle();
         return;
       }
       const p = PELE[e];
       chao.setFillStyle(p.chao);
       moldura.setFillStyle(p.parede);
-      wallFace.setFillStyle(shade(p.parede, WALL_FACE_DARK));
-      for (const { r, relief, tipo } of rects) {
-        const color = tipo === 'alto' ? p.alto : p.baixo;
-        r.setFillStyle(color).setStrokeStyle(1, 0x000000, 0.6);
-        relief.setFillStyle(tipo === 'alto' ? shade(color, TOP_FACE_LIGHT) : shade(color, LOW_EDGE_DARK));
-      }
+      scene.cameras.main.setBackgroundColor(ARENA_BACKGROUND);
+      for (const { r, tipo } of rects) r.setFillStyle(tipo === 'alto' ? p.alto : p.baixo).setStrokeStyle(1, 0x000000, 0.6);
     },
     destroy() {
       for (const c of colliders) c.destroy();

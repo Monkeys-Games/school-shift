@@ -120,6 +120,9 @@ Os alunos também precisam de uma versão **"desenhada em giz"** que se colore a
 | FX09 | Cura, escudo, congelado, lento, sangramento | [AS] | 4 cada | 16×16 a 32×32 | única |
 | FX13 | Confete de giz (Moral M10, vitória) | [COD] partícula | — | 4×4 | única |
 | FX14 | Balão de Moral | [AS] + texto | 5 | 160×32 | única |
+| FX15–FX39 | Ataques e áreas hoje desenhados por código (ondas, círculos, avisos, lasers dos chefes) | [AS] | ver ficha | 16×16 a 128×128 | 1 ou 2 |
+
+Ficha de cada FX15–FX39 (tamanho, duração, quadros e chave): `docs/docCharArt/ATAQUES_AREA.md`.
 
 **Atlas `fx` (B-06):** `public/assets/atlases/fx.png` + `fx.json`, gerado por `art/tools/fx/build_fx.py` a partir dos arquivos em `art/source/fx/`. Os quadros são nomeados `<chave>_<n>` (sem tags no JSON), então o loader cria uma animação por chave. A chave segue o padrão dos heróis: `fx<id>_<era>_<nome>`, sem a era quando o efeito vale para todas, e com a direção no fim quando houver.
 

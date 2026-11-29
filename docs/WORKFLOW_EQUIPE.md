@@ -98,6 +98,9 @@ Os dias seguem o GDD (D1–D15). Se a jam já começou, mantenha a **ordem** das
 | A-12 | FX10 aura de buff inimigo, FX12 escrita a giz, FX14 balão de Moral | A | Visíveis no jogo |
 | A-13 | Camadas de combate (M04/M05) entrando e saindo com a sala | A | Música reage ao combate |
 | A-14 | Acessibilidade no menu: reduzir flashes/shake, filtros de daltonismo, rebind de teclas | A | Cada opção ajusta o efeito |
+| A-20 | **Integrar FX15–FX39** (ataques e áreas, ficha em `docs/docCharArt/ATAQUES_AREA.md`): sprite escalado pelo raio da regra, zonas tocando entrada → `_idle` → saída dentro da duração, avisos com preenchimento escolhido pelo tempo de preparo, segmentos esticáveis para linhas, correntes e lasers; sem a chave no atlas, continua desenhado por código; pulso desligado com "reduzir flashes" | A | Todo ataque em área usa o sprite quando a arte existe, sem mudar hitbox |
+| A-21 | **HUD sobre a parede do fundo:** a linha de cima da HUD (capítulo, camada, relógio, buffs, notas, Ficha do Vilão) fica em cima da parede iluminada e disputa com as tochas e estandartes; mover, dar fundo próprio ou abrir espaço na parede | A | A HUD lê bem sem cobrir as tochas da arena |
+| A-22 | **Enquadramento em janela larga:** com a janela mais larga que 16:9 a câmera corta o topo da sala e a parede alta do fundo some; conferir `displayLayout` e a câmera do `WorldScene` | A | Parede do fundo inteira visível em 16:9, 21:9 e janela estreita |
 | C-06 | M06, M07 (chefes) e M12–M14 (jingles) | C | Tocam nos eventos certos |
 | C-07 | 45 eventos de SFX (GDD 16.1) | C | Lista completa ligada |
 | C-08 | Textos finais de cenas, Morais, UI e tutorial | C | Revisados e nos JSONs |

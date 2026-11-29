@@ -147,6 +147,12 @@ export class Suporte implements EnemyBehavior {
     for (const aliado of a.enemiesInRadius(e.x, e.y, 80)) {
       if (aliado === e || aliado.def.comportamento === 'static') continue;
       aliado.escudo = Math.max(aliado.escudo, 15);
+      const link = a.areaFx.segment('shieldLink', 7);
+      if (link) {
+        link.setEnds(e.x, e.y, aliado.x, aliado.y);
+        a.scene.time.delayedCall(400, () => link.destroy());
+        continue;
+      }
       const l = a.scene.add.line(0, 0, e.x, e.y, aliado.x, aliado.y, 0xfff3a0, 0.9).setOrigin(0).setDepth(7);
       a.scene.tweens.add({ targets: l, alpha: 0, duration: 400, onComplete: () => l.destroy() });
     }

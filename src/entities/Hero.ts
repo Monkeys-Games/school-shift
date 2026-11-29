@@ -1,10 +1,12 @@
 import Phaser from 'phaser';
-import { depthForBaseY } from '@/core/depthSort';
 import type { Era } from '@/config/constants';
 import { heroAnimPrefix, type AnimAction } from '@/core/animations';
 import type { HeroDef } from '@/data/types';
 import { SpriteAnimator } from './SpriteAnimator';
 import { chalkText } from '@/ui/text';
+import { depthForFeet } from '@/core/depthSort';
+import { GroundShadow } from '@/entities/GroundShadow';
+import { HeroOverlays } from '@/entities/HeroOverlays';
 
 /**
  * Avatar do aluno EM CAMPO. Há um único corpo físico: o Right Shift troca o `def` (textura, stats)
@@ -20,6 +22,8 @@ function heroPlaceholderKey(heroId: string): string {
 }
 
 export class Hero extends Phaser.Physics.Arcade.Sprite {
+  private readonly shadow: GroundShadow;
+  readonly overlays = new HeroOverlays();
   def: HeroDef;
   era: Era;
   readonly facing = new Phaser.Math.Vector2(1, 0);
@@ -47,7 +51,7 @@ export class Hero extends Phaser.Physics.Arcade.Sprite {
     scene.add.existing(this);
     scene.physics.add.existing(this);
     this.setCollideWorldBounds(true);
-    this.setDepth(depthForBaseY(y));
+    this.shadow = new GroundShadow(scene);
     this.animator = new SpriteAnimator(this, heroPlaceholderKey(def.id), 1, HERO_HITBOX);
     this.label = chalkText(scene, x, y - this.labelOffsetY(), '', { size: 7, align: 'center' }).setOrigin(0.5, 1).setDepth(11);
     this.escudoGfx = scene.add.graphics().setDepth(12);
@@ -81,8 +85,8 @@ export class Hero extends Phaser.Physics.Arcade.Sprite {
   protected override preUpdate(time: number, delta: number): void {
     super.preUpdate(time, delta);
     const body = this.body as Phaser.Physics.Arcade.Body | null;
-    if (body) this.setDepth(depthForBaseY(body.bottom));
     const moving = !!body && !this.scene.physics.world.isPaused && body.velocity.lengthSq() > 1;
+    if (body) this.sortByFeet(body);
     this.animator.update(moving, this.facing.x, this.facing.y, this.isHoldingSkill(time) ? 'skill_hold' : undefined);
   }
 
@@ -114,19 +118,22 @@ export class Hero extends Phaser.Physics.Arcade.Sprite {
   syncVisuals(now: number): void {
     this.label.setPosition(this.x, this.y - this.labelOffsetY());
     this.escudoGfx.clear();
-    if (this.bloqueando(now)) {
-      const ang = Math.atan2(this.facing.y, this.facing.x);
+    const ang = Math.atan2(this.facing.y, this.facing.x);
+    const blockDrawn = this.overlays.block(this.bloqueando(now), this.x, this.y, ang);
+    const chargeDrawn = this.overlays.charge(this.carregandoDesde, this.x, this.y);
+    const bubbleDrawn = this.overlays.bubble(this.escudo > 0, this.x, this.y);
+    if (!blockDrawn && this.bloqueando(now)) {
       this.escudoGfx.lineStyle(2, 0xf2efe6, 0.9);
       this.escudoGfx.beginPath();
       this.escudoGfx.arc(this.x, this.y, 12, ang - 0.9, ang + 0.9);
       this.escudoGfx.strokePath();
     }
-    if (this.carregandoDesde !== null) {
+    if (!chargeDrawn && this.carregandoDesde !== null) {
       const t = Math.min(1, (now - this.carregandoDesde) / 1000);
       this.escudoGfx.lineStyle(1, 0xf2c14e, 0.9);
       this.escudoGfx.strokeCircle(this.x, this.y, 14 - t * 8);
     }
-    if (this.escudo > 0) {
+    if (!bubbleDrawn && this.escudo > 0) {
       this.escudoGfx.lineStyle(1, 0x8fc3ff, 0.8);
       this.escudoGfx.strokeCircle(this.x, this.y, 10);
     }
@@ -139,7 +146,14 @@ export class Hero extends Phaser.Physics.Arcade.Sprite {
     this.scene.time.delayedCall(ms, () => this.clearTint());
   }
 
+  private sortByFeet(body: Phaser.Physics.Arcade.Body): void {
+    this.setDepth(depthForFeet(body.bottom));
+    this.shadow.follow(body, this.visible);
+  }
+
   override destroy(fromScene?: boolean): void {
+    this.shadow.destroy();
+    this.overlays.destroy();
     this.label.destroy();
     this.escudoGfx.destroy();
     super.destroy(fromScene);

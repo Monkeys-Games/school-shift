@@ -58,3 +58,14 @@ function fillLayout(pixelW: number, pixelH: number, ratio: number, render: Quali
   const zoom = fit >= 1 ? Math.floor(fit) : fit;
   return { cssW: (backW * downscale) / ratio, cssH: (backH * downscale) / ratio, backW, backH, zoom };
 }
+
+export interface ContentSpan {
+  top: number;
+  bottom: number;
+}
+
+export function cameraCenterY(viewHeight: number, span: ContentSpan): number {
+  const contentHeight = span.bottom - span.top;
+  if (viewHeight >= contentHeight) return (span.top + span.bottom) / 2;
+  return span.bottom - viewHeight / 2;
+}
