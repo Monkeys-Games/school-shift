@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '@/config/balance';
-import { exitCrossfadeDelayMs, matchMusicTracks } from '@/core/musicCues';
+import { exitCrossfadeDelayMs, fitsMusicLoop, matchMusicTracks } from '@/core/musicCues';
 
 describe('musicCues', () => {
   it('finishes the exit crossfade exactly when the classroom appears', () => {
@@ -31,5 +31,13 @@ describe('musicCues', () => {
   it('leaves a layer out when its stem has not been delivered', () => {
     expect(matchMusicTracks(['M01.ogg'])).toEqual({ presente: 'M01.ogg' });
     expect(matchMusicTracks([])).toEqual({});
+  });
+
+  it('accepts a stem only when it has exactly the loop length at the context sample rate', () => {
+    expect(fitsMusicLoop(1_693_440, 44_100)).toBe(true);
+    expect(fitsMusicLoop(1_843_200, 48_000)).toBe(true);
+    expect(fitsMusicLoop(1_693_440, 48_000)).toBe(false);
+    expect(fitsMusicLoop(1_600_000, 48_000)).toBe(false);
+    expect(fitsMusicLoop(1_843_201, 48_000)).toBe(false);
   });
 });

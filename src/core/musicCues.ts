@@ -1,5 +1,6 @@
 import { BALANCE } from '@/config/balance';
 import type { MusicLayer } from './AudioDirector';
+import { loopSampleCount } from './music';
 
 export const MUSIC_TRACK_IDS: Record<MusicLayer, string> = {
   presente: 'M01',
@@ -30,4 +31,8 @@ export function matchMusicTracks(fileNames: readonly string[]): Partial<Record<M
     if (file) tracks[layer] = file;
   }
   return tracks;
+}
+
+export function fitsMusicLoop(sampleCount: number, sampleRate: number): boolean {
+  return sampleCount === loopSampleCount(sampleRate);
 }

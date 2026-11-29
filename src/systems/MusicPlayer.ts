@@ -2,8 +2,8 @@ import Phaser from 'phaser';
 import musicFiles from 'virtual:music-manifest';
 import { BALANCE } from '@/config/balance';
 import { AudioDirector, type MusicLayer } from '@/core/AudioDirector';
-import { combatLayerFor, MUSIC_LAYERS, renderMusicLayer } from '@/core/music';
-import { exitCrossfadeDelayMs, matchMusicTracks } from '@/core/musicCues';
+import { combatLayerFor, loopSampleCount, MUSIC_LAYERS, renderMusicLayer } from '@/core/music';
+import { exitCrossfadeDelayMs, fitsMusicLoop, matchMusicTracks } from '@/core/musicCues';
 import { MusicRouter, type MusicChangeCause, type MusicState } from '@/core/musicRouter';
 import { bus, save } from '@/core/services';
 
@@ -84,12 +84,25 @@ export class MusicPlayer {
   private async loadLayer(layer: MusicLayer): Promise<AudioBuffer> {
     const file = MUSIC_TRACKS[layer];
     if (!file) return this.synthesizeLayer(layer);
+    let buffer: AudioBuffer;
     try {
-      return await this.decodeTrack(file);
+      buffer = await this.decodeTrack(file);
     } catch {
       console.warn(`Música ${file} não pôde ser lida; usando o arranjo sintetizado.`);
       return this.synthesizeLayer(layer);
     }
+    if (this.fitsLoop(file, buffer)) return buffer;
+    return this.synthesizeLayer(layer);
+  }
+
+  private fitsLoop(file: string, buffer: AudioBuffer): boolean {
+    const sampleRate = this.sound.context.sampleRate;
+    if (fitsMusicLoop(buffer.length, sampleRate)) return true;
+    const expected = loopSampleCount(sampleRate);
+    console.warn(
+      `Música ${file} tem ${buffer.length} amostras, mas o loop precisa de ${expected} a ${sampleRate} Hz (1.693.440 a 44,1 kHz); usando o arranjo sintetizado.`,
+    );
+    return false;
   }
 
   private async decodeTrack(file: string): Promise<AudioBuffer> {
