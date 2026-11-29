@@ -60,6 +60,10 @@ export class SpriteAnimator {
     return true;
   }
 
+  interruptOneShot(): void {
+    this.oneShotKey = null;
+  }
+
   update(moving: boolean, facingX: number, facingY: number, holdAction?: AnimAction): void {
     if (!this.art || this.isPlayingOneShot()) {
       this.syncHitbox();

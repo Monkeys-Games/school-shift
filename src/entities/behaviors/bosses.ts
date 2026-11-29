@@ -138,7 +138,7 @@ export class ReiSemRosto extends Chefe {
   protected atualizar(e: Enemy, a: Arena, now: number): void {
     if (this.int.check(now)) {
       this.combo.cancelar(e);
-      if (this.inv.estado === 'mirando') this.inv.cancelar();
+      if (this.inv.estado === 'mirando') this.inv.cancelar(e);
     }
     if (this.fase === 1) return this.corte(e, a, now);
     if (this.fase === 2 && now >= this.proximoTeleporte && !this.combo.ativo) return this.teleportar(e, a, now);
@@ -263,7 +263,7 @@ export class DiretoraNula extends Chefe {
     if (this.int.check(now)) {
       this.pisaoAte = this.lequeAte = 0;
       this.perna = [];
-      this.inv.cancelar();
+      this.inv.cancelar(e);
     }
     // Overdrive: a cada 10 s superaquece — 3 s vulnerável com dano ×2.
     if (this.fase === 2 && now >= this.proximoSuperaquecimento) {

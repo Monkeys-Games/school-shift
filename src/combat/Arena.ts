@@ -3,7 +3,7 @@
 // uma luta passa por aqui. Comportamentos de inimigos e kits dos alunos só falam com a Arena.
 import type { AreaFx, Removable, Segment } from '@/combat/AreaFx';
 import type { AreaFxId } from '@/core/areaFx';
-import { hurtboxFromFeet, rectHitsCircle, type Rect } from '@/core/bodyAnchors';
+import { enemyHurtbox, hurtboxFromFeet, rectHitsCircle, type Rect } from '@/core/bodyAnchors';
 import { depthForAirborne } from '@/core/depthSort';
 import Phaser from 'phaser';
 import { COLORS, TAG_INFO, type Era } from '@/config/constants';
@@ -140,6 +140,15 @@ interface Torreta {
 const VEL_RICOCHETE = 220;
 
 const ENEMY_SHOT_RADIUS = 3;
+const AURA_GAP = 3;
+
+function isReflected(p: Phaser.Physics.Arcade.Image): boolean {
+  return !!(p.getData('shot') as ShotData | undefined)?.refletido;
+}
+const AURA_FLOOR_LIFT = 1;
+const AURA_FORESHORTENING = 0.5;
+const SHIELD_BAR_MIN_WIDTH = 8;
+const SHIELD_BAR_ABOVE = 10;
 const ZONE_DEPTH = -3;
 const LASER_DEPTH = 7;
 const LASER_END_DEPTH = 7.1;
@@ -179,8 +188,6 @@ export class Arena {
     this.enemyShots = physics.add.group();
     this.auras = scene.add.graphics().setDepth(4);
     physics.add.collider(this.enemies, this.enemies);
-    physics.add.overlap(this.playerShots, this.enemies, (p, e) => this.onPlayerShot(p as Phaser.Physics.Arcade.Image, e as Enemy));
-    physics.add.overlap(this.enemyShots, this.enemies, (p, e) => this.onReflectedShot(p as Phaser.Physics.Arcade.Image, e as Enemy));
   }
 
   get now(): number {
@@ -252,6 +259,34 @@ export class Arena {
     for (const p of this.enemyShots.getChildren() as Phaser.Physics.Arcade.Image[]) {
       if (!p.active) continue;
       if (rectHitsCircle(hurtbox, p.x, p.y, ENEMY_SHOT_RADIUS)) this.onEnemyShotHero(p);
+    }
+  }
+
+  enemyHurtbox(e: Enemy): Rect {
+    const body = e.body as Phaser.Physics.Arcade.Body;
+    return enemyHurtbox(body.center.x, body.bottom, body.width, body.height);
+  }
+
+  private hitEnemiesWithShots(): void {
+    const enemies = this.ativos();
+    this.hitEnemiesWith(this.playerShots, enemies, (p, e) => this.onPlayerShot(p, e));
+    this.hitEnemiesWith(this.enemyShots, enemies, (p, e) => this.onReflectedShot(p, e), isReflected);
+  }
+
+  private hitEnemiesWith(
+    shots: Phaser.Physics.Arcade.Group,
+    enemies: Enemy[],
+    onHit: (p: Phaser.Physics.Arcade.Image, e: Enemy) => void,
+    accepts: (p: Phaser.Physics.Arcade.Image) => boolean = () => true,
+  ): void {
+    for (const p of shots.getChildren() as Phaser.Physics.Arcade.Image[]) {
+      if (!p.active || !accepts(p)) continue;
+      const radius = (p.body as Phaser.Physics.Arcade.Body).halfWidth;
+      for (const e of enemies) {
+        if (!p.active) break;
+        if (!e.active) continue;
+        if (rectHitsCircle(this.enemyHurtbox(e), p.x, p.y, radius)) onHit(p, e);
+      }
     }
   }
 
@@ -335,6 +370,7 @@ export class Arena {
     const vilao = this.hooks.enemyMods();
     const objeto = e.def.comportamento === 'static';
     e.behavior.onDeath?.(e, this);
+    if (!objeto) e.dropCorpse();
     e.destroy();
 
     if (!objeto && vilao.juramento > 0) {
@@ -582,6 +618,7 @@ export class Arena {
 
   update(now: number, dt: number): void {
     this.hitHeroWithShots();
+    this.hitEnemiesWithShots();
     this.sortShotsByHeight();
     const vilao = this.hooks.enemyMods();
     for (const e of this.ativos()) {
@@ -645,14 +682,15 @@ export class Arena {
     const g = this.auras.clear();
     for (const e of this.ativos()) {
       if (e.def.comportamento === 'static') continue;
-      const r = e.displayWidth / 2 + 2;
+      const body = e.body as Phaser.Physics.Arcade.Body;
+      const r = e.hitRadius + AURA_GAP;
       vilao.tags.forEach((tag, i) => {
         g.lineStyle(1, TAG_INFO[tag].cor, 0.8);
-        g.strokeCircle(e.x, e.y, r + i * 2);
+        g.strokeEllipse(body.center.x, body.bottom - AURA_FLOOR_LIFT, (r + i * 2) * 2, (r + i * 2) * AURA_FORESHORTENING * 2);
       });
       if (e.escudo > 0) {
-        const w = Math.max(8, e.displayWidth);
-        g.fillStyle(0xb0b0b0, 0.9).fillRect(e.x - w / 2, e.y - e.displayHeight / 2 - 4, w * Math.min(1, e.escudo / (e.hpMax * 0.3 || 1)), 2);
+        const w = Math.max(SHIELD_BAR_MIN_WIDTH, body.width * 1.5);
+        g.fillStyle(0xb0b0b0, 0.9).fillRect(body.center.x - w / 2, body.top - SHIELD_BAR_ABOVE, w * Math.min(1, e.escudo / (e.hpMax * 0.3 || 1)), 2);
       }
     }
   }

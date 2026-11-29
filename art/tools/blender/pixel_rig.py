@@ -161,11 +161,11 @@ def setup_render(scene):
     background.inputs['Strength'].default_value = 0.0
 
 
-def rig_camera(scene):
+def rig_camera(scene, body_scale=1.0):
     cam = bpy.data.objects.new('pixel_camera', bpy.data.cameras.new('pixel_camera'))
     scene.collection.objects.link(cam)
     cam.data.type = 'ORTHO'
-    cam.data.ortho_scale = CANVAS
+    cam.data.ortho_scale = CANVAS / body_scale
     cam.data.clip_end = 1000
     scene.camera = cam
     sun = bpy.data.objects.new('pixel_sun', bpy.data.lights.new('pixel_sun', 'SUN'))
@@ -186,6 +186,11 @@ def aim(cam, sun, view):
     direction = (0.75 * right - 1.0 * up + 0.55 * forward).normalized()
     sun.rotation_mode = 'QUATERNION'
     sun.rotation_quaternion = Vector((0, 0, -1)).rotation_difference(direction)
+
+
+def scaled_views(views, body_scale):
+    lift = (CANVAS / body_scale - CANVAS) / 2
+    return {name: {**view, 'location': (view['location'][0], view['location'][1], view['location'][2] + lift)} for name, view in views.items()}
 
 
 def view_group(view_name):
@@ -229,11 +234,11 @@ def render_layers(scene, hidden_layers, frame_dir):
         bpy.ops.render.render(write_still=True)
 
 
-def render_animations(out_dir, animations, rest_frame, anchor_names, views=None):
+def render_animations(out_dir, animations, rest_frame, anchor_names, views=None, body_scale=1.0):
     views = views or VIEWS
     scene = bpy.context.scene
     setup_render(scene)
-    cam, sun = rig_camera(scene)
+    cam, sun = rig_camera(scene, body_scale)
     rest = {}
     for view_name in views:
         aim(cam, sun, views[view_name])

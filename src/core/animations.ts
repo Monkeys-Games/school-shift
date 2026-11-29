@@ -1,4 +1,4 @@
-import { HERO_ART_DENSITY } from '@/config/constants';
+import { CHARACTER_ART_DENSITY } from '@/config/constants';
 
 export const DIRECTIONS = ['down', 'up', 'side', 'left', 'right'] as const;
 export type Direction = (typeof DIRECTIONS)[number];
@@ -44,21 +44,24 @@ type DurationLookup = (frame: string) => number | undefined;
 const FRAME_SUFFIX = /^(.+)_(\d+)(?:\.(?:png|aseprite|ase))?$/i;
 
 const HERO_PREFIX = 'aluno_';
+const ENEMY_PREFIX = 'inimigo_';
+const BOSS_PREFIX = 'chefe_';
+const CHARACTER_PREFIXES = [HERO_PREFIX, ENEMY_PREFIX, BOSS_PREFIX] as const;
 
 export function heroAnimPrefix(heroId: string, era: string): string {
   return `${HERO_PREFIX}${heroId}_${era}`.toLowerCase();
 }
 
 export function artScaleFor(prefix: string): number {
-  return prefix.startsWith(HERO_PREFIX) ? 1 / HERO_ART_DENSITY : 1;
+  return CHARACTER_PREFIXES.some((p) => prefix.startsWith(p)) ? 1 / CHARACTER_ART_DENSITY : 1;
 }
 
 export function enemyAnimPrefix(enemyId: string, era: string): string {
-  return `inimigo_${enemyId}_${era}`.toLowerCase();
+  return `${ENEMY_PREFIX}${enemyId}_${era}`.toLowerCase();
 }
 
 export function bossAnimPrefix(bossId: string, phaseIndex: number): string {
-  return `chefe_${bossId}_f${phaseIndex + 1}`.toLowerCase();
+  return `${BOSS_PREFIX}${bossId}_f${phaseIndex + 1}`.toLowerCase();
 }
 
 export function animKey(prefix: string, action: AnimAction, direction?: Direction): string {

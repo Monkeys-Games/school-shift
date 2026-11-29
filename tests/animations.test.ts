@@ -170,9 +170,12 @@ describe('artScaleFor', () => {
     expect(artScaleFor(heroAnimPrefix('kenji', 'passado'))).toBe(0.5);
   });
 
-  it('keeps enemy, boss and effect art at scale 1', () => {
-    expect(artScaleFor(enemyAnimPrefix('e01', 'passado'))).toBe(1);
-    expect(artScaleFor('chefe_b1_f1')).toBe(1);
+  it('draws enemy and boss art at the same double density as the heroes', () => {
+    expect(artScaleFor(enemyAnimPrefix('e01', 'passado'))).toBe(0.5);
+    expect(artScaleFor(bossAnimPrefix('b1', 0))).toBe(0.5);
+  });
+
+  it('keeps effect art at scale 1', () => {
     expect(artScaleFor('fx03')).toBe(1);
   });
 });
