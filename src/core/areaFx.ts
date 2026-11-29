@@ -44,7 +44,10 @@ export interface AreaFxEntry {
   perEra: boolean;
   loops: boolean;
   framePx: number;
+  openings?: readonly number[];
 }
+
+export const CONE_OPENINGS_DEG = [90, 120, 144] as const;
 
 const entry = (code: string, name: string, framePx: number, perEra = false, loops = false): AreaFxEntry => ({ code, name, perEra, loops, framePx });
 
@@ -60,8 +63,8 @@ export const AREA_FX: Record<AreaFxId, AreaFxEntry> = {
   toxicPuddle: entry('fx22', 'poca', 32, true),
   cauldron: entry('fx23', 'caldeirao', 128, true),
   flaskBurst: entry('fx24', 'frasco', 48, true),
-  enemySwing: entry('fx25', 'golpe_inimigo', 64),
-  coneWarning: entry('fx26', 'aviso_cone', 64),
+  enemySwing: { ...entry('fx25', 'golpe_inimigo', 64), openings: CONE_OPENINGS_DEG },
+  coneWarning: { ...entry('fx26', 'aviso_cone', 64), openings: CONE_OPENINGS_DEG },
   circleWarningRing: entry('fx27', 'aviso_circulo', 128, false, true),
   circleWarningFill: entry('fx27', 'aviso_circulo_preenche', 128),
   summon: entry('fx28', 'invocacao', 32, true),
@@ -88,10 +91,16 @@ export const AREA_FX: Record<AreaFxId, AreaFxEntry> = {
 
 const IDLE_SUFFIX = '_idle';
 
-export function areaFxKey(id: AreaFxId, era: Era): string {
+export function nearestOpening(openings: readonly number[], halfAngleRad: number): number {
+  const deg = (halfAngleRad * 2 * 180) / Math.PI;
+  return openings.reduce((best, o) => (Math.abs(o - deg) < Math.abs(best - deg) ? o : best));
+}
+
+export function areaFxKey(id: AreaFxId, era: Era, halfAngleRad?: number): string {
   const fx = AREA_FX[id];
   const base = fx.perEra ? `${fx.code}_${fxEra(era)}_${fx.name}` : `${fx.code}_${fx.name}`;
-  return fx.loops ? `${base}${IDLE_SUFFIX}` : base;
+  const opening = fx.openings && halfAngleRad !== undefined ? `_${nearestOpening(fx.openings, halfAngleRad)}` : '';
+  return fx.loops ? `${base}${opening}${IDLE_SUFFIX}` : `${base}${opening}`;
 }
 
 export function zoneKeys(id: AreaFxId, era: Era): { intro: string; idle: string } {

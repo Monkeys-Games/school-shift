@@ -77,7 +77,7 @@ export class Telegraphs {
 
   cone(x: number, y: number, dir: Phaser.Math.Vector2, reach: number, halfAngleRad: number, ms: number, color: number = COLORS.perigo): Removable {
     const angle = Math.atan2(dir.y, dir.x);
-    const art = this.areaFx.timed('coneWarning', { x, y, scale: reach / CONE_FRAME_RADIUS, rotation: angle, tint: color, depth: GROUND_DEPTH }, ms);
+    const art = this.areaFx.timed('coneWarning', { x, y, scale: reach / CONE_FRAME_RADIUS, rotation: angle, tint: color, halfAngleRad, depth: GROUND_DEPTH }, ms);
     if (art) return this.expire([art], ms);
     const g = this.scene.add.graphics().setDepth(GROUND_DEPTH).setAlpha(SHAPE_START_ALPHA);
     g.fillStyle(color, FILL_END_ALPHA).slice(x, y, reach, angle - halfAngleRad, angle + halfAngleRad).fillPath();

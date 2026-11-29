@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AREA_FX, areaFxKey, areaScale, outroStartMs, segmentLength, zoneKeys } from '@/core/areaFx';
+import { AREA_FX, areaFxKey, areaScale, CONE_OPENINGS_DEG, nearestOpening, outroStartMs, segmentLength, zoneKeys } from '@/core/areaFx';
 
 describe('area fx catalog', () => {
   it('names era effects with the era and shared effects without it', () => {
@@ -46,5 +46,25 @@ describe('loop-only zones', () => {
     expect(AREA_FX.shadowPool.loops).toBe(true);
     expect(areaFxKey('shadowPool', 'PASSADO')).toBe('fx32_poca_sombra_idle');
     expect(areaFxKey('electricTrail', 'FUTURO')).toBe('fx34_rastro_eletrico_idle');
+  });
+});
+
+describe('cone opening variants', () => {
+  const half = (deg: number) => (deg / 2) * (Math.PI / 180);
+
+  it('picks the drawn opening closest to the enemy cone', () => {
+    expect(nearestOpening(CONE_OPENINGS_DEG, half(120))).toBe(120);
+    expect(nearestOpening(CONE_OPENINGS_DEG, half(90))).toBe(90);
+    expect(nearestOpening(CONE_OPENINGS_DEG, half(144))).toBe(144);
+    expect(nearestOpening(CONE_OPENINGS_DEG, half(100))).toBe(90);
+  });
+
+  it('names the swing and the cone warning by their opening', () => {
+    expect(areaFxKey('enemySwing', 'PASSADO', half(120))).toBe('fx25_golpe_inimigo_120');
+    expect(areaFxKey('coneWarning', 'FUTURO', half(144))).toBe('fx26_aviso_cone_144');
+  });
+
+  it('ignores the opening for effects drawn with a single shape', () => {
+    expect(areaFxKey('shockwave', 'PASSADO', half(90))).toBe('fx15_passado_onda_choque');
   });
 });

@@ -13,6 +13,7 @@ export interface FxPlacement {
   scale?: number;
   rotation?: number;
   tint?: number;
+  halfAngleRad?: number;
   depth: number;
 }
 
@@ -37,32 +38,32 @@ export class AreaFx {
     private readonly options: AreaFxOptions,
   ) {}
 
-  key(id: AreaFxId): string {
-    return areaFxKey(id, this.options.era());
+  key(id: AreaFxId, halfAngleRad?: number): string {
+    return areaFxKey(id, this.options.era(), halfAngleRad);
   }
 
-  has(id: AreaFxId): boolean {
-    return this.scene.anims.exists(this.key(id));
+  has(id: AreaFxId, halfAngleRad?: number): boolean {
+    return this.scene.anims.exists(this.key(id, halfAngleRad));
   }
 
   burst(id: AreaFxId, at: FxPlacement): boolean {
     const sprite = this.place(id, at);
     if (!sprite) return false;
     sprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => sprite.destroy());
-    sprite.play(this.key(id));
+    sprite.play(this.key(id, at.halfAngleRad));
     return true;
   }
 
   loop(id: AreaFxId, at: FxPlacement): Phaser.GameObjects.Sprite | null {
     const sprite = this.place(id, at);
-    sprite?.play({ key: this.key(id), repeat: -1 });
+    sprite?.play({ key: this.key(id, at.halfAngleRad), repeat: -1 });
     return sprite;
   }
 
   timed(id: AreaFxId, at: FxPlacement, durationMs: number): Removable | null {
     const sprite = this.place(id, at);
     if (!sprite) return null;
-    sprite.play({ key: this.key(id), duration: durationMs, repeat: 0 });
+    sprite.play({ key: this.key(id, at.halfAngleRad), duration: durationMs, repeat: 0 });
     return sprite;
   }
 
@@ -132,7 +133,7 @@ export class AreaFx {
   }
 
   private place(id: AreaFxId, at: FxPlacement): Phaser.GameObjects.Sprite | null {
-    if (!this.has(id)) return null;
+    if (!this.has(id, at.halfAngleRad)) return null;
     const scale = at.scale ?? (at.radius !== undefined ? areaScale(at.radius, AREA_FX[id].framePx) : 1);
     const sprite = this.scene.add.sprite(at.x, at.y, EMPTY_TEXTURE).setDepth(at.depth).setScale(scale).setRotation(at.rotation ?? 0);
     if (at.tint !== undefined) sprite.setTint(at.tint);

@@ -29,7 +29,7 @@ export function fugirDe(e: Enemy, alvo: Phaser.Math.Vector2, vel: number, now: n
 /** Golpe num cone à frente do inimigo; acerta o aluno se ele estiver dentro. */
 export function golpeFrontal(a: Arena, e: Enemy, alcance: number, meiaAberturaRad: number, dano: number): boolean {
   const ang = Math.atan2(e.facing.y, e.facing.x);
-  if (!a.areaFx.burst('enemySwing', { x: e.x, y: e.y, scale: alcance / SWING_FRAME_RADIUS, rotation: ang, depth: SWING_DEPTH })) {
+  if (!a.areaFx.burst('enemySwing', { x: e.x, y: e.y, scale: alcance / SWING_FRAME_RADIUS, rotation: ang, halfAngleRad: meiaAberturaRad, depth: SWING_DEPTH })) {
     const fx = a.scene.add.arc(e.x, e.y, alcance, Phaser.Math.RadToDeg(ang - meiaAberturaRad), Phaser.Math.RadToDeg(ang + meiaAberturaRad), false, COLORS.perigo, 0.3).setDepth(SWING_DEPTH);
     a.scene.tweens.add({ targets: fx, alpha: 0, duration: 150, onComplete: () => fx.destroy() });
   }
