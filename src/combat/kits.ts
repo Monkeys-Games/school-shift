@@ -60,8 +60,8 @@ const GUARDIAN_WAVE_RADIUS = 48;
 const FREEZE_RADIUS = 48;
 const AREA_BURST_DEPTH = 9;
 const FLASK_BURST_RADIUS = 18;
-const BLEED_TICK_MS = 1000;
 const PIERCING_ART_SCALE = 2;
+const BLEED_TICK_MS = 1000;
 
 function embedShot(c: AbilityCtx): (e: Enemy) => void {
   return (e) => e.mark('embeddedShots', c.arena.now);
@@ -110,8 +110,8 @@ interface ShotOptions {
   onHit?: (e: Enemy) => void;
   tipo?: 'projetil' | 'habilidade';
   visual?: ProjectileVisual;
-  artScale?: number;
   artTint?: number;
+  artScale?: number;
 }
 
 function tiro(c: AbilityCtx, dir: Phaser.Math.Vector2, base: number, o: ShotOptions = {}): void {
@@ -130,8 +130,8 @@ function tiro(c: AbilityCtx, dir: Phaser.Math.Vector2, base: number, o: ShotOpti
     cor: o.cor,
     onHit: o.onHit,
     visual: o.visual,
-    artScale: o.artScale,
     artTint: o.artTint,
+    artScale: o.artScale,
   });
 }
 

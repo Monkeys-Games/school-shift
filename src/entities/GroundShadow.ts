@@ -6,6 +6,7 @@ const SHADOW_ALPHA = 0.38;
 const SHADOW_HEIGHT = 4;
 const SHADOW_EXTRA_WIDTH = 4;
 const SHADOW_DROP = 1;
+const SHADOW_SCALE = 0.75;
 
 export class GroundShadow {
   private readonly ellipse: Phaser.GameObjects.Ellipse;
@@ -16,7 +17,7 @@ export class GroundShadow {
 
   follow(body: Phaser.Physics.Arcade.Body, visible: boolean): void {
     this.ellipse.setPosition(body.center.x, body.bottom - SHADOW_DROP);
-    this.ellipse.setSize(body.width + SHADOW_EXTRA_WIDTH, SHADOW_HEIGHT);
+    this.ellipse.setSize((body.width + SHADOW_EXTRA_WIDTH) * SHADOW_SCALE, SHADOW_HEIGHT * SHADOW_SCALE);
     this.ellipse.setVisible(visible);
   }
 

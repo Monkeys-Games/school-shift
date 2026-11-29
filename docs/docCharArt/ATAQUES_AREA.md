@@ -12,7 +12,7 @@ Inventário de todo efeito de ataque que hoje é desenhado com círculo, arco, r
 - **Opção "reduzir flashes":** os sprites não podem depender de piscar branco. O pulso é feito por alpha no código e é desligado com a opção.
 - **Tamanho do quadro:** o diâmetro da área arredondado para cima em múltiplo de 16. Círculo de raio 64 → quadro 128×128.
 - **Segmentos esticáveis (FX29, FX30, FX31, FX33):** o código repete o quadro ao longo da linha e usa a altura do próprio quadro como espessura. Um quadro de 16×4 vira uma faixa de 4 px.
-- **Formato de entrega:** atlas `fx` (ou um atlas `fx2` novo), tags no padrão `fxNN_<era>_<nome>`, com `_idle` no fim quando o efeito fica em loop.
+- **Formato de entrega:** atlas `fx_areas` (gerado por `art/tools/fx/build_area_fx.py`), tags no padrão `fxNN_<era>_<nome>`, com `_idle` no fim quando o efeito fica em loop.
 
 ## Alunos
 
@@ -90,13 +90,15 @@ Inventário de todo efeito de ataque que hoje é desenhado com círculo, arco, r
 - **Área:** cone com o alcance e a abertura de cada um (E01: 24 px, 120 graus). Quadro 64×64 apontando para a direita.
 - **Ideia:** rastro de golpe pesado em vermelho-laranja, mais grosso e sujo que o smear do aluno (FX06), com faíscas na ponta. É do inimigo: nunca branco.
 - **Quadros:** 3 × 40 ms. O código escala pela razão alcance/32.
-- **Chave:** `fx25_golpe_inimigo`.
+- **Aberturas:** uma versão por abertura de cone (90, 120 e 144 graus); o código escolhe a mais próxima da abertura de cada inimigo (E01 120, B1 90, EL1 144).
+- **Chave:** `fx25_golpe_inimigo_90`, `fx25_golpe_inimigo_120`, `fx25_golpe_inimigo_144`.
 
 ### FX26 Telégrafo de cone (E01, EL1 e chefes antes do golpe)
 - **Código:** `Telegraphs.cone`, chamado pelo `Combo` (400 ms padrão).
 - **Ideia:** contorno do cone em vermelho tracejado, com preenchimento que avança do herói-alvo para trás até encher no instante do golpe.
 - **Quadros:** 6 quadros de preenchimento (o código escolhe pelo tempo de preparação) + contorno separado. Quadro 64×64.
-- **Chave:** `fx26_aviso_cone`.
+- **Aberturas:** as mesmas três do golpe (90, 120 e 144 graus), escolhidas pela abertura do inimigo.
+- **Chave:** `fx26_aviso_cone_90`, `fx26_aviso_cone_120`, `fx26_aviso_cone_144`.
 
 ### FX27 Telégrafo de círculo (E06, EL1, chefes e explosivos)
 - **Código:** `Telegraphs.circle`. Usado por E06 Bombardeiro (40 px, 1 s), EL1 giro (56 px, 0,8 s), B2 pisão (64 px, 0,7 s), Explosivos do vilão (raio do buff, 0,8 s, cor Caos `#8A5CD6`), invocação de inimigos (10 px, 0,5 s, cor giz).

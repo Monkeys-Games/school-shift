@@ -94,6 +94,7 @@ Os dias seguem o GDD (D1–D15). Se a jam já começou, mantenha a **ordem** das
 | B-09 | Tilesets TS03/TS04 (Futuro), props PR01–PR03, inimigos E04–E06 e elites | B | Futuro sem placeholder |
 | B-10 | Chefes: Rei Sem Rosto, Diretora Nula, Apagador | B | Fases dos chefes com animação própria |
 | B-11 | HUD final, roleta, cartas e ícones de buff | B | UI sem placeholder |
+| B-14 | Sprites dos ataques e áreas FX15–FX39 (ficha em `docs/docCharArt/ATAQUES_AREA.md`), com variantes de abertura do cone | B | Todo ataque em área com sprite nas duas eras |
 | A-19 | **Sinergias: Trios, Quartetos e Diário** (GDD 5.3 e 8.2): 5 Trios, 2 Quartetos, 2 Extras de Coringa, hierarquia, registro de descoberta e estrelas | A | A party do tutorial dispara o Ciclo Completo e a descoberta fica salva |
 | A-12 | FX10 aura de buff inimigo, FX12 escrita a giz, FX14 balão de Moral | A | Visíveis no jogo |
 | A-13 | Camadas de combate (M04/M05) entrando e saindo com a sala | A | Música reage ao combate |

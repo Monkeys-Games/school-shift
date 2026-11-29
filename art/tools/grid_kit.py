@@ -2,7 +2,7 @@ import os
 import subprocess
 
 from PIL import Image
-from palette import COLORS
+from palette import ALPHA_COLORS, COLORS
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 ASEPRITE = os.getenv('ASEPRITE_PATH', 'C:/aseprite/build/bin/aseprite.exe')
@@ -48,8 +48,9 @@ def to_image(g):
         for x in range(width):
             ch = g[y][x]
             if ch:
-                value = COLORS[ch].lstrip('#')
-                img.putpixel((x, y), (int(value[0:2], 16), int(value[2:4], 16), int(value[4:6], 16), 255))
+                value = (COLORS.get(ch) or ALPHA_COLORS[ch]).lstrip('#')
+                alpha = int(value[6:8], 16) if len(value) == 8 else 255
+                img.putpixel((x, y), (int(value[0:2], 16), int(value[2:4], 16), int(value[4:6], 16), alpha))
     return img
 
 
