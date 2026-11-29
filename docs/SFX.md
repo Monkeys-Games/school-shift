@@ -51,6 +51,6 @@ Ordem dos parâmetros (a mesma do Designer): volume, randomness, frequency, atta
 | `roulette:tick` (uma por fatia) / `roulette:brake` / `roulette:stopped` | `rouletteClick` + `rouletteTick` / `rouletteBrake` (atrito) / `rouletteStop` |
 | `buffs:granted` | `buffGranted` |
 | `moral:revealed` | `moralRevealed` |
-| `ui:navigate` / `ui:confirm` / `narration:optionChosen` | `uiMove` / `uiConfirm` |
+| `ui:navigate` / `ui:confirm` / `narration:optionChosen` | `uiMove` / `uiConfirm`. Emitidos pelo `MenuList`, pelas Opções (linha, aba, valor e ativar), pelo mapa (passar o mouse num caminho, escolher o nó e as opções de loja, recreio e evento) e pela escolha de era da Aula |
 
 Sons gravados (giz, papel, vozes) vão em OGG para `public/assets/audio/sfx/` (convenção do `WORKFLOW_EQUIPE.md`). O `SfxPlayer` ainda só toca os sintetizados; carregar os OGG fica para quando eles existirem.
