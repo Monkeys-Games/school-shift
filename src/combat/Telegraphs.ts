@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { COLORS } from '@/config/constants';
+import { areaScale, drawnRadius } from '@/core/areaFx';
 import { arrowHead } from '@/core/combatFx';
 import type { AreaFx, Removable } from '@/combat/AreaFx';
 
@@ -14,7 +15,6 @@ const LINE_MIN_ALPHA = 0.3;
 const SHAPE_START_ALPHA = 0.35;
 const ARROW_HEAD_PIXELS = 7;
 const PULSES = 2;
-const CONE_FRAME_RADIUS = 32;
 const SUMMON_FALLBACK_RADIUS = 10;
 
 export class Telegraphs {
@@ -77,7 +77,7 @@ export class Telegraphs {
 
   cone(x: number, y: number, dir: Phaser.Math.Vector2, reach: number, halfAngleRad: number, ms: number, color: number = COLORS.perigo): Removable {
     const angle = Math.atan2(dir.y, dir.x);
-    const art = this.areaFx.timed('coneWarning', { x, y, scale: reach / CONE_FRAME_RADIUS, rotation: angle, tint: color, depth: GROUND_DEPTH }, ms);
+    const art = this.areaFx.timed('coneWarning', { x, y, scale: areaScale(reach, drawnRadius('coneWarning')), rotation: angle, tint: color, halfAngleRad, depth: GROUND_DEPTH }, ms);
     if (art) return this.expire([art], ms);
     const g = this.scene.add.graphics().setDepth(GROUND_DEPTH).setAlpha(SHAPE_START_ALPHA);
     g.fillStyle(color, FILL_END_ALPHA).slice(x, y, reach, angle - halfAngleRad, angle + halfAngleRad).fillPath();

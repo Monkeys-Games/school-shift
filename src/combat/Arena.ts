@@ -71,8 +71,8 @@ export interface PlayerShotOpts {
   /** Chamado quando o projétil acaba (alcance, parede ou acerto sem pierce) — frascos, poças. */
   onEnd?: (x: number, y: number) => void;
   visual?: ProjectileVisual;
-  artScale?: number;
   artTint?: number;
+  artScale?: number;
 }
 
 interface ShotData {
@@ -147,6 +147,9 @@ const TURRET_DEPTH = 6;
 const OATH_RADIUS = 64;
 const OATH_DEPTH = -2;
 const REFLECT_DEPTH = 12;
+const DECOY_DEPTH = 9;
+const DECOY_ALPHA = 0.45;
+const DECOY_TINT = 0x9fdcff;
 
 export class Arena {
   readonly enemies: Phaser.Physics.Arcade.Group;
@@ -358,7 +361,7 @@ export class Arena {
     const dir = o.dir.clone().normalize();
     p.setVelocity(dir.x * o.vel, dir.y * o.vel).setDepth(8).setScale(o.escala ?? 1);
     if (o.cor !== undefined) p.setTint(o.cor);
-    if (o.visual) this.fx.dressProjectile(p, o.visual, o.artScale ?? 1, o.artTint);
+    if (o.visual) this.fx.dressProjectile(p, o.visual, o.artTint, o.artScale);
     const veiculo = o.dano <= 0 && !o.rolar; // frasco: o efeito é no onEnd
     const data: ShotData = {
       dano: o.dano,
@@ -494,7 +497,15 @@ export class Arena {
   /** B14 Sombra no Dash: clone-isca que atrai os inimigos. */
   setDecoy(x: number, y: number, durMs: number): void {
     this.isca?.gfx.destroy();
-    const gfx = this.scene.add.image(x, y, this.hero.texture.key).setAlpha(0.45).setDepth(9).setTint(0x9fdcff);
+    const hero = this.hero;
+    const gfx = this.scene.add
+      .image(x, y, hero.texture.key, hero.frame.name)
+      .setScale(hero.scaleX, hero.scaleY)
+      .setOrigin(hero.originX, hero.originY)
+      .setFlipX(hero.flipX)
+      .setAlpha(DECOY_ALPHA)
+      .setDepth(DECOY_DEPTH)
+      .setTint(DECOY_TINT);
     this.isca = { x, y, ate: this.now + durMs, gfx };
   }
 

@@ -25,6 +25,12 @@ export const POOF_ANIM = 'fx03_poof';
 export const SMEAR_PREFIX = 'fx06';
 export const SMEAR_ACTION = 'smear';
 
+export const PROJECTILE_ART_SCALE = 0.75;
+
+export function projectileArtScale(artScale = 1): number {
+  return PROJECTILE_ART_SCALE * artScale;
+}
+
 const SMEAR_FRAME_PIXELS = 32;
 const EXPLOSION_FRAME_PIXELS = 32;
 const SMEAR_MAX_SCALE = 2;
