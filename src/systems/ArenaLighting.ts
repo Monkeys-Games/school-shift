@@ -1,3 +1,4 @@
+import type { FlickerStyle } from '@/core/arenaTheme';
 import Phaser from 'phaser';
 
 const LIGHT_TEXTURE = 'arena:light';
@@ -9,7 +10,6 @@ const LIGHT_BANDS = [
   { radius: 0.56, alpha: 0.78 },
   { radius: 0.34, alpha: 1 },
 ] as const;
-const DARKNESS_COLOR = 0x07060d;
 const ROOM_LIGHT_REACH = 0.62;
 const CANDLE_POOL_TILES = 1.6;
 const CANDLE_GLOW_ALPHA = 0.3;
@@ -23,7 +23,12 @@ const FLOOR_GLOW_ALPHA = 0.26;
 const GLOW_FLICKER_ALPHA = 0.08;
 const GLOW_FLICKER_MS = { min: 90, max: 170 } as const;
 const GLOW_SCALE_JITTER = 0.06;
-const EMBER_COLORS = [0xffcf6d, 0xf5a83c, 0xe07b2a];
+const NEON_STEADY_MS = { min: 700, max: 2200 } as const;
+const NEON_DROP_MS = 60;
+const NEON_DROP_ALPHA = 0.35;
+const NEON_DROP_ONE_IN = 3;
+const DATA_MOTE_SPEED = { min: -12, max: -5 } as const;
+const EMBER_SPEED = { min: -26, max: -12 } as const;
 const EMBER_INTERVAL_MS = 420;
 const EMBER_LIFESPAN_MS = 1100;
 const DARKNESS_DEPTH = -3.6;
@@ -43,6 +48,9 @@ export interface LightingLayout {
   ambientDarkness: number;
   roomLight: number;
   lightColor: number;
+  darknessColor: number;
+  sparkColors: readonly number[];
+  flicker: FlickerStyle;
   steadyLight: boolean;
 }
 
@@ -99,7 +107,7 @@ function paintDarkness(scene: Phaser.Scene, layout: LightingLayout): Phaser.Game
   const toLocal = (x: number, y: number) => ({ x: x - layout.left, y: y - layout.top });
   const brush = scene.make.image({ key: LIGHT_TEXTURE }, false).setOrigin(0.5);
   const floorScale = lightScale(layout.tile * TORCH_FLOOR_POOL_TILES);
-  darkness.fill(DARKNESS_COLOR, layout.ambientDarkness, 0, floor.y - layout.top, floor.width, floor.height);
+  darkness.fill(layout.darknessColor, layout.ambientDarkness, 0, floor.y - layout.top, floor.width, floor.height);
   brush.setScale(floorScale, floorScale * FLOOR_FORESHORTENING);
   for (const torch of layout.torchPoints) {
     const pool = toLocal(torch.x, floorTop);
@@ -110,7 +118,7 @@ function paintDarkness(scene: Phaser.Scene, layout: LightingLayout): Phaser.Game
     const pool = toLocal(light.x, light.y);
     darkness.erase(brush, pool.x, pool.y);
   }
-  darkness.fill(DARKNESS_COLOR, layout.ambientDarkness, 0, 0, wall.width, wall.height);
+  darkness.fill(layout.darknessColor, layout.ambientDarkness, 0, 0, wall.width, wall.height);
   brush.setScale(lightScale(layout.tile * TORCH_WALL_POOL_TILES));
   for (const torch of layout.torchPoints) {
     const pool = toLocal(torch.x, torch.flameY);
@@ -123,7 +131,23 @@ function paintDarkness(scene: Phaser.Scene, layout: LightingLayout): Phaser.Game
   return darkness;
 }
 
-function flicker(scene: Phaser.Scene, glow: Phaser.GameObjects.Image): void {
+function neonFlicker(scene: Phaser.Scene, glow: Phaser.GameObjects.Image): void {
+  const baseAlpha = glow.alpha;
+  const step = () => {
+    if (!glow.active) return;
+    const drops = Phaser.Math.Between(1, NEON_DROP_ONE_IN) === 1;
+    scene.tweens.add({
+      targets: glow,
+      alpha: drops ? baseAlpha * NEON_DROP_ALPHA : baseAlpha,
+      duration: drops ? NEON_DROP_MS : Phaser.Math.Between(NEON_STEADY_MS.min, NEON_STEADY_MS.max),
+      yoyo: drops,
+      onComplete: step,
+    });
+  };
+  step();
+}
+
+function fireFlicker(scene: Phaser.Scene, glow: Phaser.GameObjects.Image): void {
   const baseAlpha = glow.alpha;
   const baseScaleX = glow.scaleX;
   const baseScaleY = glow.scaleY;
@@ -170,6 +194,7 @@ function addGlows(scene: Phaser.Scene, layout: LightingLayout): { glows: Phaser.
   for (const light of layout.floorLights) {
     glows.push(addGlow(scene, layout.lightColor, light.x, light.y, layout.tile * CANDLE_POOL_TILES, CANDLE_GLOW_ALPHA, FLOOR_FORESHORTENING).setMask(floorMask));
   }
+  const flicker = layout.flicker === 'neon' ? neonFlicker : fireFlicker;
   if (!layout.steadyLight) for (const glow of glows) flicker(scene, glow);
   return { glows, masks: [wallMask, floorMask] };
 }
@@ -181,10 +206,10 @@ function addEmbers(scene: Phaser.Scene, layout: LightingLayout): Phaser.GameObje
       .particles(torch.x, torch.flameY, EMBER_TEXTURE, {
         lifespan: EMBER_LIFESPAN_MS,
         frequency: EMBER_INTERVAL_MS,
-        speedY: { min: -26, max: -12 },
+        speedY: layout.flicker === 'neon' ? DATA_MOTE_SPEED : EMBER_SPEED,
         speedX: { min: -5, max: 5 },
         alpha: { start: 1, end: 0 },
-        tint: EMBER_COLORS,
+        tint: [...layout.sparkColors],
         blendMode: Phaser.BlendModes.ADD,
       })
       .setDepth(GLOW_DEPTH),

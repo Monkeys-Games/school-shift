@@ -4,18 +4,13 @@ import { cellKey, floorDecals, TORCH_ROW, wallFixtureTiles, type DecorContext } 
 import type { ArenaMood } from '@/core/arenaMood';
 import { candleCells, candleTiles, carpetTiles, litTorchCols, moodFloorExtras, moodReservedCells, unlitTorchTiles, wallExtraTiles } from '@/core/arenaMoodDecor';
 import { arenaGroundTiles, BACK_WALL_RISE, obstacleTiles, type ArenaObstacle, type ArenaSize, type ArenaTile } from '@/core/arenaTiles';
+import { ARENA_THEMES, themeAtlas, themeFrame, themeTileFrame, type ArenaTheme } from '@/core/arenaTheme';
+import { exitArrowTiles, extrasReservedCells, neonRingTiles } from '@/core/futuroExtras';
+import { addFuturoExtras, FUTURO_EXTRA_ATLASES, type FuturoExtras } from '@/systems/FuturoExtras';
 import { lightArena, TORCH_DEPTH, type ArenaLighting } from '@/systems/ArenaLighting';
 
-const ATLAS_BY_PREFIX: Record<string, string> = {
-  ts01: 'atlas:ts01_terreno_passado',
-  ts02: 'atlas:ts02_paredes_passado',
-  pr01: 'atlas:pr01_props_passado',
-  pr05: 'atlas:pr05_decoracao_passado',
-};
-const DOOR_ATLAS = 'atlas:pr04_portas_passado';
 const DOOR_OPEN = 'pr04_porta_aberta_0';
 const DOOR_CLOSED = 'pr04_porta_fechada_0';
-const LIGHT_COLORS = { warm: 0xffaf64, ember: 0xff5a3c } as const;
 const CANDLE_FLAME_OFFSET_Y = 6;
 const TORCH_FLAME_OFFSET_Y = 5;
 const GROUND_DEPTH = -10;
@@ -26,7 +21,6 @@ const CAST_SHADOW = {
   alto: { height: 6, alpha: 0.45, offsetX: 3 },
   baixo: { height: 3, alpha: 0.35, offsetX: 2 },
 } as const;
-export const ARENA_BACKGROUND = 0x1b1a21;
 export const ARENA_MARGIN = { cols: 24, rows: 12 } as const;
 
 export interface PaintedArena {
@@ -47,21 +41,25 @@ export interface ArenaLayout {
   salt: number;
   steadyLight: boolean;
   mood: ArenaMood;
+  theme: ArenaTheme;
 }
 
-export function canPaintArena(scene: Phaser.Scene): boolean {
-  return [...Object.values(ATLAS_BY_PREFIX), DOOR_ATLAS].every((key) => scene.textures.exists(key));
+export function canPaintArena(scene: Phaser.Scene, theme: ArenaTheme): boolean {
+  const extras = theme === 'futuro' ? FUTURO_EXTRA_ATLASES : [];
+  return [...Object.values(ARENA_THEMES[theme].atlases), ...extras].every((key) => scene.textures.exists(key));
 }
 
-function atlasFor(frame: string): string {
-  return ATLAS_BY_PREFIX[frame.slice(0, frame.indexOf('_'))];
+function themed(frame: string, layout: ArenaLayout): { atlas: string; frame: string } {
+  const name = themeFrame(frame, layout.theme);
+  return { atlas: themeAtlas(name, layout.theme), frame: name };
 }
 
 function stampTiles(layer: Phaser.GameObjects.RenderTexture, tiles: readonly ArenaTile[], layout: ArenaLayout): void {
   for (const tile of tiles) {
     const x = (tile.col + ARENA_MARGIN.cols) * layout.tile;
     const y = (tile.row + ARENA_MARGIN.rows) * layout.tile;
-    layer.drawFrame(atlasFor(tile.frame), tile.frame, x, y);
+    const frame = themeTileFrame(tile, layout.theme);
+    layer.drawFrame(themeAtlas(frame, layout.theme), frame, x, y);
   }
 }
 
@@ -77,28 +75,29 @@ function castObstacleShadows(layer: Phaser.GameObjects.RenderTexture, layout: Ar
 function addObstacles(scene: Phaser.Scene, layout: ArenaLayout): Phaser.GameObjects.Image[] {
   return layout.obstacles.flatMap((obstacle) => {
     const depth = depthForFeet((obstacle.y + obstacle.h) * layout.tile);
-    return obstacleTiles(obstacle).map((tile) =>
-      scene.add.image(tile.col * layout.tile, tile.row * layout.tile, atlasFor(tile.frame), tile.frame).setOrigin(0).setDepth(depth).setTint(OBSTACLE_AMBIENT_TINT),
-    );
+    return obstacleTiles(obstacle).map((tile) => {
+      const art = themed(tile.frame, layout);
+      return scene.add.image(tile.col * layout.tile, tile.row * layout.tile, art.atlas, art.frame).setOrigin(0).setDepth(depth).setTint(OBSTACLE_AMBIENT_TINT);
+    });
   });
 }
 
-function addDoor(scene: Phaser.Scene, x: number, y: number, frame: string): Phaser.GameObjects.Image {
-  return scene.add.image(x, y, DOOR_ATLAS, frame).setDepth(DOOR_DEPTH);
+function addDoor(scene: Phaser.Scene, layout: ArenaLayout, x: number, y: number): Phaser.GameObjects.Image {
+  const art = themed(DOOR_CLOSED, layout);
+  return scene.add.image(x, y, art.atlas, art.frame).setDepth(DOOR_DEPTH);
 }
 
 function addTorches(scene: Phaser.Scene, layout: ArenaLayout): Phaser.GameObjects.Sprite[] {
-  const animation = `pr05_${layout.mood.torchFixture}_idle`;
+  const animation = themeFrame(`pr05_${layout.mood.torchFixture}_idle`, layout.theme);
+  const art = themed(`pr05_${layout.mood.torchFixture}_idle_0`, layout);
   return litTorchCols(layout.cols, layout.mood).map((col) => {
-    const torch = scene.add
-      .sprite((col + 0.5) * layout.tile, (TORCH_ROW + 0.5) * layout.tile, ATLAS_BY_PREFIX.pr05, `${animation}_0`)
-      .setDepth(TORCH_DEPTH);
+    const torch = scene.add.sprite((col + 0.5) * layout.tile, (TORCH_ROW + 0.5) * layout.tile, art.atlas, art.frame).setDepth(TORCH_DEPTH);
     if (scene.anims.exists(animation)) torch.play({ key: animation, startFrame: col % 6 });
     return torch;
   });
 }
 
-function lightLayout(layout: ArenaLayout, decor: DecorContext) {
+function lightLayout(layout: ArenaLayout, decor: DecorContext, extraLights: readonly { x: number; y: number }[]) {
   const flameY = TORCH_ROW * layout.tile + TORCH_FLAME_OFFSET_Y;
   return {
     tile: layout.tile,
@@ -109,10 +108,16 @@ function lightLayout(layout: ArenaLayout, decor: DecorContext) {
     roomWidth: layout.cols * layout.tile,
     roomHeight: layout.rows * layout.tile,
     torchPoints: litTorchCols(layout.cols, layout.mood).map((col) => ({ x: (col + 0.5) * layout.tile, flameY })),
-    floorLights: candleCells(decor, layout.mood).map(({ col, row }) => ({ x: (col + 0.5) * layout.tile, y: row * layout.tile + CANDLE_FLAME_OFFSET_Y })),
-    ambientDarkness: layout.mood.ambientDarkness,
+    floorLights: [
+      ...candleCells(decor, layout.mood).map(({ col, row }) => ({ x: (col + 0.5) * layout.tile, y: row * layout.tile + CANDLE_FLAME_OFFSET_Y })),
+      ...extraLights,
+    ],
+    ambientDarkness: layout.mood.ambientDarkness * ARENA_THEMES[layout.theme].darknessScale,
     roomLight: layout.mood.roomLight,
-    lightColor: LIGHT_COLORS[layout.mood.lightTone],
+    lightColor: ARENA_THEMES[layout.theme].lightColors[layout.mood.tier],
+    darknessColor: ARENA_THEMES[layout.theme].darknessColor,
+    sparkColors: ARENA_THEMES[layout.theme].sparkColors,
+    flicker: ARENA_THEMES[layout.theme].flicker,
     steadyLight: layout.steadyLight,
   };
 }
@@ -124,6 +129,10 @@ function stampMoodDecor(layer: Phaser.GameObjects.RenderTexture, layout: ArenaLa
   stampTiles(layer, unlitTorchTiles(layout.cols, mood), layout);
   stampTiles(layer, wallExtraTiles(layout.cols, mood, layout.salt), layout);
   const reserved = moodReservedCells(decor, mood);
+  if (layout.theme === 'futuro') {
+    stampTiles(layer, [...neonRingTiles(decor), ...exitArrowTiles(decor)], layout);
+    for (const cell of extrasReservedCells(decor)) reserved.add(cell);
+  }
   const decals = floorDecals({ ...decor, edgeDecalOneIn: mood.edgeDecalOneIn, reserved });
   stampTiles(layer, decals, layout);
   const taken = new Set([...reserved, ...decals.map(({ col, row }) => cellKey(col, row))]);
@@ -144,11 +153,21 @@ export function paintArena(scene: Phaser.Scene, layout: ArenaLayout): PaintedAre
   const decor: DecorContext = { size, obstacles: layout.obstacles, doorRow, salt: layout.salt };
   stampMoodDecor(layer, layout, decor);
   castObstacleShadows(layer, layout);
-  const entranceDoor = addDoor(scene, layout.tile / 2, layout.doorY, DOOR_CLOSED);
-  const exitDoor = addDoor(scene, layout.cols * layout.tile - layout.tile / 2, layout.doorY, DOOR_CLOSED);
+  const entranceDoor = addDoor(scene, layout, layout.tile / 2, layout.doorY);
+  const exitDoor = addDoor(scene, layout, layout.cols * layout.tile - layout.tile / 2, layout.doorY);
   const torches = addTorches(scene, layout);
   const obstacles = addObstacles(scene, layout);
-  const lighting: ArenaLighting = lightArena(scene, lightLayout(layout, decor));
+  const extras: FuturoExtras | null =
+    layout.theme === 'futuro'
+      ? addFuturoExtras(scene, {
+          tile: layout.tile,
+          cols: layout.cols,
+          context: decor,
+          lightColor: ARENA_THEMES.futuro.lightColors[layout.mood.tier],
+          steadyLight: layout.steadyLight,
+        })
+      : null;
+  const lighting: ArenaLighting = lightArena(scene, lightLayout(layout, decor, extras?.floorLights ?? []));
   return {
     layer,
     entranceDoor,
@@ -160,9 +179,10 @@ export function paintArena(scene: Phaser.Scene, layout: ArenaLayout): PaintedAre
       for (const torch of torches) torch.setVisible(visible);
       for (const obstacle of obstacles) obstacle.setVisible(visible);
       lighting.setVisible(visible);
+      extras?.setVisible(visible);
     },
     setExitOpen(open) {
-      exitDoor.setFrame(open ? DOOR_OPEN : DOOR_CLOSED);
+      exitDoor.setFrame(themeFrame(open ? DOOR_OPEN : DOOR_CLOSED, layout.theme));
     },
     destroy() {
       layer.destroy();
@@ -171,6 +191,7 @@ export function paintArena(scene: Phaser.Scene, layout: ArenaLayout): PaintedAre
       for (const torch of torches) torch.destroy();
       for (const obstacle of obstacles) obstacle.destroy();
       lighting.destroy();
+      extras?.destroy();
     },
   };
 }
