@@ -11,6 +11,9 @@ export const MUSIC_TRACK_IDS: Record<MusicLayer, string> = {
 };
 
 const MUSIC_FILE_EXTENSION = '.ogg';
+const REFERENCE_SAMPLE_RATE = 44_100;
+const HZ_PER_KHZ = 1000;
+const PLAYER_LOCALE = 'pt-BR';
 
 export function exitCrossfadeDelayMs(reduceFlashes: boolean): number {
   const { saidaMs, reduzirFlashesMs, musicCrossfadeMs } = BALANCE.timeShift;
@@ -35,4 +38,11 @@ export function matchMusicTracks(fileNames: readonly string[]): Partial<Record<M
 
 export function fitsMusicLoop(sampleCount: number, sampleRate: number): boolean {
   return sampleCount === loopSampleCount(sampleRate);
+}
+
+export function stemLengthWarning(file: string, sampleCount: number, sampleRate: number): string {
+  const expected = loopSampleCount(sampleRate);
+  const referenceCount = loopSampleCount(REFERENCE_SAMPLE_RATE).toLocaleString(PLAYER_LOCALE);
+  const referenceKhz = (REFERENCE_SAMPLE_RATE / HZ_PER_KHZ).toLocaleString(PLAYER_LOCALE);
+  return `Música ${file} tem ${sampleCount} amostras, mas o loop precisa de ${expected} a ${sampleRate} Hz (${referenceCount} a ${referenceKhz} kHz); usando o arranjo sintetizado.`;
 }

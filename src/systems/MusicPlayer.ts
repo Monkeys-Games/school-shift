@@ -2,8 +2,8 @@ import Phaser from 'phaser';
 import musicFiles from 'virtual:music-manifest';
 import { BALANCE } from '@/config/balance';
 import { AudioDirector, type MusicLayer } from '@/core/AudioDirector';
-import { combatLayerFor, loopSampleCount, MUSIC_LAYERS, renderMusicLayer } from '@/core/music';
-import { exitCrossfadeDelayMs, fitsMusicLoop, matchMusicTracks } from '@/core/musicCues';
+import { combatLayerFor, MUSIC_LAYERS, renderMusicLayer } from '@/core/music';
+import { exitCrossfadeDelayMs, fitsMusicLoop, matchMusicTracks, stemLengthWarning } from '@/core/musicCues';
 import { MusicRouter, type MusicChangeCause, type MusicState } from '@/core/musicRouter';
 import { bus, save } from '@/core/services';
 
@@ -98,10 +98,7 @@ export class MusicPlayer {
   private fitsLoop(file: string, buffer: AudioBuffer): boolean {
     const sampleRate = this.sound.context.sampleRate;
     if (fitsMusicLoop(buffer.length, sampleRate)) return true;
-    const expected = loopSampleCount(sampleRate);
-    console.warn(
-      `Música ${file} tem ${buffer.length} amostras, mas o loop precisa de ${expected} a ${sampleRate} Hz (1.693.440 a 44,1 kHz); usando o arranjo sintetizado.`,
-    );
+    console.warn(stemLengthWarning(file, buffer.length, sampleRate));
     return false;
   }
 

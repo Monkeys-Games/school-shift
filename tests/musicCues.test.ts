@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '@/config/balance';
-import { exitCrossfadeDelayMs, fitsMusicLoop, matchMusicTracks } from '@/core/musicCues';
+import { exitCrossfadeDelayMs, fitsMusicLoop, matchMusicTracks, stemLengthWarning } from '@/core/musicCues';
 
 describe('musicCues', () => {
   it('finishes the exit crossfade exactly when the classroom appears', () => {
@@ -39,5 +39,11 @@ describe('musicCues', () => {
     expect(fitsMusicLoop(1_693_440, 48_000)).toBe(false);
     expect(fitsMusicLoop(1_600_000, 48_000)).toBe(false);
     expect(fitsMusicLoop(1_843_201, 48_000)).toBe(false);
+  });
+
+  it('tells which stem is off and the loop length it needs, at the context rate and at 44.1 kHz', () => {
+    expect(stemLengthWarning('M03_futuro.ogg', 1_741_496, 48_000)).toBe(
+      'Música M03_futuro.ogg tem 1741496 amostras, mas o loop precisa de 1843200 a 48000 Hz (1.693.440 a 44,1 kHz); usando o arranjo sintetizado.',
+    );
   });
 });
