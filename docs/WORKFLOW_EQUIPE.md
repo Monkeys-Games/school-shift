@@ -93,7 +93,7 @@ Os dias seguem o GDD (D1–D15). Se a jam já começou, mantenha a **ordem** das
 | B-08 | **Repasse Cyberpunk** dos 8 alunos (recolor + overlays, DA-20) pelo MCP do Aseprite | B | 16 versões no jogo |
 | B-09 | Tilesets TS03/TS04 (Futuro), props PR01–PR03, inimigos E04–E06 e elites | B | Futuro sem placeholder |
 | B-10 | Chefes: Rei Sem Rosto, Diretora Nula, Apagador | B | Fases dos chefes com animação própria |
-| B-11 | HUD final, roleta, cartas e ícones de buff | B | UI sem placeholder |
+| B-11 | **HUD final de ação e de batalha, roleta, cartas e ícones de buff** (escopo e levantamento em "Escopo da B-11", abaixo da tabela) | B (Lucas Nery) | UI sem placeholder; arena centralizada com moldura e parallax temático; HUD lateral e de batalha no jogo |
 | B-14 | Sprites dos ataques e áreas FX15–FX39 (ficha em `docs/docCharArt/ATAQUES_AREA.md`), com variantes de abertura do cone | B | Todo ataque em área com sprite nas duas eras |
 | A-19 | **Sinergias: Trios, Quartetos e Diário** (GDD 5.3 e 8.2): 5 Trios, 2 Quartetos, 2 Extras de Coringa, hierarquia, registro de descoberta e estrelas | A | A party do tutorial dispara o Ciclo Completo e a descoberta fica salva |
 | A-12 | FX10 aura de buff inimigo, FX12 escrita a giz, FX14 balão de Moral | A | Visíveis no jogo |
@@ -106,7 +106,35 @@ Os dias seguem o GDD (D1–D15). Se a jam já começou, mantenha a **ordem** das
 | C-07 | 45 eventos de SFX (GDD 16.1) | C | Lista completa ligada |
 | C-08 | Textos finais de cenas, Morais, UI e tutorial | C | Revisados e nos JSONs |
 | C-09 | **Playtests externos #1 (D10) e #2 (D12)** | C | Top 5 problemas de cada um no quadro |
-| C-12 | **Retratos e miniaturas dos 8 alunos** (imagens geradas, no estilo da Dona Cida: pixel art, busto em 3/4 com cajado e escudo, fundo escuro). Cada aluno entrega o retrato e a miniatura quadrada para a HUD, no canto inferior direito, no lugar dos retângulos coloridos atuais. Os estados da party (ativo, espera, caído, recarga) seguem o UI03 | C (Vinicius Cordeiro) | 8 retratos e 8 miniaturas em `public/assets/`, legíveis no tamanho da HUD; a integração na HUD fica com A |
+| C-12 | **Retratos e miniaturas dos 8 alunos** (imagens geradas, no estilo da Dona Cida: pixel art, busto em 3/4 com cajado e escudo, fundo escuro). Cada aluno entrega o retrato e a miniatura quadrada para a HUD, na coluna esquerda da HUD (layout da B-11), no lugar dos retângulos coloridos atuais. Os estados da party (ativo, espera, caído, recarga) seguem o UI03 | C (Vinicius Cordeiro) | 8 retratos e 8 miniaturas em `public/assets/`, legíveis no tamanho da HUD; a integração na HUD fica com A |
+
+#### Escopo da B-11 (levantamento da HUD, GDD 11.7 e 14.2)
+
+**Layout alvo** (imagem de referência do time, só como referência de organização): a arena fica centralizada, levemente deslocada para a direita, com as bordas livres para um parallax temático por era. A coluna da esquerda guarda os retratos da party. Os cantos que seriam de minimapa e inventário (o jogo não tem os dois) viram painéis de buffs.
+
+**Já existe (texto e retângulos provisórios em `HudScene`)**
+- Medidor de Giz, tecla do Left Shift, 4 caixas de retrato com vida, marcador de Entrada pronta, recarga global (alfa), elo de sinergia entre retratos, Habilidade com recarga, buffs temporários em texto, linha de capítulo, era, camada, relógio, buffs e notas, Ficha do Vilão em texto, toasts e dicas do tutorial.
+- Barra de chefe (`WorldScene.makeBossBar`), com arte provisória.
+
+**Falta (arte da B-11, integração em A com a arte pronta)**
+1. **Layout e moldura da arena:** arena centralizada e deslocada à direita, moldura de pedra e parallax temático nas bordas (Passado e Futuro), sem cobrir tochas e estandartes (A-21) e sem cortar a parede do fundo (A-22).
+2. **Coluna de retratos (UI03):** moldura por aluno com os 4 estados (ativo 120%, espera, caído, recarga), anel de recarga global, marcador de Entrada e tecla do slot. As imagens vêm da C-12.
+3. **Barras por herói (UI04):** vida, escudo e Giz/energia no estilo da referência, com nível quando houver.
+4. **Painel de buffs da party:** buffs permanentes da run (hoje só a contagem "buffs N") e buffs temporários com tempo restante, em ícones (UI09), no lugar do texto.
+5. **Painel de buffs de troca e combo:** Refrão (trocas livres), Entrada, sinergias ativas e a descoberta de sinergia, em ícones com contador.
+6. **Painel Ficha do Vilão (UI06):** 4 buffs mais recentes com ícone 12×12 e "+N", no lugar do texto vermelho.
+7. **Painel de Habilidade e teclas (UI11):** ícone da Habilidade com anel de recarga e keycaps de Left Shift e Right Shift (a Habilidade hoje é só texto).
+8. **Indicador de linha temporal (UI02) e Medidor de Giz (UI01):** relógio, era (escudo ou chip), estado bloqueado, giz com rachaduras e pulso de cheio.
+9. **Capítulo, camada e relógio:** painel único de estado da sala, no lugar das duas linhas de texto.
+10. **Roleta (UI07) e cartas de buff (UI08):** 4 raridades, verso e virar; ícones de 5 tags, 25 buffs e 5 Morais (UI09).
+
+**HUD em batalha (a adicionar)**
+- **Barra de chefe (UI05):** 240×10 com marcadores de fase e nome do chefe.
+- **Aura e leitura de buff inimigo no mundo:** contorno por forma e cor da tag (acessível a daltonismo), barra cinza de Blindagem e pavio de Explosivos.
+- **Feedback de combate:** vida do herói em campo perto do corpo, aviso de "Giz insuficiente", nome do inimigo-alvo e telégrafos de ataque legíveis sobre a parede iluminada.
+- **Estados de transição:** HUD some com fade no Left Shift (Freio) e volta com os retratos piscando 3× no retorno.
+
+**Decisão a validar com o time:** o GDD 14.2 e o risco R03 pedem "tempo à esquerda, party à direita" (espelho do teclado) para evitar a confusão entre os dois Shifts. A referência põe os retratos à esquerda. Se mantivermos a esquerda, o Left Shift e o relógio precisam ficar em um lugar claramente separado dos retratos (por exemplo, no canto inferior esquerdo) e o tutorial reforça qual Shift faz o quê.
 
 **Alpha (D9):** tudo existe. **Content lock (D12):** nenhuma feature nova depois disso.
 
