@@ -61,8 +61,12 @@ describe('combat fx', () => {
   });
 
   describe('projectile art scale', () => {
-    it('draws projectiles at the same pixel density as the students', () => {
-      expect(PROJECTILE_ART_SCALE).toBe(artScaleFor(heroAnimPrefix('livia', 'passado')));
+    it('draws projectiles 25% smaller than the student pixel density', () => {
+      expect(PROJECTILE_ART_SCALE).toBe(artScaleFor(heroAnimPrefix('livia', 'passado')) * 0.75);
+    });
+
+    it('draws the 16 px arrow frame 6 px wide', () => {
+      expect(16 * PROJECTILE_ART_SCALE).toBe(6);
     });
   });
 
