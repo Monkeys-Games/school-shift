@@ -1,11 +1,15 @@
-// GDD 12.2 / 15.5 — música adaptativa por stems sincronizados.
-// Todos os stems começam no mesmo instante em loop; o "shift" musical é só troca de ganho.
-// Ainda não há stems em public/assets/audio/music — esta classe fica pronta para quando chegarem.
-// Use o AudioContext do Phaser (this.sound.context) para que SFX e música dividam o relógio.
-
 export type MusicLayer = 'presente' | 'passado' | 'futuro' | 'combatePassado' | 'combateFuturo';
+type CombatMusicLayer = Extract<MusicLayer, 'combatePassado' | 'combateFuturo'>;
 
+const COMBAT_MUSIC_LAYERS: readonly CombatMusicLayer[] = ['combatePassado', 'combateFuturo'];
 const START_DELAY_S = 0.1;
+const DEFAULT_THEME_FADE_MS = 250;
+const DEFAULT_COMBAT_FADE_MS = 400;
+const MS_PER_S = 1000;
+
+function isCombatMusicLayer(layer: MusicLayer): layer is CombatMusicLayer {
+  return (COMBAT_MUSIC_LAYERS as readonly MusicLayer[]).includes(layer);
+}
 
 export class AudioDirector {
   private gains = new Map<MusicLayer, GainNode>();
@@ -15,8 +19,8 @@ export class AudioDirector {
   private combatTarget: MusicLayer | null = null;
 
   constructor(
-    private ctx: AudioContext,
-    private master: GainNode,
+    private ctx: BaseAudioContext,
+    private master: AudioNode,
   ) {}
 
   startTheme(buffers: Partial<Record<MusicLayer, AudioBuffer>>, initial: MusicLayer): void {
@@ -31,58 +35,53 @@ export class AudioDirector {
 
   addLayer(layer: MusicLayer, buffer: AudioBuffer): void {
     const at = Math.max(this.startedAt, this.ctx.currentTime + START_DELAY_S);
-    const src = this.ctx.createBufferSource();
-    src.buffer = buffer;
-    src.loop = true;
-    const g = this.ctx.createGain();
-    g.gain.value = layer === this.target || layer === this.combatTarget ? 1 : 0;
-    src.connect(g).connect(this.master);
-    src.start(at, (at - this.startedAt) % buffer.duration);
-    this.gains.set(layer, g);
-    this.sources.push(src);
+    const source = this.ctx.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+    const gain = this.ctx.createGain();
+    gain.gain.value = layer === this.target || layer === this.combatTarget ? 1 : 0;
+    source.connect(gain).connect(this.master);
+    source.start(at, (at - this.startedAt) % buffer.duration);
+    this.gains.set(layer, gain);
+    this.sources.push(source);
   }
 
-  crossfade(to: MusicLayer, ms = 250): void {
+  crossfade(to: MusicLayer, fadeMs = DEFAULT_THEME_FADE_MS, delayMs = 0): void {
     this.target = to;
-    const t = this.ctx.currentTime;
-    for (const [layer, g] of this.gains) {
-      if (layer.startsWith('combate')) continue; // camadas de combate têm controle próprio
-      g.gain.cancelScheduledValues(t);
-      g.gain.setValueAtTime(g.gain.value, t);
-      g.gain.linearRampToValueAtTime(layer === to ? 1 : 0, t + ms / 1000);
+    for (const [layer, gain] of this.gains) {
+      if (isCombatMusicLayer(layer)) continue;
+      this.rampGain(gain, layer === to ? 1 : 0, fadeMs, delayMs);
     }
   }
 
-  setCombat(layer: 'combatePassado' | 'combateFuturo' | null, ms = 400): void {
+  setCombat(layer: CombatMusicLayer | null, fadeMs = DEFAULT_COMBAT_FADE_MS, delayMs = 0): void {
     this.combatTarget = layer;
-    const t = this.ctx.currentTime;
-    for (const name of ['combatePassado', 'combateFuturo'] as const) {
-      const g = this.gains.get(name);
-      if (!g) continue;
-      g.gain.cancelScheduledValues(t);
-      g.gain.setValueAtTime(g.gain.value, t);
-      g.gain.linearRampToValueAtTime(name === layer ? 1 : 0, t + ms / 1000);
+    for (const name of COMBAT_MUSIC_LAYERS) {
+      const gain = this.gains.get(name);
+      if (gain) this.rampGain(gain, name === layer ? 1 : 0, fadeMs, delayMs);
     }
-  }
-
-  /** Ao ocultar a aba: ctx.suspend(); ao voltar: ctx.resume() — os stems seguem alinhados. */
-  suspend(): Promise<void> {
-    return this.ctx.suspend();
-  }
-
-  resume(): Promise<void> {
-    return this.ctx.resume();
   }
 
   stop(): void {
-    for (const s of this.sources) {
+    for (const source of this.sources) {
       try {
-        s.stop();
+        source.stop();
       } catch {
-        /* já parado */
+        continue;
       }
     }
     this.sources = [];
     this.gains.clear();
+  }
+
+  private rampGain(gain: GainNode, target: number, fadeMs: number, delayMs: number): void {
+    const now = this.ctx.currentTime;
+    const startAt = now + delayMs / MS_PER_S;
+    const param = gain.gain;
+    const current = param.value;
+    param.cancelScheduledValues(now);
+    param.setValueAtTime(current, now);
+    if (delayMs > 0) param.setValueAtTime(current, startAt);
+    param.linearRampToValueAtTime(target, startAt + fadeMs / MS_PER_S);
   }
 }

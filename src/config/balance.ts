@@ -20,6 +20,7 @@ export const BALANCE = {
     saidaMs: 600,
     retornoMs: 700,
     reduzirFlashesMs: 300,
+    musicCrossfadeMs: 250,
     feedbackBloqueioIntervaloMs: 2000,
     transitionFx: {
       exitBrakeFraction: 0.5,
