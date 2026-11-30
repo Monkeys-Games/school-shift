@@ -79,7 +79,11 @@ describe('hpLabel', () => {
 describe('buff lists', () => {
   it('lists timed buffs first with their seconds, then permanent buffs with stacks', () => {
     const lines = partyBuffLines([{ nome: 'Foco', pilhas: 2 }], [{ nome: 'Canção', pilhas: 1, restaMs: 3200 }]);
-    expect(lines).toEqual(['Turma', 'Canção 3.2s', 'Foco ×2']);
+    expect(lines).toEqual(['Turma', 'Canção 3,2 s', 'Foco ×2']);
+  });
+
+  it('puts party notes such as free swaps above the buffs', () => {
+    expect(partyBuffLines([{ nome: 'Foco', pilhas: 1 }], [], ['Refrão: 2 trocas livres'])).toEqual(['Turma', 'Refrão: 2 trocas livres', 'Foco']);
   });
 
   it('hides the party list when there are no buffs', () => {

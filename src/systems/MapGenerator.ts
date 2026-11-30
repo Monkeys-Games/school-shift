@@ -5,14 +5,14 @@ import { shuffle, weighted, type RandomFn } from '@/core/Rng';
 export const NODE_TYPES = ['combate', 'elite', 'evento', 'loja', 'recreio', 'salaDeAula', 'chefe'] as const;
 export type NodeType = (typeof NODE_TYPES)[number];
 
-export const NODE_INFO: Record<NodeType, { nome: string; icone: string }> = {
-  combate: { nome: 'Combate', icone: '⚔' },
-  elite: { nome: 'Elite', icone: '💀' },
-  evento: { nome: 'Evento', icone: '❓' },
-  loja: { nome: 'Loja', icone: '🪙' },
-  recreio: { nome: 'Recreio', icone: '☕' },
-  salaDeAula: { nome: 'Sala de Aula', icone: '📖' },
-  chefe: { nome: 'Chefe', icone: '👑' },
+export const NODE_ICONS: Record<NodeType, string> = {
+  combate: '⚔',
+  elite: '💀',
+  evento: '❓',
+  loja: '🪙',
+  recreio: '☕',
+  salaDeAula: '📖',
+  chefe: '👑',
 };
 
 export interface MapNode {

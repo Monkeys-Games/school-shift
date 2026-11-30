@@ -1,3 +1,5 @@
+import { formatSeconds } from '@/core/numberFormat';
+
 export const PARTY_BUFFS_TITLE = 'Turma';
 export const VILLAIN_TITLE = 'Ficha do Vilão';
 export const MAX_LIST_LINES = 10;
@@ -21,9 +23,9 @@ function capped(lines: string[]): string[] {
   return [...lines.slice(0, MAX_LIST_LINES - 1), `+${lines.length - MAX_LIST_LINES + 1}`];
 }
 
-export function partyBuffLines(permanent: readonly StackedBuff[], timed: readonly TimedBuff[]): string[] {
-  const temporary = timed.map((t) => `${stacked(t)} ${(t.restaMs / 1000).toFixed(1)}s`);
-  const lines = [...temporary, ...permanent.map(stacked)];
+export function partyBuffLines(permanent: readonly StackedBuff[], timed: readonly TimedBuff[], notes: readonly string[] = []): string[] {
+  const temporary = timed.map((t) => `${stacked(t)} ${formatSeconds(t.restaMs)}`);
+  const lines = [...notes, ...temporary, ...permanent.map(stacked)];
   return lines.length ? [PARTY_BUFFS_TITLE, ...capped(lines)] : [];
 }
 

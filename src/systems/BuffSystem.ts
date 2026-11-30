@@ -48,7 +48,6 @@ export interface BuffWorld {
   revive(heroId: HeroId, fracao: number, atrasoMs: number): void;
   /** Volta `segundos` no tempo (posição e HP). Retorna false se não há histórico. */
   rewind(segundos: number): boolean;
-  announceMoral(nome: string): void;
 }
 
 interface TempMod {
@@ -460,7 +459,6 @@ export class BuffSystem {
     const def = this.byId.get(id);
     if (!def || !('tipo' in def)) return;
     this.run.moraisReveladas.push(id);
-    this.world?.announceMoral(def.nome);
     this.bus.emit('moral:revealed', { id, nome: def.nome });
   }
 

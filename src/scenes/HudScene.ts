@@ -1,13 +1,16 @@
 import Phaser from 'phaser';
 import { BALANCE } from '@/config/balance';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH, SCENE_KEYS, type Era } from '@/config/constants';
+import { countLabel } from '@/core/countLabel';
 import { Subscriptions } from '@/core/EventBus';
 import type { ShiftDenyReason } from '@/core/events';
+import { formatSeconds } from '@/core/numberFormat';
 import { keysLabel } from '@/core/keyNames';
 import type { OnboardingHint } from '@/core/onboarding';
 import { hintContent, stickyKeysTip, type HintAnchor } from '@/core/onboardingHints';
 import { activeBinds, bus, save, session, type Session } from '@/core/services';
-import { buff, ENEMY_BUFFS, hero } from '@/data/content';
+import { fillTemplate } from '@/core/textTemplate';
+import { buff, ENEMY_BUFFS, hero, LINES } from '@/data/content';
 import type { HeroId, SynergyLevel } from '@/data/types';
 import { discoveryToastText, highestDiscoveryLevel, type SynergyDiscovery } from '@/core/synergyJournal';
 import { relogio } from '@/ui/clock';
@@ -17,6 +20,7 @@ import { ARENA_BOX } from '@/systems/RoomBuilder';
 import { setContentSpan } from '@/ui/display';
 import { PartyBar, type SlotView } from '@/ui/partyBar';
 import { drawKeycapHint } from '@/ui/keycapHint';
+import { showMoralBalloon } from '@/ui/moralBalloon';
 import { SYNERGY_LEVEL_STYLE } from '@/ui/synergyFeedback';
 import { chalkText, INK } from '@/ui/text';
 
@@ -48,6 +52,13 @@ const PANEL_PADDING = 3;
 const PANEL_CORNER = 6;
 const LIST_GAP = 10;
 const HUD_ATLAS = 'atlas:hud';
+const MORAL_BALLOON_ANCHOR = { x: GAME_WIDTH / 2, y: 92 } as const;
+const MORAL_BALLOON_DEPTH = 90;
+const ACTION_LINES = LINES.acao;
+
+function freeSwapsLabel(count: number): string {
+  return fillTemplate(ACTION_LINES.refrao, { trocas: countLabel(count, ACTION_LINES.trocaLivre, ACTION_LINES.trocasLivres) });
+}
 
 export class HudScene extends Phaser.Scene {
   private s!: Session;
@@ -67,6 +78,7 @@ export class HudScene extends Phaser.Scene {
   private timeKeysLabel!: Phaser.GameObjects.Text;
   private swapKeysLabel!: Phaser.GameObjects.Text;
   private skillKeys = '';
+  private moralBalloon?: Phaser.GameObjects.Container;
   private onboardingHint?: { hint: OnboardingHint; view: Phaser.GameObjects.Container; timer: Phaser.Time.TimerEvent };
 
   constructor() {
@@ -79,6 +91,7 @@ export class HudScene extends Phaser.Scene {
     setContentSpan(this, framedSpan(ARENA_BOX));
     this.pendingDiscoveries = [];
     this.onboardingHint = undefined;
+    this.moralBalloon = undefined;
 
     const left = REGIONS.leftColumn;
     const right = REGIONS.rightColumn;
@@ -121,8 +134,14 @@ export class HudScene extends Phaser.Scene {
     this.subs.add(bus.on('onboarding:learned', ({ hint }) => this.onboardingHint?.hint === hint && this.hideOnboardingHint()));
     this.subs.add(bus.on('party:synergy', ({ heroes, level }) => this.linkPortraits(heroes, level)));
     this.subs.add(bus.on('synergy:discovered', ({ id, stars }) => this.onSynergyDiscovered(id, stars)));
-    this.subs.add(bus.on('giz:changed', ({ desperdicio }) => desperdicio > 0 && this.showToast(`Giz esfarelou (+${desperdicio} perdido)`, INK.apagado)));
+    this.subs.add(bus.on('moral:revealed', ({ nome }) => this.revealMoral(nome)));
+    this.subs.add(bus.on('giz:changed', ({ desperdicio }) => desperdicio > 0 && this.showToast(fillTemplate(ACTION_LINES.gizEsfarelou, { giz: desperdicio }), INK.apagado)));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.subs.dispose());
+  }
+
+  private revealMoral(nome: string): void {
+    this.moralBalloon?.destroy();
+    this.moralBalloon = showMoralBalloon(this, MORAL_BALLOON_ANCHOR.x, MORAL_BALLOON_ANCHOR.y, nome, MORAL_BALLOON_DEPTH);
   }
 
   update(time: number): void {
@@ -136,12 +155,11 @@ export class HudScene extends Phaser.Scene {
     this.gizLabel.setColor(cheio ? INK.dourado : INK.giz);
     this.gizLabel.setAlpha(cheio ? 0.6 + 0.4 * Math.sin(time / 120) : 1);
 
-    // Habilidade do aluno em campo (clique direito / K) e trocas livres do Refrão.
     const ativoId = run.party[run.ativo];
     const resto = run.heroes[ativoId].habilidadeProntaEm - time;
     const nome = hero(ativoId).habilidade.nome;
-    const livres = party.trocasLivres > 0 ? ` · Refrão ${party.trocasLivres}` : '';
-    this.habilidade.setText(`${this.skillKeys} · ${nome}\n${resto > 0 ? `${(resto / 1000).toFixed(1)}s` : 'pronta ✓'}${livres}`);
+    this.habilidade.setText(`${this.skillKeys} · ${nome}
+${resto > 0 ? formatSeconds(resto) : 'pronta ✓'}`);
     this.habilidade.setColor(resto > 0 ? INK.apagado : INK.azul);
 
     const cd = party.cooldownRestante(time);
@@ -162,7 +180,8 @@ export class HudScene extends Phaser.Scene {
     this.vilao.setY(this.info.y + this.info.height + LIST_GAP);
 
     const permanent = Object.entries(run.buffs).map(([id, pilhas]) => ({ nome: buff(id)?.nome ?? id, pilhas }));
-    this.partyBuffs.setText(partyBuffLines(permanent, this.s.buffs.temporariosAtivos()).join('\n'));
+    const notes = party.trocasLivres > 0 ? [freeSwapsLabel(party.trocasLivres)] : [];
+    this.partyBuffs.setText(partyBuffLines(permanent, this.s.buffs.temporariosAtivos(), notes).join('\n'));
     this.fitPanels(era);
   }
 

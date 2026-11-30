@@ -75,10 +75,15 @@ golpe com um cone no chão e a investida com uma seta (FX11). Sem o atlas, cada 
 **Buffs e Morais (GDD 7, 15.3):** o `BuffSystem` interpreta os JSONs — passivos, condições de estado (HP < 30%, alunos vivos,
 parado, mesmo alvo, alvo controlado, elite/chefe), gatilhos do bus (troca, acerto, crítico, dash, dano, habilidade, abate, sala…)
 com efeitos temporários e acumuláveis, cura, escudo, explosão, reflexo, torreta, isca, revive e Déjà Vu. As **Morais** ficam
-ocultas e se revelam na 1ª vez que agem (balão "MORAL DA HISTÓRIA"); no Presente aparecem a pista, o ✓ das já descobertas
+ocultas e se revelam na 1ª vez que agem (FX14: balão de giz "MORAL DA HISTÓRIA" na HUD, 160×32, contorno riscado em
+5 passos e o nome escrito a giz, seguido do "Ahhh!" da turma; usa a chave `fx14_balao_moral` do atlas `fx` quando a arte
+existir, em qualquer densidade); no Presente aparecem a pista, o ✓ das já descobertas
 (Diário), a reação dos alunos no hover e o rabisco do ícone na lousa; o Boletim revela as que não dispararam. Os **buffs do
 vilão** valem no mundo: dano, HP de elite, Blindagem (barra cinza), projéteis, velocidade, Emboscada, Regeneração, Juramento,
-Explosivos e Maldição do Giz, com aura na cor da tag.
+Explosivos e Maldição do Giz, com aura (FX10): contorno de 1 px na silhueta do inimigo na cor da tag (alterna entre as
+tags ativas) e a forma de cada tag sobre a cabeça (▲ Bravura, ■ Engenho, ◆ Astúcia, ● Coração, x Caos), para não depender
+só da cor. **Escrita a giz (FX12):** a fala do professor no Presente, o nome da Sinergia sobre o aluno e o balão de Moral
+aparecem letra a letra, com pó de giz caindo da ponta.
 
 **Sinergias (GDD 3.3.5, 5.3):** trocar de aluno na ordem certa, até 2 s depois da Habilidade ou da Entrada de quem sai, dispara um
 **Par** com efeito no combate: Gelo Quebrado, Alvo Marcado, Cobertura, Campo Minado, Coquetel no Ringue e Alvo Parado. Os Coringas
@@ -110,7 +115,9 @@ desenhadas; Esc fecha. Nova opção é uma linha em `src/config/options.ts`.
 
 **Música adaptativa (A-11, GDD 12.2, 15.5):** o tema toca em 5 camadas sincronizadas (Presente, Passado, Futuro e as duas de
 combate), que começam no clique "Clique para começar a aula" e só trocam de volume. No Left Shift o crossfade de 250 ms para o
-Presente termina no instante em que a sala de aula aparece; no retorno volta para o arranjo da era. Os stems M01 a M05 colocados em
+Presente termina no instante em que a sala de aula aparece; no retorno volta para o arranjo da era. A camada de combate da era (A-13:
+M04 no Passado, M05 no Futuro) entra em 500 ms quando a sala de combate, elite ou chefe começa e sai em 2 s quando a sala é limpa ou o
+chefe cai; ela troca junto com a era, sai no Left Shift e volta no retorno se a sala ainda tiver inimigos. Os stems M01 a M05 colocados em
 `public/assets/audio/music/` entram sozinhos (o nome do arquivo só precisa começar pelo ID, ex.: `M02_cronica_passado.ogg`); camada
 sem OGG usa o arranjo sintetizado em código (`docs/MUSICA.md`).
 
@@ -148,7 +155,7 @@ src/
 │  ├─ synergyChime.ts      notas do acorde das sinergias por nível
 │  ├─ AudioDirector.ts     stems sincronizados + crossfade com atraso
 │  ├─ musicCues.ts         atraso do crossfade na saída do Left Shift e busca dos OGG pelo ID (M01–M05)
-│  ├─ Telemetry.ts         log local de playtest (`shiftTelemetry.dump()` no console)
+│  ├─ Telemetry.ts         log local de playtest (`F9` ou `shiftTelemetry.dump()` no console)
 │  ├─ animations.ts        nomes das animações do atlas e escolha por ação e direção
 │  ├─ timeTransitionFx.ts  curvas da transição do Left Shift (dessaturação, aberração, hue)
 │  ├─ combatJuice.ts       peso do golpe: hit-stop, tremor, faíscas e tamanho do número por tipo de acerto
@@ -159,7 +166,12 @@ src/
 │  ├─ reportCard.ts        os 3 números do Boletim (Salas, Abates, Notas)
 │  ├─ runEnding.ts         último capítulo e qual final aparece (Fim da Aula ou derrota)
 │  ├─ countLabel.ts        número com a palavra no singular ou plural ("1 moral", "2 morais")
+│  ├─ numberFormat.ts      números em pt-BR: vírgula decimal, segundos ("1,5 s") e porcentagem
+│  ├─ textTemplate.ts      preenche as {chaves} dos textos dos JSONs
 │  ├─ combatFx.ts          nomes das animações do atlas `fx` por era, posição do smear, escala da explosão, ponta da seta
+│  ├─ enemyAura.ts         aura do buff do vilão (FX10): cor da tag no tempo, contorno de 1 px, profundidade e forma das tags
+│  ├─ chalkWriting.ts      escrita a giz (FX12): quantas letras já apareceram, texto sem deslocar o layout, ponta do giz e pó
+│  ├─ moralBalloon.ts      balão de Moral (FX14): tamanho 160×32, escala da arte, contorno com rabicho e tempo de leitura
 │  ├─ areaFx.ts            catálogo dos sprites de ataque e área FX15–FX39: chave do atlas, tamanho do quadro e escala pelo raio
 │  ├─ areaFxRadii.json     raio desenhado de cada sprite de área, gerado pelo build_area_fx.py
 │  ├─ displayLayout.ts     contas de escala e resolução interna (zoom inteiro que preenche a janela)
@@ -178,6 +190,7 @@ src/
 │  ├─ teamDraw.ts          sorteio ponderado das equipes da Aula de Abertura
 │  ├─ debugHeroCycle.ts    atalho de teste Z + X: próximo aluno da turma em campo (temporário)
 │  ├─ keyBindings.ts       troca de teclas, modo uma mão e saneamento das teclas do save
+│  ├─ interruption.ts     quando um controle (atordoar, congelar, pausa) cancela o preparo do ataque do inimigo
 │  ├─ keyNames.ts          nome de cada tecla na tela (segue o layout do teclado)
 │  ├─ colorFilters.ts      matrizes de cor dos filtros de daltonismo
 │  ├─ onboarding.ts        quando cada dica do tutorial aparece e some
@@ -198,6 +211,7 @@ src/
 │                          AreaFx (toca os sprites FX15–FX39 e cai no desenho por código quando a arte não existe)
 │                          · CombatJuice (números de dano, faíscas de impacto, pedidos de hit-stop e tremor)
 │                          · CombatFx (sprites do atlas `fx` com fallback por código) · Telegraphs (linha, círculo, retângulo, cone, seta)
+│                          · EnemyAura (contorno na cor da tag e formas sobre os inimigos com buff do vilão; anéis sem WebGL)
 ├─ entities/               Hero (um corpo, troca o def no Right Shift), Enemy (atributos e status),
 │                          SpriteAnimator (animação do atlas ou placeholder, caixa de colisão fixa; heróis de 64 px em escala 0,5)
 │                          GroundShadow (sombra nos pés de heróis e inimigos), HeroOverlays (escudo, carga e bolha sobre o aluno)
@@ -206,10 +220,12 @@ src/
 ├─ shaders/                pipelines de WebGL (aberração cromática da transição, ColorFilterPipeline do daltonismo)
 ├─ ui/                     texto "a giz", relógio da aula (GDD 9.6), menus navegáveis, opções de vídeo, synergyFeedback (anel e ícone),
 │                          keycapHint (balão de dica com a tecla desenhada), optionWidgets (barra, chave e teclas das Opções), pauseOverlay (quadro da pausa),
-│                          chalkDoodles (sino, rachadura, estrela e giz desenhados),
+│                          chalkDoodles (sino, rachadura, estrela e giz desenhados), chalkWriter (texto escrito a giz com pó),
+│                          moralBalloon (balão "MORAL DA HISTÓRIA", arte do atlas ou riscado por código),
 │                          titleBackdrop (ilustração da tela inicial), boardTransition (zoom na lousa ao entrar e sair das telas do menu),
 │                          introSequence (abertura do jogo), partyBar (cards da party: retrato com estado, vida em números, barra de vida, tecla e anel de recarga), bossBar (barra do chefe: placa com o nome, vida e marcadores de fase por era), hpFill (preenchimento estilizado das barras de vida)
 └─ data/                   heroes, buffs, morals, enemyBuffs, enemies, bosses, synergies, credits, endings (.json) + scenes/*.json (cenas narrativas)
+                           + lines (falas do Professor e da turma), map (nós, Loja, Recreio, Evento), tutorial (dicas) (.json)
                            + rooms/*.json (templates de sala 30×17 tiles: 6 de combate, arena, vazia)
 tests/                     Vitest
 tools/validate-data.ts     roda no build
@@ -225,9 +241,9 @@ e capturam input. Novas cenas narrativas: basta soltar um `.json` em `src/data/s
 |---|---|---|
 | Salas | trocar os templates JSON por `.tmj` do Tiled (`RoomBuilder` já separa colisão e pele); tilesets do Futuro (TS03/TS04, B-09; o Passado já usa TS01/TS02); chegar a 12 layouts; perigos, coberturas destrutíveis e interativos por era; salas Pequena/Grande com câmera que segue | 9.4–9.5 |
 | Mapa | eventos reais (6 × 2 eras), itens restantes da loja (Página Arrancada, Apagador, Bilhete), escolha de 3 buffs após Elite, limite de elites por capítulo (6.4) | 7.5, 9.2 |
-| Inimigos | buffs do vilão agindo no mundo (aura, Blindagem, Explosivos…); animações de ataque dos inimigos ligadas aos comportamentos; pathfinding em volta de obstáculos; gamepad | 6, 7.4 |
+| Inimigos | VFX próprios dos buffs do vilão além da aura (coroa de elite, linhas de vento, partículas de Regeneração); animações de ataque dos inimigos ligadas aos comportamentos; pathfinding em volta de obstáculos; gamepad | 6, 7.4 |
 | Heróis | tela do Diário com as sinergias como "????" (meta-progressão); Nível da Lenda (8.1); números das sinergias a calibrar no playtest | 5.3, 8.1, 8.2 |
-| Buffs | Apagador (consumível) e o resto da loja; Morais ainda sem efeito visual próprio além do balão; balancear valores | 7.4, 7.5 |
+| Buffs | Apagador (consumível) e o resto da loja; Morais ainda sem efeito visual próprio além do balão; arte do balão FX14 (`fx14_balao_moral`); balancear valores | 7.4, 7.5 |
 | Presente | Atenção da turma, reações no hover, Diário de Classe, nível da Lenda (XP já é contado) | 5.5, 3.1 Q3, 8.1 |
 | Meta | Estrelas Douradas, Sala dos Professores | 8.2 |
 | Acessibilidade | teclas da sala de aula (frear, escolher opção) ainda fixas, fora da troca de teclas | 14.1 |
@@ -255,6 +271,9 @@ e capturam input. Novas cenas narrativas: basta soltar um `.json` em `src/data/s
   não têm sprite no FX07 e continuam no placeholder. Projéteis com arte mantêm a caixa de colisão do placeholder. Os efeitos só
   crescem em escala inteira, para os pixels da arte não ficarem desiguais: a explosão de raio 40 (80 px de dano) é desenhada com
   96 px. Frames de 64 px no FX08 (B-06) deixariam o desenho mais perto da área de dano.
+- **Camadas de combate (A-13), leitura do GDD 12.2:** "sai 2 s após limpar" virou um fade de 2 s que começa no instante em que a
+  sala é limpa (ou o chefe cai), e não uma espera de 2 s antes de sair. Os tempos ficam em `COMBAT_IN_MS` e `COMBAT_OUT_MS`
+  (`src/systems/MusicPlayer.ts`).
 - **Turma de 8 vs. 6** (F19): o corte fica em `TURMA`, em `src/data/content.ts`.
 - **Sinergias (A-18), números que o GDD não define:** Coquetel no Ringue dura 3 s como os outros Pares; o Reforço vale por 3 s depois
   de usar a Habilidade (cobre o tiro carregado do Kenji) e não afeta áreas de dano direto; "envenenado" é uma marca de 3 s nos
