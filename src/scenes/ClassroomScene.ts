@@ -14,6 +14,7 @@ import type { BuiltOption, BuiltScene, Lineup, OpeningKind } from '@/systems/Nar
 import { quadBrakeDurationMs, sliceCrossingSpeed, spinWheel, type WheelResult } from '@/systems/RouletteSystem';
 import { relogio } from '@/ui/clock';
 import { drawKeycapHint } from '@/ui/keycapHint';
+import { writeInChalk, type ChalkWriting } from '@/ui/chalkWriter';
 import { chalkText, INK } from '@/ui/text';
 
 type Step = 'ERA' | 'NARRACAO' | 'ROLETA' | 'REVELACAO' | 'RECOMPOSICAO';
@@ -273,8 +274,11 @@ export class ClassroomScene extends Phaser.Scene {
         chalkText(this, x + 5, 92, c.corpo, { size: 7, wrap: cw - 10 }),
       ]);
     });
-    this.say(PRESENT_LINES.revelacao, 172);
-    this.layer.add(chalkText(this, 18, 186, PRESENT_LINES.reacaoRevelacao, { size: 8, color: INK.apagado }));
+    const speech = this.say(PRESENT_LINES.revelacao, 172);
+    this.time.delayedCall(speech.durationMs, () => {
+      if (!speech.text.active) return;
+      this.layer.add(chalkText(this, 18, 186, PRESENT_LINES.reacaoRevelacao, { size: 8, color: INK.apagado }));
+    });
     this.hint('Enter / clique — continuar');
   }
 
@@ -355,8 +359,10 @@ export class ClassroomScene extends Phaser.Scene {
 
   // ---------------------------------------------------------------- desenho
 
-  private say(texto: string, y = 30): void {
-    this.layer.add(chalkText(this, 18, y, `Professor: "${texto}"`, { size: 8, wrap: GAME_WIDTH - 36 }));
+  private say(texto: string, y = 30): ChalkWriting {
+    const writing = writeInChalk(this, 18, y, `Professor: "${texto}"`, { size: 8, wrap: GAME_WIDTH - 36 });
+    this.layer.add(writing.text);
+    return writing;
   }
 
   private hint(texto: string): void {

@@ -12,6 +12,7 @@ import { Enemy, type EnemyMods } from '@/entities/Enemy';
 import type { Hero } from '@/entities/Hero';
 import type { CombatFx } from '@/combat/CombatFx';
 import type { CombatJuice } from '@/combat/CombatJuice';
+import { EnemyAura } from '@/combat/EnemyAura';
 import { Telegraphs } from '@/combat/Telegraphs';
 import type { ProjectileVisual } from '@/core/combatFx';
 import { bus } from '@/core/services';
@@ -140,13 +141,6 @@ interface Torreta {
 const VEL_RICOCHETE = 220;
 
 const ENEMY_SHOT_RADIUS = 3;
-const AURA_GAP = 3;
-
-function isReflected(p: Phaser.Physics.Arcade.Image): boolean {
-  return !!(p.getData('shot') as ShotData | undefined)?.refletido;
-}
-const AURA_FLOOR_LIFT = 1;
-const AURA_FORESHORTENING = 0.5;
 const SHIELD_BAR_MIN_WIDTH = 8;
 const SHIELD_BAR_ABOVE = 10;
 const ZONE_DEPTH = -3;
@@ -160,6 +154,10 @@ const DECOY_DEPTH = 9;
 const DECOY_ALPHA = 0.45;
 const DECOY_TINT = 0x9fdcff;
 
+function isReflected(p: Phaser.Physics.Arcade.Image): boolean {
+  return !!(p.getData('shot') as ShotData | undefined)?.refletido;
+}
+
 export class Arena {
   readonly enemies: Phaser.Physics.Arcade.Group;
   readonly playerShots: Phaser.Physics.Arcade.Group;
@@ -170,6 +168,7 @@ export class Arena {
   private isca?: { x: number; y: number; ate: number; gfx: Phaser.GameObjects.Image };
   private congelados = new WeakSet<Enemy>();
   private auras: Phaser.GameObjects.Graphics;
+  private readonly aura: EnemyAura;
   private readonly telegraphs: Telegraphs;
   private regenAcumulado = new WeakMap<Enemy, number>();
 
@@ -187,6 +186,7 @@ export class Arena {
     this.playerShots = physics.add.group({ classType: Phaser.Physics.Arcade.Sprite });
     this.enemyShots = physics.add.group();
     this.auras = scene.add.graphics().setDepth(4);
+    this.aura = new EnemyAura(scene);
     physics.add.collider(this.enemies, this.enemies);
   }
 
@@ -627,7 +627,7 @@ export class Arena {
       if (e.podeAgir(now)) e.behavior.update(e, this, now, dt);
       else e.setVelocity(0, 0);
     }
-    this.desenharAuras(vilao);
+    this.desenharAuras(vilao, now);
 
     for (const z of [...this.zones]) {
       if (now >= z.ate) {
@@ -677,17 +677,13 @@ export class Arena {
     }
   }
 
-  /** Aura de contorno na cor da tag dos buffs do vilão + barra cinza de escudo (GDD 3.1 Q5, 7.4). */
-  private desenharAuras(vilao: EnemyBuffMods): void {
+  private desenharAuras(vilao: EnemyBuffMods, now: number): void {
     const g = this.auras.clear();
-    for (const e of this.ativos()) {
+    const enemies = this.ativos();
+    this.aura.update(enemies, vilao.tags, now);
+    for (const e of enemies) {
       if (e.def.comportamento === 'static') continue;
       const body = e.body as Phaser.Physics.Arcade.Body;
-      const r = e.hitRadius + AURA_GAP;
-      vilao.tags.forEach((tag, i) => {
-        g.lineStyle(1, TAG_INFO[tag].cor, 0.8);
-        g.strokeEllipse(body.center.x, body.bottom - AURA_FLOOR_LIFT, (r + i * 2) * 2, (r + i * 2) * AURA_FORESHORTENING * 2);
-      });
       if (e.escudo > 0) {
         const w = Math.max(SHIELD_BAR_MIN_WIDTH, body.width * 1.5);
         g.fillStyle(0xb0b0b0, 0.9).fillRect(body.center.x - w / 2, body.top - SHIELD_BAR_ABOVE, w * Math.min(1, e.escudo / (e.hpMax * 0.3 || 1)), 2);
@@ -733,6 +729,7 @@ export class Arena {
     this.isca?.gfx.destroy();
     this.isca = undefined;
     this.auras.clear();
+    this.aura.clear();
   }
 
   /** Remove só as zonas/lasers e projéteis inimigos (morte do chefe). */
