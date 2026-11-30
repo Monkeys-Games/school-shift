@@ -113,13 +113,18 @@ export function effectiveBinds(binds: Binds, oneHand: boolean): Binds {
   return next;
 }
 
+const isRebindable = (action: Action): action is RebindableAction => (REBINDABLE_ACTIONS as readonly Action[]).includes(action);
+
+const withoutReservedCodes = (codes: readonly string[]) => codes.filter((code) => !RESERVED_CODES.includes(code));
+
 export function sanitizeBinds(raw: unknown): Binds {
   const saved = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
   const binds = defaultBinds();
   for (const action of ACTIONS) {
     const value = saved[action];
     if (!Array.isArray(value)) continue;
-    const codes = withoutGaps(value.filter((code): code is string => typeof code === 'string'));
+    const strings = value.filter((code): code is string => typeof code === 'string');
+    const codes = withoutGaps(isRebindable(action) ? withoutReservedCodes(strings) : strings);
     if (codes.length > 0) binds[action] = codes;
   }
   return binds;

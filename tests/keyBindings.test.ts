@@ -173,6 +173,17 @@ describe('sanitizeBinds', () => {
     expect('bogus' in binds).toBe(false);
   });
 
+  it('drops reserved keys an old save left on a rebindable action', () => {
+    const binds = sanitizeBinds({ attack: ['F9', 'KeyU'], skill: ['F9'], dash: ['Tab', 'F5'] });
+    expect(binds.attack).toEqual(['KeyU']);
+    expect(binds.skill).toEqual(DEFAULT_BINDS.skill);
+    expect(binds.dash).toEqual(DEFAULT_BINDS.dash);
+  });
+
+  it('keeps Escape on pause, which is not rebindable', () => {
+    expect(sanitizeBinds({ pause: ['KeyP', 'Escape'] }).pause).toEqual(['KeyP', 'Escape']);
+  });
+
   it('returns the defaults for anything that is not an object', () => {
     expect(sanitizeBinds(null)).toEqual(DEFAULT_BINDS);
   });
