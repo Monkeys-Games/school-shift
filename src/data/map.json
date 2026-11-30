@@ -5,7 +5,7 @@
     "evento": { "nome": "Evento", "descricao": "Uma cena curta com 2 escolhas." },
     "loja": { "nome": "Loja", "descricao": "Gaste Notas em cura e Giz." },
     "recreio": { "nome": "Recreio", "descricao": "Descanse (cura) ou estude (melhora um buff)." },
-    "salaDeAula": { "nome": "Sala de Aula", "descricao": "Visita grátis à aula: narração e roleta sem gastar Giz." },
+    "salaDeAula": { "nome": "Sala de Aula", "descricao": "Visita grátis à aula, com narração e roleta sem gastar Giz." },
     "chefe": { "nome": "Chefe", "descricao": "Arena do chefe. Ninguém volta para a aula até o fim da luta." }
   },
   "instrucao": "1–3 ou clique: escolher o caminho",
