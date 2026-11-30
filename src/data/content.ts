@@ -9,6 +9,9 @@ import bossesJson from './bosses.json';
 import synergiesJson from './synergies.json';
 import creditsJson from './credits.json';
 import endingsJson from './endings.json';
+import linesJson from './lines.json';
+import mapJson from './map.json';
+import tutorialJson from './tutorial.json';
 import type { Era } from '@/config/constants';
 import type {
   BuffDef,
@@ -19,10 +22,13 @@ import type {
   EnemyDef,
   HeroDef,
   HeroId,
+  MapTexts,
   MoralDef,
   NarrativeScene,
   RoomTemplate,
+  SceneLines,
   SynergyDef,
+  TutorialTexts,
 } from './types';
 
 export const HEROES = heroesJson as HeroDef[];
@@ -34,6 +40,9 @@ export const BOSSES = bossesJson as EnemyDef[];
 export const SYNERGIES = synergiesJson as SynergyDef[];
 export const CREDITS = creditsJson as CreditDef[];
 export const ENDINGS = endingsJson as EndingDef[];
+export const LINES = linesJson as SceneLines;
+export const MAP_TEXTS = mapJson as MapTexts;
+export const TUTORIAL_TEXTS = tutorialJson as TutorialTexts;
 
 const sceneModules = import.meta.glob<NarrativeScene>('./scenes/*.json', { eager: true, import: 'default' });
 export const NARRATIVE_SCENES: NarrativeScene[] = Object.values(sceneModules);

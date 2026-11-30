@@ -1,7 +1,9 @@
 import type { Binds } from '@/config/binds';
+import { TUTORIAL_TEXTS } from '@/data/content';
 import { nonShiftKeys, preferShiftKeys } from './keyBindings';
 import { keyLabel, keysLabel } from './keyNames';
 import type { OnboardingHint } from './onboarding';
+import { fillTemplate } from './textTemplate';
 
 export type HintAnchor = 'left' | 'center' | 'right';
 
@@ -11,6 +13,9 @@ export interface HintContent {
   anchor: HintAnchor;
 }
 
+const HINTS = TUTORIAL_TEXTS.dicas;
+const STICKY_KEYS = TUTORIAL_TEXTS.teclasDeAderencia;
+
 function firstKeys(binds: Binds, actions: readonly (keyof Binds)[]): string {
   return actions.map((action) => (binds[action][0] ? keyLabel(binds[action][0]) : '')).join('');
 }
@@ -18,33 +23,34 @@ function firstKeys(binds: Binds, actions: readonly (keyof Binds)[]): string {
 export function hintContent(hint: OnboardingHint, binds: Binds): HintContent {
   switch (hint) {
     case 'move':
-      return { keys: firstKeys(binds, ['moveUp', 'moveLeft', 'moveDown', 'moveRight']), text: `move · clique ou ${keysLabel(binds.attack)} ataca`, anchor: 'center' };
+      return {
+        keys: firstKeys(binds, ['moveUp', 'moveLeft', 'moveDown', 'moveRight']),
+        text: fillTemplate(HINTS.move, { ataque: keysLabel(binds.attack) }),
+        anchor: 'center',
+      };
     case 'partySwap':
-      return { keys: keysLabel(binds.partySwap), text: 'troca de aluno, e quem entra já ataca!', anchor: 'right' };
+      return { keys: keysLabel(binds.partySwap), text: HINTS.partySwap, anchor: 'right' };
     case 'timeShift':
-      return { keys: keysLabel(binds.timeShift), text: 'Giz cheio! Volte para a aula.', anchor: 'left' };
+      return { keys: keysLabel(binds.timeShift), text: HINTS.timeShift, anchor: 'left' };
     case 'brake':
-      return { keys: keysLabel(preferShiftKeys(binds.brake)), text: 'freia a roleta', anchor: 'left' };
+      return { keys: keysLabel(preferShiftKeys(binds.brake)), text: HINTS.brake, anchor: 'left' };
     case 'shiftSides':
-      return { keys: '', text: 'Esquerda = tempo · Direita = turma', anchor: 'center' };
+      return { keys: '', text: HINTS.shiftSides, anchor: 'center' };
   }
 }
-
-const STICKY_KEYS_PREFIX = 'Muitos Shifts seguidos?';
-const OPTIONS_PATH = 'Opções > Controles';
 
 export function stickyKeysTip(binds: Binds): string {
   const swap = nonShiftKeys(binds.partySwap);
   const time = nonShiftKeys(binds.timeShift);
   const uses = [
-    swap.length > 0 ? `${keysLabel(swap)} para trocar` : null,
-    time.length > 0 ? `${keysLabel(time)} para a aula` : null,
+    swap.length > 0 ? fillTemplate(STICKY_KEYS.usarTroca, { teclas: keysLabel(swap) }) : null,
+    time.length > 0 ? fillTemplate(STICKY_KEYS.usarAula, { teclas: keysLabel(time) }) : null,
   ].filter((use): use is string => use !== null);
-  const missing = [swap.length === 0 ? 'trocar de aluno' : null, time.length === 0 ? 'ir para a aula' : null].filter(
+  const missing = [swap.length === 0 ? STICKY_KEYS.acaoTroca : null, time.length === 0 ? STICKY_KEYS.acaoAula : null].filter(
     (action): action is string => action !== null,
   );
-  const useText = uses.length > 0 ? `Use ${uses.join(' e ')}` : '';
-  const optionsText = missing.length > 0 ? `escolha outra tecla para ${missing.join(' e ')} em ${OPTIONS_PATH}` : '';
+  const useText = uses.length > 0 ? fillTemplate(STICKY_KEYS.usar, { usos: uses.join(' e ') }) : '';
+  const optionsText = missing.length > 0 ? fillTemplate(STICKY_KEYS.semTecla, { acoes: missing.join(' e ') }) : '';
   const advice = [useText, optionsText].filter((part) => part !== '').join(' e ');
-  return `${STICKY_KEYS_PREFIX} ${advice.charAt(0).toUpperCase()}${advice.slice(1)}.`;
+  return `${STICKY_KEYS.abertura} ${advice.charAt(0).toUpperCase()}${advice.slice(1)}.`;
 }

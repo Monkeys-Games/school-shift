@@ -1,12 +1,14 @@
 import Phaser from 'phaser';
 import { enterFromBoard } from '@/ui/boardTransition';
-import { COLORS, GAME_HEIGHT, GAME_WIDTH, RARIDADES, RARIDADE_INFO, SCENE_KEYS, TAG_INFO, type Era } from '@/config/constants';
+import { BALANCE } from '@/config/balance';
+import { COLORS, ERAS, GAME_HEIGHT, GAME_WIDTH, RARIDADES, RARIDADE_INFO, SCENE_KEYS, TAG_INFO, type Era } from '@/config/constants';
 import { Subscriptions } from '@/core/EventBus';
 import type { PresentMotivo } from '@/core/events';
 import { carteira } from '@/core/RunState';
 import { hintContent } from '@/core/onboardingHints';
 import { activeBinds, bus, save, session, type Session } from '@/core/services';
-import { BUFFS, ENEMY_BUFFS, hero, moral } from '@/data/content';
+import { fillTemplate } from '@/core/textTemplate';
+import { BUFFS, ENEMY_BUFFS, hero, LINES, moral } from '@/data/content';
 import type { HeroId, MoralDef } from '@/data/types';
 import type { BuiltOption, BuiltScene, Lineup, OpeningKind } from '@/systems/NarrationSystem';
 import { quadBrakeDurationMs, sliceCrossingSpeed, spinWheel, type WheelResult } from '@/systems/RouletteSystem';
@@ -22,7 +24,9 @@ const STEP_GUARD_MS = 200;
 const BOLHA: Record<HeroId, string> = { cida: '❤', kenji: '💡', livia: '👀', duda: '❗', bene: '🔧', rafa: '😂', tati: '😱', jonas: '💪' };
 
 /** GDD 3.1 Q3, camada 3 — ícone de categoria da Moral rabiscado na lousa. */
-const RABISCO: Record<MoralDef['icone'], string> = { espada: '⚔ espada', escudo: '🛡 escudo', coracao: '♥ coração', moeda: '¤ moeda', relogio: '◷ relógio' }; // evita que o mesmo clique/tecla avance duas etapas
+const RABISCO: Record<MoralDef['icone'], string> = { espada: '⚔ espada', escudo: '🛡 escudo', coracao: '♥ coração', moeda: '¤ moeda', relogio: '◷ relógio' };
+const ERA_OPTION_COLOR: Record<Era, number> = { PASSADO: 0xc98a3f, FUTURO: 0x1fb5c9 };
+const PRESENT_LINES = LINES.presente;
 const WHEEL_SPEED = 600; // graus/s enquanto gira livre
 const AUTO_BRAKE_MS = 3500;
 const BRAKE_EXTRA_TURN_DEG = 360;
@@ -129,13 +133,9 @@ export class ClassroomScene extends Phaser.Scene {
 
   private showEra(): void {
     this.setStep('ERA');
-    this.say('Boa noite, pessoal. Acorda aí, Rafa. Última aula do semestre… Hoje a nossa história começa…');
-    const eras: [Era, string][] = [
-      ['PASSADO', '…num reino antigo chamado Aurora, onde um rei sem rosto roubou a memória do povo.'],
-      ['FUTURO', '…numa cidade do futuro chamada Neo-Aurora, onde uma corporação apaga o passado de todo mundo.'],
-    ];
-    eras.forEach(([era, texto], i) => {
-      this.optionButton(i, 70 + i * 44, `${i + 1}) ${texto}`, era === 'PASSADO' ? 0xc98a3f : 0x1fb5c9, () => this.chooseEra(era));
+    this.say(PRESENT_LINES.boasVindas);
+    ERAS.forEach((era, i) => {
+      this.optionButton(i, 70 + i * 44, `${i + 1}) ${PRESENT_LINES.eras[era]}`, ERA_OPTION_COLOR[era], () => this.chooseEra(era));
     });
   }
 
@@ -194,7 +194,7 @@ export class ClassroomScene extends Phaser.Scene {
     const m = moral(this.chosen.moral);
     if (m) this.layer.add(chalkText(this, 18, 30, `Rabisco na lousa:\n${RABISCO[m.icone]}`, { size: 8, color: INK.apagado }));
     this.layer.add(
-      chalkText(this, GAME_WIDTH / 2, 212, 'SHIFT (ou Espaço / clique) para frear', { size: 8, align: 'center' }).setOrigin(0.5),
+      chalkText(this, GAME_WIDTH / 2, 212, PRESENT_LINES.freioRoleta, { size: 8, align: 'center' }).setOrigin(0.5),
     );
     this.spinning = true;
     this.braking = false;
@@ -250,12 +250,12 @@ export class ClassroomScene extends Phaser.Scene {
       ...w.buffsJogador.map((b) =>
         b
           ? { titulo: b.nome, sub: `${RARIDADE_INFO[b.raridade].nome} · ${TAG_INFO[b.tag].nome}`, corpo: b.descricao, cor: RARIDADE_INFO[b.raridade].cor, vilao: false }
-          : { titulo: '+20 Notas', sub: 'nenhum buff disponível', corpo: '', cor: RARIDADE_INFO.comum.cor, vilao: false },
+          : { titulo: `+${BALANCE.roleta.notasSemBuffDisponivel} Notas`, sub: 'nenhum buff disponível', corpo: '', cor: RARIDADE_INFO.comum.cor, vilao: false },
       ),
       ...w.vilao.map((v) => ({
         titulo: `Vilão: ${v.buff.nome}`,
         sub: RARIDADE_INFO[v.raridade].nome,
-        corpo: v.buff.descricao.replace('{v}', String(v.buff.valores[RARIDADES.indexOf(v.raridade)])),
+        corpo: fillTemplate(v.buff.descricao, { v: v.buff.valores[RARIDADES.indexOf(v.raridade)] }),
         cor: COLORS.perigo,
         vilao: true,
       })),
@@ -273,7 +273,8 @@ export class ClassroomScene extends Phaser.Scene {
         chalkText(this, x + 5, 92, c.corpo, { size: 7, wrap: cw - 10 }),
       ]);
     });
-    this.say('…mas os inimigos também ouviram a história.   Rafa: "Xiii."', 172);
+    this.say(PRESENT_LINES.revelacao, 172);
+    this.layer.add(chalkText(this, 18, 186, PRESENT_LINES.reacaoRevelacao, { size: 8, color: INK.apagado }));
     this.hint('Enter / clique — continuar');
   }
 
@@ -305,21 +306,21 @@ export class ClassroomScene extends Phaser.Scene {
     if (lineup.kind === 'keep') return this.keepPartyLine(joinNames(run.party));
     if (lineup.kind === 'team') {
       party.replaceParty(lineup.team);
-      return `E com esses quatro — ${joinNames(lineup.team)} — a história começa!`;
+      return fillTemplate(PRESENT_LINES.equipeNova, { nomes: joinNames(lineup.team) });
     }
     if (this.motivo === 'sinal') {
       party.emergencyRecompose(lineup.pair);
-      return 'Pessoal, acorda! A história precisa de vocês!';
+      return PRESENT_LINES.salvoPeloSinal;
     }
     const r = party.recompose(lineup.pair);
     const [a, b] = r.entram.map((id) => hero(id).nome);
     const [x, y] = r.saem.map((id) => hero(id).nome);
-    return `Agora… ${a} e ${b}, vocês também foram!\n\nValeu, ${x}. Senta aí, ${y}.`;
+    return fillTemplate(PRESENT_LINES.dupla, { a, b, x, y });
   }
 
   private keepPartyLine(names: string): string {
-    if (this.s.run.capitulo === 1) return `E com esses quatro voluntários — ${names} — a história começa!`;
-    return `A turma continua a mesma — ${names}. Vamos lá!`;
+    const line = this.s.run.capitulo === 1 ? PRESENT_LINES.voluntarios : PRESENT_LINES.mesmaTurma;
+    return fillTemplate(line, { nomes: names });
   }
 
   private lineupLabel(lineup: Lineup): string {
