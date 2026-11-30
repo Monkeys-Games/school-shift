@@ -115,7 +115,9 @@ desenhadas; Esc fecha. Nova opção é uma linha em `src/config/options.ts`.
 
 **Música adaptativa (A-11, GDD 12.2, 15.5):** o tema toca em 5 camadas sincronizadas (Presente, Passado, Futuro e as duas de
 combate), que começam no clique "Clique para começar a aula" e só trocam de volume. No Left Shift o crossfade de 250 ms para o
-Presente termina no instante em que a sala de aula aparece; no retorno volta para o arranjo da era. Os stems M01 a M05 colocados em
+Presente termina no instante em que a sala de aula aparece; no retorno volta para o arranjo da era. A camada de combate da era (A-13:
+M04 no Passado, M05 no Futuro) entra em 500 ms quando a sala de combate, elite ou chefe começa e sai em 2 s quando a sala é limpa ou o
+chefe cai; ela troca junto com a era, sai no Left Shift e volta no retorno se a sala ainda tiver inimigos. Os stems M01 a M05 colocados em
 `public/assets/audio/music/` entram sozinhos (o nome do arquivo só precisa começar pelo ID, ex.: `M02_cronica_passado.ogg`); camada
 sem OGG usa o arranjo sintetizado em código (`docs/MUSICA.md`).
 
@@ -263,6 +265,9 @@ e capturam input. Novas cenas narrativas: basta soltar um `.json` em `src/data/s
   não têm sprite no FX07 e continuam no placeholder. Projéteis com arte mantêm a caixa de colisão do placeholder. Os efeitos só
   crescem em escala inteira, para os pixels da arte não ficarem desiguais: a explosão de raio 40 (80 px de dano) é desenhada com
   96 px. Frames de 64 px no FX08 (B-06) deixariam o desenho mais perto da área de dano.
+- **Camadas de combate (A-13), leitura do GDD 12.2:** "sai 2 s após limpar" virou um fade de 2 s que começa no instante em que a
+  sala é limpa (ou o chefe cai), e não uma espera de 2 s antes de sair. Os tempos ficam em `COMBAT_IN_MS` e `COMBAT_OUT_MS`
+  (`src/systems/MusicPlayer.ts`).
 - **Turma de 8 vs. 6** (F19): o corte fica em `TURMA`, em `src/data/content.ts`.
 - **Sinergias (A-18), números que o GDD não define:** Coquetel no Ringue dura 3 s como os outros Pares; o Reforço vale por 3 s depois
   de usar a Habilidade (cobre o tiro carregado do Kenji) e não afeta áreas de dano direto; "envenenado" é uma marca de 3 s nos
