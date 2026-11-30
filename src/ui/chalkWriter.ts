@@ -14,7 +14,6 @@ export interface ChalkWriteOptions {
 export interface ChalkWriting {
   readonly text: Phaser.GameObjects.Text;
   readonly durationMs: number;
-  finish(): void;
 }
 
 const DUST_TEXTURE = 'pixel';
@@ -67,15 +66,7 @@ export function writeInChalk(scene: Phaser.Scene, x: number, y: number, content:
   text.setText(revealedText(lines, 0));
   text.once(Phaser.GameObjects.Events.DESTROY, stop);
   scene.events.on(Phaser.Scenes.Events.UPDATE, tick);
-  return {
-    text,
-    durationMs,
-    finish: () => {
-      if (!text.active) return;
-      reveal(total);
-      stop();
-    },
-  };
+  return { text, durationMs };
 }
 
 interface TextLayout {
