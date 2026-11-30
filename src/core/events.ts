@@ -20,6 +20,9 @@ export type PresentMotivo = 'abertura' | 'voluntario' | 'sinal' | 'salaDeAula';
 type InputEvents = { [K in Action as `input:${K}`]: void };
 
 export type GameEvents = InputEvents & {
+  'run:start': { seed: string };
+  'run:end': { victory: boolean; chapter: number; layer: number; rooms: number };
+
   // Tempo (Left Shift)
   'time:shiftRequested': void;
   'time:shiftDenied': { reason: ShiftDenyReason };

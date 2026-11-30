@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BINDS, ONE_HAND_OVERRIDES, type Action } from '@/config/binds';
+import { TELEMETRY_DUMP_CODE } from '@/core/Telemetry';
 import {
   REBINDABLE_ACTIONS,
   assignKey,
@@ -49,6 +50,10 @@ describe('assignKey (GDD 14.1 rebind)', () => {
 
   it('refuses keys the game reserves', () => {
     for (const code of ['Escape', 'Backspace', 'F11', 'Tab']) expect(assignKey(defaultBinds(), 'dash', 0, code)).toEqual({ ok: false, reason: 'reserved' });
+  });
+
+  it('refuses the telemetry report key', () => {
+    expect(assignKey(defaultBinds(), 'dash', 0, TELEMETRY_DUMP_CODE)).toEqual({ ok: false, reason: 'reserved' });
   });
 
   it('can take P from the pause, which keeps Esc', () => {
@@ -166,6 +171,17 @@ describe('sanitizeBinds', () => {
     expect(binds.skill).toEqual(DEFAULT_BINDS.skill);
     expect(binds.dash).toEqual(DEFAULT_BINDS.dash);
     expect('bogus' in binds).toBe(false);
+  });
+
+  it('drops reserved keys an old save left on a rebindable action', () => {
+    const binds = sanitizeBinds({ attack: ['F9', 'KeyU'], skill: ['F9'], dash: ['Tab', 'F5'] });
+    expect(binds.attack).toEqual(['KeyU']);
+    expect(binds.skill).toEqual(DEFAULT_BINDS.skill);
+    expect(binds.dash).toEqual(DEFAULT_BINDS.dash);
+  });
+
+  it('keeps Escape on pause, which is not rebindable', () => {
+    expect(sanitizeBinds({ pause: ['KeyP', 'Escape'] }).pause).toEqual(['KeyP', 'Escape']);
   });
 
   it('returns the defaults for anything that is not an object', () => {

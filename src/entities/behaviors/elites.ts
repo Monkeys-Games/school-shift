@@ -3,7 +3,8 @@ import Phaser from 'phaser';
 import type { Arena } from '@/combat/Arena';
 import { INK } from '@/ui/text';
 import type { Enemy } from '../Enemy';
-import { Combo, Interrupcao, Investida, dist, fugirDe, olharPara } from './common';
+import { Combo, Investida, dist, fugirDe, olharPara } from './common';
+import { InterruptionWatch } from '@/core/interruption';
 import type { EnemyBehavior } from './types';
 
 /**
@@ -15,7 +16,7 @@ export class Brutamontes implements EnemyBehavior {
   private giroAte = 0;
   private proximoGiro = 0;
   private recuperarAte = 0;
-  private int = new Interrupcao();
+  private int = new InterruptionWatch();
 
   modDano(e: Enemy, dano: number, origem: Phaser.Math.Vector2 | undefined): number {
     if (!origem) return dano;
@@ -24,7 +25,7 @@ export class Brutamontes implements EnemyBehavior {
   }
 
   update(e: Enemy, a: Arena, now: number): void {
-    if (this.int.check(now)) {
+    if (this.int.check(e)) {
       this.combo.cancelar(e);
       this.giroAte = 0;
     }
@@ -72,10 +73,10 @@ export class Metamorfo implements EnemyBehavior {
   private mirandoAte = 0;
   private dir = new Phaser.Math.Vector2();
   private inv = new Investida();
-  private int = new Interrupcao();
+  private int = new InterruptionWatch();
 
   update(e: Enemy, a: Arena, now: number): void {
-    if (this.int.check(now)) {
+    if (this.int.check(e)) {
       this.mirandoAte = 0;
       if (this.inv.estado === 'mirando') this.inv.cancelar(e);
     }

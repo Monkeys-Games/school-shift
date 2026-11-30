@@ -94,6 +94,7 @@ export function startRun(opts: { seed?: string; partyInicial?: HeroId[] } = {}):
   current.party.setCuraMult(() => buffs.curaMult());
   save.data.stats.aulas++;
   save.save();
+  bus.emit('run:start', { seed });
   return current;
 }
 

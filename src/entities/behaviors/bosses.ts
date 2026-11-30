@@ -9,7 +9,8 @@ import { enemy } from '@/data/content';
 import type { EnemyDef } from '@/data/types';
 import { INK } from '@/ui/text';
 import type { Enemy } from '../Enemy';
-import { Combo, Interrupcao, Investida, dist, fugirDe, olharPara } from './common';
+import { Combo, Investida, dist, fugirDe, olharPara } from './common';
+import { InterruptionWatch } from '@/core/interruption';
 import type { EnemyBehavior } from './types';
 
 const TRANSICAO_MS = 1200;
@@ -26,7 +27,7 @@ abstract class Chefe implements EnemyBehavior {
   fase = 0;
   private transicaoAte = 0;
   private iniciado = false;
-  protected int = new Interrupcao();
+  protected int = new InterruptionWatch();
 
   get marcas(): number[] {
     return this.fases.slice(1).map((f) => f.limiar);
@@ -136,7 +137,7 @@ export class ReiSemRosto extends Chefe {
   }
 
   protected atualizar(e: Enemy, a: Arena, now: number): void {
-    if (this.int.check(now)) {
+    if (this.int.check(e)) {
       this.combo.cancelar(e);
       if (this.inv.estado === 'mirando') this.inv.cancelar(e);
     }
@@ -260,7 +261,7 @@ export class DiretoraNula extends Chefe {
   }
 
   protected atualizar(e: Enemy, a: Arena, now: number): void {
-    if (this.int.check(now)) {
+    if (this.int.check(e)) {
       this.pisaoAte = this.lequeAte = 0;
       this.perna = [];
       this.inv.cancelar(e);

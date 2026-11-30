@@ -41,17 +41,6 @@ export function golpeFrontal(a: Arena, e: Enemy, alcance: number, meiaAberturaRa
   return a.hooks.hitHero(dano, new Phaser.Math.Vector2(e.x, e.y), e);
 }
 
-/** Detecta se o comportamento ficou sem rodar (atordoado/congelado) para cancelar preparos. */
-export class Interrupcao {
-  private ultimo = 0;
-  /** true se o inimigo esteve controlado desde o último quadro. */
-  check(now: number): boolean {
-    const interrompido = this.ultimo > 0 && now - this.ultimo > 150;
-    this.ultimo = now;
-    return interrompido;
-  }
-}
-
 /** Sequência de N golpes, cada um com telégrafo (brilho laranja) de `windupMs`. */
 export class Combo {
   ativo = false;

@@ -153,6 +153,7 @@ const REFLECT_DEPTH = 12;
 const DECOY_DEPTH = 9;
 const DECOY_ALPHA = 0.45;
 const DECOY_TINT = 0x9fdcff;
+const KNOCKBACK_FLINCH_MS = 90;
 
 function isReflected(p: Phaser.Physics.Arcade.Image): boolean {
   return !!(p.getData('shot') as ShotData | undefined)?.refletido;
@@ -352,7 +353,7 @@ export class Arena {
     e.flashHit();
     if (opts.empurrao && !e.pesado) {
       e.setVelocity(opts.empurrao.x, opts.empurrao.y);
-      e.atordoadoAte = Math.max(e.atordoadoAte, now + 90);
+      e.holdStill(KNOCKBACK_FLINCH_MS, now);
     }
     const killed = e.hp <= 0;
     if (opts.doJogador && d > 0) this.playerHitFeedback(e, d, !!opts.crit, killed, opts.origem);

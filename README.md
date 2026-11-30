@@ -151,7 +151,7 @@ src/
 │  ├─ synergyChime.ts      notas do acorde das sinergias por nível
 │  ├─ AudioDirector.ts     stems sincronizados + crossfade com atraso
 │  ├─ musicCues.ts         atraso do crossfade na saída do Left Shift e busca dos OGG pelo ID (M01–M05)
-│  ├─ Telemetry.ts         log local de playtest (`shiftTelemetry.dump()` no console)
+│  ├─ Telemetry.ts         log local de playtest (`F9` ou `shiftTelemetry.dump()` no console)
 │  ├─ animations.ts        nomes das animações do atlas e escolha por ação e direção
 │  ├─ timeTransitionFx.ts  curvas da transição do Left Shift (dessaturação, aberração, hue)
 │  ├─ combatJuice.ts       peso do golpe: hit-stop, tremor, faíscas e tamanho do número por tipo de acerto
@@ -184,6 +184,7 @@ src/
 │  ├─ teamDraw.ts          sorteio ponderado das equipes da Aula de Abertura
 │  ├─ debugHeroCycle.ts    atalho de teste Z + X: próximo aluno da turma em campo (temporário)
 │  ├─ keyBindings.ts       troca de teclas, modo uma mão e saneamento das teclas do save
+│  ├─ interruption.ts     quando um controle (atordoar, congelar, pausa) cancela o preparo do ataque do inimigo
 │  ├─ keyNames.ts          nome de cada tecla na tela (segue o layout do teclado)
 │  ├─ colorFilters.ts      matrizes de cor dos filtros de daltonismo
 │  ├─ onboarding.ts        quando cada dica do tutorial aparece e some

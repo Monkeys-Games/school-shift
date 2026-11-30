@@ -831,7 +831,7 @@ export class WorldScene extends Phaser.Scene {
     this.s.party.desbloquear('transicao');
     this.s.time.send('retornoConcluido', now);
     this.invulUntil = now + BALANCE.timeShift.invulRetornoMs;
-    for (const e of this.arena.ativos()) e.atordoadoAte = Math.max(e.atordoadoAte, now + BALANCE.timeShift.atordoamentoInimigosMs);
+    for (const e of this.arena.ativos()) e.holdStill(BALANCE.timeShift.atordoamentoInimigosMs, now);
     bus.emit('time:returnEnd');
     if (!this.node) this.openMap();
   }
@@ -962,6 +962,7 @@ export class WorldScene extends Phaser.Scene {
       this.physics.resume();
       this.time.paused = false;
       this.tweens.resumeAll();
+      for (const e of this.arena.ativos()) e.interrupt();
     }
   }
 
