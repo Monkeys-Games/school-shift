@@ -174,6 +174,7 @@ src/
 │  ├─ teamDraw.ts          sorteio ponderado das equipes da Aula de Abertura
 │  ├─ debugHeroCycle.ts    atalho de teste Z + X: próximo aluno da turma em campo (temporário)
 │  ├─ keyBindings.ts       troca de teclas, modo uma mão e saneamento das teclas do save
+│  ├─ interruption.ts     quando um controle (atordoar, congelar, pausa) cancela o preparo do ataque do inimigo
 │  ├─ keyNames.ts          nome de cada tecla na tela (segue o layout do teclado)
 │  ├─ colorFilters.ts      matrizes de cor dos filtros de daltonismo
 │  ├─ onboarding.ts        quando cada dica do tutorial aparece e some
