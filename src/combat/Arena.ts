@@ -88,7 +88,10 @@ interface ShotData {
   refletido?: boolean;
   terminou?: boolean;
   atacante?: Enemy;
+  look?: ShotLook;
 }
+
+type ShotLook = Pick<PlayerShotOpts, 'visual' | 'artTint' | 'artScale'>;
 
 export interface ZoneSpec {
   x: number;
@@ -409,6 +412,7 @@ export class Arena {
       acertados: new Set(),
       onHit: o.onHit,
       onEnd: o.onEnd,
+      look: { visual: o.visual, artTint: o.artTint, artScale: o.artScale },
     };
     p.setData('shot', data);
     this.scene.time.delayedCall((o.alcance / o.vel) * 1000, () => this.endShot(p));
@@ -459,6 +463,7 @@ export class Arena {
           dano: Math.max(1, Math.round(golpe.dano * 0.6)),
           ricochetes: data.ricochetes - 1,
           cor: COLORS.dourado,
+          ...data.look,
         }).getData('shot').acertados.add(e);
       }
     }
