@@ -203,7 +203,7 @@ src/
 │                          AreaFx (toca os sprites FX15–FX39 e cai no desenho por código quando a arte não existe)
 │                          · CombatJuice (números de dano, faíscas de impacto, pedidos de hit-stop e tremor)
 │                          · CombatFx (sprites do atlas `fx` com fallback por código) · Telegraphs (linha, círculo, retângulo, cone, seta)
-                          · EnemyAura (contorno na cor da tag e formas sobre os inimigos com buff do vilão; anéis sem WebGL)
+│                          · EnemyAura (contorno na cor da tag e formas sobre os inimigos com buff do vilão; anéis sem WebGL)
 ├─ entities/               Hero (um corpo, troca o def no Right Shift), Enemy (atributos e status),
 │                          SpriteAnimator (animação do atlas ou placeholder, caixa de colisão fixa; heróis de 64 px em escala 0,5)
 │                          GroundShadow (sombra nos pés de heróis e inimigos), HeroOverlays (escudo, carga e bolha sobre o aluno)

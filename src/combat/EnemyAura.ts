@@ -41,7 +41,7 @@ export class EnemyAura {
 
   clear(): void {
     this.marks.clear();
-    for (const images of this.outlines.values()) for (const img of images) img.destroy();
+    for (const [e, images] of this.outlines) this.removeOutline(e, images);
     this.outlines.clear();
   }
 
@@ -49,9 +49,15 @@ export class EnemyAura {
     const alive = new Set(enemies);
     for (const [e, images] of this.outlines) {
       if (keep && e.active && alive.has(e)) continue;
-      for (const img of images) img.destroy();
+      this.removeOutline(e, images);
       this.outlines.delete(e);
     }
+  }
+
+  private removeOutline(e: Enemy, images: readonly Phaser.GameObjects.Image[]): void {
+    const gone = new Set<Phaser.GameObjects.GameObject>(images);
+    for (const img of images) img.destroy();
+    e.extras = e.extras.filter((o) => !gone.has(o));
   }
 
   private syncOutline(e: Enemy, color: number): void {
