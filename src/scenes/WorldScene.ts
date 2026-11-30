@@ -10,6 +10,7 @@ import { shuffle } from '@/core/Rng';
 import { activeHeroId } from '@/core/RunState';
 import { bus, input, save, session, type Session } from '@/core/services';
 import { formatSeconds } from '@/core/numberFormat';
+import { fillTemplate } from '@/core/textTemplate';
 import { COMBAT_LAYOUTS, ENEMIES, LINES, bossFor, enemy, hero, room } from '@/data/content';
 import { Enemy, type EnemyGroup } from '@/entities/Enemy';
 import type { HeroId } from '@/data/types';
@@ -608,7 +609,7 @@ export class WorldScene extends Phaser.Scene {
     if (now < dados.habilidadeProntaEm) {
       if (now - this.avisoRecargaEm > 600) {
         this.avisoRecargaEm = now;
-        this.arena.floatText(this.hero.x, this.hero.y - HERO_CALLOUT_OFFSET_Y, `recarga ${formatSeconds(dados.habilidadeProntaEm - now)}`, INK.apagado);
+        this.arena.floatText(this.hero.x, this.hero.y - HERO_CALLOUT_OFFSET_Y, fillTemplate(LINES.acao.recarga, { tempo: formatSeconds(dados.habilidadeProntaEm - now) }), INK.apagado);
       }
       return;
     }

@@ -11,10 +11,16 @@
     "voluntarios": "E com esses quatro voluntários — {nomes} — a história começa!",
     "mesmaTurma": "A turma continua a mesma: {nomes}. Vamos lá!",
     "salvoPeloSinal": "Pessoal, acorda! A história precisa de vocês!",
-    "dupla": "Agora… {a} e {b}, vocês também foram!\n\nValeu, {x}. Senta aí, {y}."
+    "dupla": "Agora… {a} e {b}, vocês também foram!\n\nValeu, {x}. Senta aí, {y}.",
+    "freioRoleta": "Shift, Espaço ou clique: frear a roleta"
   },
   "acao": {
     "mareVirou": "E a maré virou!",
-    "reacaoMoral": "Ahhh!"
+    "reacaoMoral": "Ahhh!",
+    "gizEsfarelou": "O Giz esfarelou: −{giz}",
+    "recarga": "recarga {tempo}",
+    "refrao": "Refrão: {trocas}",
+    "trocaLivre": "troca livre",
+    "trocasLivres": "trocas livres"
   }
 }

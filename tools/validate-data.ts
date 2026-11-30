@@ -210,8 +210,14 @@ requireTexts('lines.json', readObject('lines.json'), {
   'presente.mesmaTurma': ['nomes'],
   'presente.salvoPeloSinal': [],
   'presente.dupla': ['a', 'b', 'x', 'y'],
+  'presente.freioRoleta': [],
   'acao.mareVirou': [],
   'acao.reacaoMoral': [],
+  'acao.gizEsfarelou': ['giz'],
+  'acao.recarga': ['tempo'],
+  'acao.refrao': ['trocas'],
+  'acao.trocaLivre': [],
+  'acao.trocasLivres': [],
 });
 
 const MAP_NODE_TYPES = ['combate', 'elite', 'evento', 'loja', 'recreio', 'salaDeAula', 'chefe'];

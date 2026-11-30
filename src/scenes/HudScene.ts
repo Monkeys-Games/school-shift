@@ -9,7 +9,8 @@ import { keysLabel } from '@/core/keyNames';
 import type { OnboardingHint } from '@/core/onboarding';
 import { hintContent, stickyKeysTip, type HintAnchor } from '@/core/onboardingHints';
 import { activeBinds, bus, save, session, type Session } from '@/core/services';
-import { ENEMY_BUFFS, hero } from '@/data/content';
+import { fillTemplate } from '@/core/textTemplate';
+import { ENEMY_BUFFS, hero, LINES } from '@/data/content';
 import type { HeroId, SynergyLevel } from '@/data/types';
 import { discoveryToastText, highestDiscoveryLevel, type SynergyDiscovery } from '@/core/synergyJournal';
 import { relogio } from '@/ui/clock';
@@ -40,6 +41,11 @@ const DENY_TEXT: Partial<Record<ShiftDenyReason, string>> = {
  */
 const INFO_ANCHOR = { x: GAME_WIDTH / 2, y: GAME_HEIGHT - 4 } as const;
 const VILLAIN_ANCHOR = { x: GAME_WIDTH - 8, y: GAME_HEIGHT - 60 } as const;
+const ACTION_LINES = LINES.acao;
+
+function freeSwapsLabel(count: number): string {
+  return fillTemplate(ACTION_LINES.refrao, { trocas: countLabel(count, ACTION_LINES.trocaLivre, ACTION_LINES.trocasLivres) });
+}
 
 export class HudScene extends Phaser.Scene {
   private s!: Session;
@@ -110,7 +116,7 @@ export class HudScene extends Phaser.Scene {
     this.subs.add(bus.on('onboarding:learned', ({ hint }) => this.onboardingHint?.hint === hint && this.hideOnboardingHint()));
     this.subs.add(bus.on('party:synergy', ({ heroes, level }) => this.linkPortraits(heroes, level)));
     this.subs.add(bus.on('synergy:discovered', ({ id, stars }) => this.onSynergyDiscovered(id, stars)));
-    this.subs.add(bus.on('giz:changed', ({ desperdicio }) => desperdicio > 0 && this.showToast(`O Giz esfarelou: −${desperdicio}`, INK.apagado)));
+    this.subs.add(bus.on('giz:changed', ({ desperdicio }) => desperdicio > 0 && this.showToast(fillTemplate(ACTION_LINES.gizEsfarelou, { giz: desperdicio }), INK.apagado)));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.subs.dispose());
   }
 
@@ -140,7 +146,7 @@ export class HudScene extends Phaser.Scene {
     const ativoId = run.party[run.ativo];
     const resto = run.heroes[ativoId].habilidadeProntaEm - time;
     const nome = hero(ativoId).habilidade.nome;
-    const livres = party.trocasLivres > 0 ? `   Refrão: ${countLabel(party.trocasLivres, 'troca livre', 'trocas livres')}` : '';
+    const livres = party.trocasLivres > 0 ? `   ${freeSwapsLabel(party.trocasLivres)}` : '';
     this.habilidade.setText(`${this.skillKeys} · ${nome} ${resto > 0 ? formatSeconds(resto) : '✓'}${livres}`);
     this.habilidade.setColor(resto > 0 ? INK.apagado : INK.azul);
 

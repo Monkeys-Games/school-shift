@@ -26,7 +26,6 @@ const BOLHA: Record<HeroId, string> = { cida: '❤', kenji: '💡', livia: '👀
 /** GDD 3.1 Q3, camada 3 — ícone de categoria da Moral rabiscado na lousa. */
 const RABISCO: Record<MoralDef['icone'], string> = { espada: '⚔ espada', escudo: '🛡 escudo', coracao: '♥ coração', moeda: '¤ moeda', relogio: '◷ relógio' };
 const ERA_OPTION_COLOR: Record<Era, number> = { PASSADO: 0xc98a3f, FUTURO: 0x1fb5c9 };
-const BRAKE_FOOTER = 'Shift, Espaço ou clique: frear a roleta';
 const PRESENT_LINES = LINES.presente;
 const WHEEL_SPEED = 600; // graus/s enquanto gira livre
 const AUTO_BRAKE_MS = 3500;
@@ -195,7 +194,7 @@ export class ClassroomScene extends Phaser.Scene {
     const m = moral(this.chosen.moral);
     if (m) this.layer.add(chalkText(this, 18, 30, `Rabisco na lousa:\n${RABISCO[m.icone]}`, { size: 8, color: INK.apagado }));
     this.layer.add(
-      chalkText(this, GAME_WIDTH / 2, 212, BRAKE_FOOTER, { size: 8, align: 'center' }).setOrigin(0.5),
+      chalkText(this, GAME_WIDTH / 2, 212, PRESENT_LINES.freioRoleta, { size: 8, align: 'center' }).setOrigin(0.5),
     );
     this.spinning = true;
     this.braking = false;

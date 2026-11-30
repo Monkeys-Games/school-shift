@@ -165,11 +165,17 @@ export interface PresentLines {
   mesmaTurma: string;
   salvoPeloSinal: string;
   dupla: string;
+  freioRoleta: string;
 }
 
 export interface ActionLines {
   mareVirou: string;
   reacaoMoral: string;
+  gizEsfarelou: string;
+  recarga: string;
+  refrao: string;
+  trocaLivre: string;
+  trocasLivres: string;
 }
 
 export interface SceneLines {
