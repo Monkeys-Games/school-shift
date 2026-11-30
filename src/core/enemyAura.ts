@@ -18,7 +18,22 @@ export const AURA_MARKER_HALF_SIZE = 2;
 export const AURA_MARKER_SPACING = 6;
 export const AURA_MARKER_GAP_ABOVE_HEAD = 8;
 
+export const AURA_RING_FLOOR_LIFT = 1;
+
 const OUTLINE_DEPTH_GAP = 0.0001;
+const RING_GAP = 3;
+const RING_STEP = 2;
+const RING_FORESHORTENING = 0.5;
+
+export interface RingSize {
+  width: number;
+  height: number;
+}
+
+export function fallbackRingSize(hitRadius: number, index: number): RingSize {
+  const radius = hitRadius + RING_GAP + index * RING_STEP;
+  return { width: radius * 2, height: radius * 2 * RING_FORESHORTENING };
+}
 
 export function auraTagAt(tags: readonly Tag[], nowMs: number, periodMs: number = AURA_COLOR_PERIOD_MS): Tag | null {
   if (tags.length === 0) return null;

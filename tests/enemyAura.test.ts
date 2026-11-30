@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AURA_OUTLINE_OFFSETS, auraTagAt, markerOffsets, outlineDepth, shapePolygon } from '@/core/enemyAura';
+import { AURA_OUTLINE_OFFSETS, auraTagAt, fallbackRingSize, markerOffsets, outlineDepth, shapePolygon } from '@/core/enemyAura';
 import { depthForFeet } from '@/core/depthSort';
 
 describe('enemy buff aura', () => {
@@ -44,5 +44,14 @@ describe('enemy buff aura', () => {
     expect(shapePolygon('losango', 0, 0, 2)?.[0]).toEqual({ x: 0, y: -2 });
     expect(shapePolygon('circulo', 0, 0, 2)).toBeNull();
     expect(shapePolygon('xis', 0, 0, 2)).toBeNull();
+  });
+
+  it('sizes the no-WebGL ring from the hitbox, flat on the floor', () => {
+    expect(fallbackRingSize(6, 0)).toEqual({ width: 18, height: 9 });
+  });
+
+  it('opens each extra tag ring a little wider than the previous one', () => {
+    expect(fallbackRingSize(6, 1)).toEqual({ width: 22, height: 11 });
+    expect(fallbackRingSize(6, 2)).toEqual({ width: 26, height: 13 });
   });
 });

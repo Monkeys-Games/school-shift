@@ -5,14 +5,15 @@ import {
   AURA_MARKER_HALF_SIZE,
   AURA_OUTLINE_ALPHA,
   AURA_OUTLINE_OFFSETS,
+  AURA_RING_FLOOR_LIFT,
   auraTagAt,
+  fallbackRingSize,
   markerOffsets,
   outlineDepth,
   shapePolygon,
 } from '@/core/enemyAura';
 import type { Enemy } from '@/entities/Enemy';
 
-const FALLBACK_RING_GAP = 2;
 const MARKER_DEPTH = 40;
 
 export class EnemyAura {
@@ -87,10 +88,12 @@ export class EnemyAura {
   }
 
   private ringFallback(e: Enemy, tags: readonly Tag[]): void {
-    const radius = e.displayWidth / 2 + FALLBACK_RING_GAP;
+    const body = e.body as Phaser.Physics.Arcade.Body;
+    const floorY = body.bottom - AURA_RING_FLOOR_LIFT;
     tags.forEach((tag, i) => {
+      const ring = fallbackRingSize(e.hitRadius, i);
       this.marks.lineStyle(1, TAG_INFO[tag].cor, AURA_OUTLINE_ALPHA);
-      this.marks.strokeCircle(e.x, e.y, radius + i * FALLBACK_RING_GAP);
+      this.marks.strokeEllipse(body.center.x, floorY, ring.width, ring.height);
     });
   }
 
