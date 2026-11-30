@@ -143,6 +143,8 @@ src/
 │  ├─ reportCard.ts        os 3 números do Boletim (Salas, Abates, Notas)
 │  ├─ runEnding.ts         último capítulo e qual final aparece (Fim da Aula ou derrota)
 │  ├─ countLabel.ts        número com a palavra no singular ou plural ("1 moral", "2 morais")
+│  ├─ numberFormat.ts      números em pt-BR: vírgula decimal, segundos ("1,5 s") e porcentagem
+│  ├─ textTemplate.ts      preenche as {chaves} dos textos dos JSONs
 │  ├─ combatFx.ts          nomes das animações do atlas `fx` por era, posição do smear, escala da explosão, ponta da seta
 │  ├─ areaFx.ts            catálogo dos sprites de ataque e área FX15–FX39: chave do atlas, tamanho do quadro e escala pelo raio
 │  ├─ displayLayout.ts     contas de escala e resolução interna (zoom inteiro que preenche a janela)
@@ -185,6 +187,7 @@ src/
 │                          titleBackdrop (ilustração da tela inicial), boardTransition (zoom na lousa ao entrar e sair das telas do menu),
 │                          introSequence (abertura do jogo)
 └─ data/                   heroes, buffs, morals, enemyBuffs, enemies, bosses, synergies, credits, endings (.json) + scenes/*.json (cenas narrativas)
+                           + lines (falas do Professor e da turma), map (nós, Loja, Recreio, Evento), tutorial (dicas) (.json)
                            + rooms/*.json (templates de sala 30×17 tiles: 6 de combate, arena, vazia)
 tests/                     Vitest
 tools/validate-data.ts     roda no build
