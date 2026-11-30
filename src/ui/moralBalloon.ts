@@ -15,6 +15,7 @@ import {
   partialPath,
   scribbleFraction,
 } from '@/core/moralBalloon';
+import { LINES } from '@/data/content';
 import { writeInChalk } from './chalkWriter';
 import { chalkText, INK } from './text';
 
@@ -22,7 +23,7 @@ const BOARD_COLOR = 0x16241d;
 const BOARD_ALPHA = 0.92;
 const TEXT_SIZE = 7;
 const TEXT_PADDING_X = 10;
-const CLASS_REACTION = 'Turma: "Ahhh!"';
+const CLASS_REACTION = `Turma: "${LINES.acao.reacaoMoral}"`;
 const CLASS_REACTION_GAP = 6;
 const POP_START_SCALE = 0.6;
 const POP_MS = 200;

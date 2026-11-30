@@ -97,6 +97,7 @@ for (const e of enemies) {
 const bosses = read('bosses.json');
 uniqueIds('bosses.json', bosses);
 for (const id of ['B1', 'B2', 'B3']) if (!bosses.some((b) => b.id === id)) fail('bosses.json', `chefe ${id} ausente`);
+for (const b of bosses) if (typeof b.derrota !== 'string' || b.derrota.trim() === '') fail(`bosses.json ${b.id}`, 'derrota vazia');
 
 const synergies = read('synergies.json');
 uniqueIds('synergies.json', synergies);
@@ -184,6 +185,73 @@ for (const e of endings) {
   if (typeof e.titulo !== 'string' || e.titulo.length === 0) fail(w, 'titulo vazio');
   if (!Array.isArray(e.linhas) || e.linhas.some((l: unknown) => typeof l !== 'string')) fail(w, 'linhas precisa ser uma lista de textos');
 }
+
+const readObject = (file: string): Json => JSON.parse(readFileSync(join(DATA, file), 'utf8'));
+function requireText(where: string, value: unknown, placeholders: readonly string[] = []) {
+  if (typeof value !== 'string' || value.trim() === '') return fail(where, 'texto vazio ou ausente');
+  for (const key of placeholders) if (!value.includes(`{${key}}`)) fail(where, `texto sem {${key}}`);
+}
+function requireTexts(file: string, root: Json, spec: Record<string, readonly string[]>) {
+  for (const [path, placeholders] of Object.entries(spec)) {
+    const value = path.split('.').reduce<unknown>((node, key) => (node as Json | undefined)?.[key], root);
+    requireText(`${file} ${path}`, value, placeholders);
+  }
+}
+const perEra = (prefix: string, placeholders: readonly string[] = []) =>
+  Object.fromEntries(ERAS.map((era) => [`${prefix}.${era}`, placeholders]));
+
+requireTexts('lines.json', readObject('lines.json'), {
+  'presente.boasVindas': [],
+  ...perEra('presente.eras'),
+  'presente.revelacao': [],
+  'presente.reacaoRevelacao': [],
+  'presente.equipeNova': ['nomes'],
+  'presente.voluntarios': ['nomes'],
+  'presente.mesmaTurma': ['nomes'],
+  'presente.salvoPeloSinal': [],
+  'presente.dupla': ['a', 'b', 'x', 'y'],
+  'presente.freioRoleta': [],
+  'acao.mareVirou': [],
+  'acao.reacaoMoral': [],
+  'acao.gizEsfarelou': ['giz'],
+  'acao.recarga': ['tempo'],
+  'acao.refrao': ['trocas'],
+  'acao.trocaLivre': [],
+  'acao.trocasLivres': [],
+});
+
+const MAP_NODE_TYPES = ['combate', 'elite', 'evento', 'loja', 'recreio', 'salaDeAula', 'chefe'];
+requireTexts('map.json', readObject('map.json'), {
+  ...Object.fromEntries(MAP_NODE_TYPES.flatMap((tipo) => [[`nos.${tipo}.nome`, []], [`nos.${tipo}.descricao`, []]])),
+  instrucao: [],
+  ...perEra('loja.nome'),
+  'loja.saldo': ['notas'],
+  'loja.marmita': ['preco', 'cura'],
+  'loja.gizNovo': ['preco', 'giz'],
+  'loja.sair': [],
+  'loja.semNotas': [],
+  'recreio.titulo': [],
+  'recreio.texto': [],
+  'recreio.descansar': ['cura'],
+  'recreio.estudar': [],
+  'recreio.nadaParaEstudar': [],
+  ...perEra('evento.titulo'),
+  ...perEra('evento.texto'),
+  'evento.aceitar': ['hp', 'giz'],
+  'evento.recusar': ['notas'],
+});
+
+const ONBOARDING_HINTS = ['move', 'partySwap', 'timeShift', 'brake', 'shiftSides'];
+requireTexts('tutorial.json', readObject('tutorial.json'), {
+  ...Object.fromEntries(ONBOARDING_HINTS.map((hint) => [`dicas.${hint}`, hint === 'move' ? ['ataque'] : []])),
+  'teclasDeAderencia.abertura': [],
+  'teclasDeAderencia.usar': ['usos'],
+  'teclasDeAderencia.usarTroca': ['teclas'],
+  'teclasDeAderencia.usarAula': ['teclas'],
+  'teclasDeAderencia.semTecla': ['acoes'],
+  'teclasDeAderencia.acaoTroca': [],
+  'teclasDeAderencia.acaoAula': [],
+});
 
 if (heroIds.size < 6) fail('heroes.json', 'a turma precisa de pelo menos 6 alunos (party 4 + 2 na carteira)');
 

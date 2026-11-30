@@ -9,7 +9,9 @@ import type { PresentMotivo } from '@/core/events';
 import { shuffle } from '@/core/Rng';
 import { activeHeroId } from '@/core/RunState';
 import { bus, input, save, session, type Session } from '@/core/services';
-import { COMBAT_LAYOUTS, ENEMIES, bossFor, enemy, hero, room } from '@/data/content';
+import { formatSeconds } from '@/core/numberFormat';
+import { fillTemplate } from '@/core/textTemplate';
+import { COMBAT_LAYOUTS, ENEMIES, LINES, bossFor, enemy, hero, room } from '@/data/content';
 import { Enemy, type EnemyGroup } from '@/entities/Enemy';
 import type { HeroId } from '@/data/types';
 import type { BuffContexto, BuffWorld } from '@/systems/BuffSystem';
@@ -370,7 +372,7 @@ export class WorldScene extends Phaser.Scene {
     if (plan.virada && i === total - 1) {
       this.virada = true;
       bus.emit('room:tideTurn');
-      this.say('Professor: "E a maré virou!"', INK.dourado);
+      this.say(`Professor: "${LINES.acao.mareVirou}"`, INK.dourado);
     } else if (total > 1) {
       this.say(`Onda ${i + 1}/${total}`);
     }
@@ -441,7 +443,7 @@ export class WorldScene extends Phaser.Scene {
     bus.emit('boss:defeated', { bossId: e.def.id });
     this.updateBossBar();
     this.arena.clear();
-    this.say(`${e.def.arquetipo} foi derrotado!`, INK.dourado);
+    this.say(e.def.derrota ?? e.def.arquetipo, INK.dourado);
     this.hitStop.release();
     this.emTransicao = true;
     this.physics.pause();
@@ -607,7 +609,7 @@ export class WorldScene extends Phaser.Scene {
     if (now < dados.habilidadeProntaEm) {
       if (now - this.avisoRecargaEm > 600) {
         this.avisoRecargaEm = now;
-        this.arena.floatText(this.hero.x, this.hero.y - HERO_CALLOUT_OFFSET_Y, `recarga ${((dados.habilidadeProntaEm - now) / 1000).toFixed(1)}s`, INK.apagado);
+        this.arena.floatText(this.hero.x, this.hero.y - HERO_CALLOUT_OFFSET_Y, fillTemplate(LINES.acao.recarga, { tempo: formatSeconds(dados.habilidadeProntaEm - now) }), INK.apagado);
       }
       return;
     }

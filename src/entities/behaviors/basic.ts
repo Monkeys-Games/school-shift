@@ -48,6 +48,7 @@ export class Atirador implements EnemyBehavior {
       if (now >= this.mirandoAte) {
         this.mirandoAte = 0;
         this.proximoTiro = now + 2000;
+        e.playAction('attack');
         a.enemyShot(e.x, e.y, this.dir, 140, e.danoSaida(now), e);
       }
       return;
@@ -65,6 +66,7 @@ export class Atirador implements EnemyBehavior {
       this.dir.set(alvo.x - e.x, alvo.y - e.y).normalize();
       olharPara(e, alvo.x, alvo.y);
       this.mirandoAte = now + 500;
+      e.playAction('telegraph');
       a.telegraphLine(e.x, e.y, e.x + this.dir.x * 220, e.y + this.dir.y * 220, 500);
     }
   }
@@ -84,7 +86,7 @@ export class Investidor implements EnemyBehavior {
       e.extras.push(this.rotulo);
     }
     this.rotulo.setPosition(e.x, e.y - 12).setText(this.marcha > 0 ? `${this.marcha}ª` : '');
-    if (this.int.check(now) && this.inv.estado === 'mirando') this.inv.cancelar();
+    if (this.int.check(now) && this.inv.estado === 'mirando') this.inv.cancelar(e);
     if (this.proxima === 0) this.proxima = now + 1200;
 
     const r = this.inv.update(e, a, now, { vel: 220 * (1 + 0.2 * this.marcha), duracaoMs: 1500, dano: e.danoSaida(now) });

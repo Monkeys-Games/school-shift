@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { BALANCE } from '@/config/balance';
 import type { Era } from '@/config/constants';
-import { bossAnimPrefix, enemyAnimPrefix, type AnimAction } from '@/core/animations';
+import { animKey, artScaleFor, bossAnimPrefix, enemyAnimPrefix, type AnimAction } from '@/core/animations';
 import type { EnemyDef } from '@/data/types';
 import type { EnemyMark, SynergyTarget } from '@/systems/SynergyEffects';
 import type { EnemyBehavior } from './behaviors/types';
@@ -45,6 +45,11 @@ function placeholderScaleFor(def: EnemyDef): number {
  * aqui ficam só atributos e status (atordoado, congelado, lento, enfraquecido, DoTs, escudo).
  * Cada inimigo é UM comportamento com DUAS skins (Passado/Futuro) — GDD 6.1.
  */
+const CORPSE_TEXTURE = '__DEFAULT';
+const STUNNED_ACTION = 'stunned';
+const CORPSE_LINGER_MS = 900;
+const CORPSE_FADE_MS = 500;
+
 export class Enemy extends Phaser.Physics.Arcade.Sprite implements SynergyTarget {
   private readonly shadow: GroundShadow;
   def: EnemyDef;
@@ -60,6 +65,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements SynergyTarget
 
   escudo = 0;
   atordoadoAte = 0;
+  holdAction: AnimAction | undefined;
   congeladoAte = 0;
   lentoAte = 0;
   lentoFator = 0;
@@ -115,7 +121,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements SynergyTarget
     const scale = placeholderScaleFor(def);
     const placeholder = this.placeholderKey(era);
     const frame = scene.textures.getFrame(placeholder);
-    this.animator = new SpriteAnimator(this, placeholder, scale, { width: frame.realWidth, height: frame.realHeight, anchor: 'center' });
+    this.animator = new SpriteAnimator(this, placeholder, scale, { width: frame.realWidth, height: frame.realHeight, anchor: 'feet' });
     this.era = era;
     this.animator.setSource(this.animPrefix(), placeholder);
     this.animator.setPlaceholderScale(scale);
@@ -149,6 +155,14 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements SynergyTarget
     if (!this.animator.hasArt()) this.setFlipX(this.facing.x < 0);
   }
 
+  dropCorpse(): void {
+    const key = animKey(this.animPrefix(), 'death');
+    if (!this.scene.anims.exists(key)) return;
+    const corpse = this.scene.add.sprite(this.x, this.y, CORPSE_TEXTURE).setScale(artScaleFor(this.animPrefix())).setFlipX(this.flipX).setDepth(this.depth);
+    corpse.play(key);
+    this.scene.tweens.add({ targets: corpse, alpha: 0, delay: CORPSE_LINGER_MS, duration: CORPSE_FADE_MS, onComplete: () => corpse.destroy() });
+  }
+
   playAction(action: AnimAction): boolean {
     return this.animator.play(action, this.facing.x, this.facing.y);
   }
@@ -158,7 +172,8 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements SynergyTarget
     const body = this.body as Phaser.Physics.Arcade.Body | null;
     const moving = !!body && !this.scene.physics.world.isPaused && body.velocity.lengthSq() > 1;
     if (body) this.sortByFeet(body);
-    this.animator.update(moving, this.facing.x, this.facing.y);
+    const hold = time < this.atordoadoAte ? STUNNED_ACTION : this.holdAction;
+    this.animator.update(moving, this.facing.x, this.facing.y, hold);
   }
 
   get hitRadius(): number {
@@ -207,6 +222,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements SynergyTarget
   atordoar(ms: number, now: number): void {
     this.atordoadoAte = Math.max(this.atordoadoAte, now + (this.isBoss ? ms * 0.3 : ms));
     this.stunnedUntil = Math.max(this.stunnedUntil, this.atordoadoAte);
+    this.animator.interruptOneShot();
     this.setVelocity(0, 0);
   }
 

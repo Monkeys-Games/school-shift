@@ -119,10 +119,17 @@ Presente termina no instante em que a sala de aula aparece; no retorno volta par
 `public/assets/audio/music/` entram sozinhos (o nome do arquivo só precisa começar pelo ID, ex.: `M02_cronica_passado.ogg`); camada
 sem OGG usa o arranjo sintetizado em código (`docs/MUSICA.md`).
 
-Os 8 alunos já têm sprites de combate nas duas eras (Passado e Futuro), feitos no Blender e montados no Aseprite. A arena do Passado escurece
+Os 8 alunos já têm sprites de combate nas duas eras (Passado e Futuro), feitos no Blender e montados no Aseprite. O
+Esqueleto Recruta (E01), o Goblin Besteiro (E02) e o Javali Corrompido (E03) do Passado também já têm arte, assim como as
+versões do Futuro (Androide de Patrulha, Drone Vigia e Motoqueiro Neon): andam, avisam o ataque (golpe, mira ou investida),
+atacam, ficam atordoados (javali e motoqueiro) e caem ao morrer. A arena do Passado escurece
 a cada camada do capítulo (guarda, masmorra, catacumbas e sala do trono com braseiros e tapete) e
 está em vista 3/4 a 30 graus, com parede de fundo alta, tochas animadas com poças de luz e brasas, estandartes, caixotes,
-barris, sombra nos pés dos personagens, quem passa atrás de pilares e caixotes fica encoberto e desgaste no chão concentrado perto das paredes (sem tremulação com "reduzir flashes"). O resto da
+barris, sombra nos pés dos personagens, quem passa atrás de pilares e caixotes fica encoberto e desgaste no chão concentrado perto das paredes (sem tremulação com "reduzir flashes"). A arena do Futuro (Neo-Aurora) usa a mesma
+composição num terraço de prédio da cidade cyberpunk: horizonte de prédios com janelas e letreiros, outdoors holográficos da Omnis,
+parapeito com grade e postes de neon, cidade iluminada lá embaixo, chão de lajes molhadas, ar-condicionado, jardineiras, barreiras
+e torres de letreiro; a luz muda de cor a cada clima (ciano, violeta, alarme vermelho e magenta na sala da Diretora, com passarela
+iluminada). O Left Shift troca a arena inteira. O resto da
 arte e o áudio ainda são placeholders gerados em código (`PreloadScene`). Atlas do Aseprite (PNG + JSON) colocados em
 `public/assets/atlases/` entram sozinhos e substituem os placeholders de heróis, inimigos e chefes (convenção de nomes em
 `docs/WORKFLOW_EQUIPE.md`, seção 1).
@@ -155,15 +162,21 @@ src/
 │  ├─ reportCard.ts        os 3 números do Boletim (Salas, Abates, Notas)
 │  ├─ runEnding.ts         último capítulo e qual final aparece (Fim da Aula ou derrota)
 │  ├─ countLabel.ts        número com a palavra no singular ou plural ("1 moral", "2 morais")
+│  ├─ numberFormat.ts      números em pt-BR: vírgula decimal, segundos ("1,5 s") e porcentagem
+│  ├─ textTemplate.ts      preenche as {chaves} dos textos dos JSONs
 │  ├─ combatFx.ts          nomes das animações do atlas `fx` por era, posição do smear, escala da explosão, ponta da seta
 │  ├─ enemyAura.ts         aura do buff do vilão (FX10): cor da tag no tempo, contorno de 1 px, profundidade e forma das tags
 │  ├─ chalkWriting.ts      escrita a giz (FX12): quantas letras já apareceram, texto sem deslocar o layout, ponta do giz e pó
 │  ├─ moralBalloon.ts      balão de Moral (FX14): tamanho 160×32, escala da arte, contorno com rabicho e tempo de leitura
 │  ├─ areaFx.ts            catálogo dos sprites de ataque e área FX15–FX39: chave do atlas, tamanho do quadro e escala pelo raio
+│  ├─ areaFxRadii.json     raio desenhado de cada sprite de área, gerado pelo build_area_fx.py
 │  ├─ displayLayout.ts     contas de escala e resolução interna (zoom inteiro que preenche a janela)
 │  ├─ arenaTiles.ts        qual tile do TS01/TS02/PR01 vai em cada célula da sala e do entorno
 │  ├─ arenaMood.ts         clima da arena pela profundidade: guarda, masmorra, catacumbas e sala do trono
 │  ├─ arenaMoodDecor.ts    tochas acesas/apagadas, correntes, velas, ossos e tapete de cada clima
+│  ├─ arenaTheme.ts        tema da arena por era: atlas de cada peça, cor da luz por clima, faíscas e estilo da cintilação
+│  ├─ futuroRooftop.ts     terraço do Futuro: horizonte de prédios, parapeito, borda da laje, céu e cidade lá embaixo
+│  ├─ futuroExtras.ts      neon e máquinas do Futuro: anel de neon no chão, setas, emblema central, vapor e máquinas
 │  ├─ arenaDecor.ts        tochas e estandartes da parede de fundo e decalques do chão (PR05), por regras de composição
 │  ├─ cellHash.ts          sorteio determinístico por célula, usado pelos tiles e pela decoração
 │  ├─ depthSort.ts         ordem de desenho pela altura dos pés (quem está mais embaixo fica na frente)
@@ -178,8 +191,9 @@ src/
 │  └─ services.ts          serviços globais + sessão da run
 ├─ systems/                PartySystem, GizMeter, RouletteSystem, NarrationSystem, BuffSystem (interpretador), EnemyBuffs,
 │                          MapGenerator (grafo 9.3), SpawnDirector (8.3/8.4), RoomBuilder (Phaser: monta a sala do template),
-│                          ArenaPainter (desenha a arena do Passado com os tilesets TS01, TS02, PR01, PR04 e PR05),
+│                          ArenaPainter (desenha a arena de cada era: Passado com TS01, TS02, PR01, PR04 e PR05; Futuro com TS03, TS04, PR02, PR06 e PR07),
 │                          ArenaLighting (escurecimento, poças de luz das tochas, brilho e brasas),
+│                          FuturoExtras (emblema holográfico, vapor, máquinas animadas e pulsos de luz no anel de neon),
 │                          SynergySystem + SynergyEffects (sinergias e seus efeitos), SynergySfx (acorde em WebAudio),
 │                          AtlasLoader (atlas do Aseprite),
 │                          TimeTransitionFx (efeito da transição na câmera), ColorFilterFx (filtro de daltonismo nas cenas),
@@ -203,6 +217,7 @@ src/
 │                          titleBackdrop (ilustração da tela inicial), boardTransition (zoom na lousa ao entrar e sair das telas do menu),
 │                          introSequence (abertura do jogo)
 └─ data/                   heroes, buffs, morals, enemyBuffs, enemies, bosses, synergies, credits, endings (.json) + scenes/*.json (cenas narrativas)
+                           + lines (falas do Professor e da turma), map (nós, Loja, Recreio, Evento), tutorial (dicas) (.json)
                            + rooms/*.json (templates de sala 30×17 tiles: 6 de combate, arena, vazia)
 tests/                     Vitest
 tools/validate-data.ts     roda no build

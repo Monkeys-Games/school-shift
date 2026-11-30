@@ -5,7 +5,7 @@
 export const GAME_WIDTH = 480;
 export const GAME_HEIGHT = 270;
 
-export const HERO_ART_DENSITY = 2;
+export const CHARACTER_ART_DENSITY = 2;
 export const HERO_CALLOUT_OFFSET_Y = 34;
 
 export const SCENE_KEYS = {

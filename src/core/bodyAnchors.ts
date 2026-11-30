@@ -13,6 +13,12 @@ export function hurtboxFromFeet(feetX: number, feetY: number): Rect {
   return { x: feetX - HURTBOX.width / 2, y: feetY - HURTBOX.height, width: HURTBOX.width, height: HURTBOX.height };
 }
 
+export function enemyHurtbox(feetX: number, feetY: number, bodyWidth: number, bodyHeight: number): Rect {
+  const width = Math.max(HURTBOX.width, bodyWidth);
+  const height = Math.max(HURTBOX.height, bodyHeight);
+  return { x: feetX - width / 2, y: feetY - height, width, height };
+}
+
 export function rectHitsCircle(rect: Rect, cx: number, cy: number, radius: number): boolean {
   const nearestX = Math.max(rect.x, Math.min(cx, rect.x + rect.width));
   const nearestY = Math.max(rect.y, Math.min(cy, rect.y + rect.height));

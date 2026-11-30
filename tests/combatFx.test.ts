@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arrowHead, explosionAnim, explosionScale, fxEra, lengthInsideBounds, pixelScale, projectileAnim, smearPlacement, sparkAnim } from '@/core/combatFx';
+import { arrowHead, explosionAnim, explosionScale, fxEra, lengthInsideBounds, pixelScale, projectileAnim, projectileArtScale, smearPlacement, sparkAnim } from '@/core/combatFx';
 
 describe('combat fx', () => {
   describe('animation names from the fx atlas', () => {
@@ -56,6 +56,16 @@ describe('combat fx', () => {
       expect(pixelScale(2.5)).toBe(3);
       expect(pixelScale(1.4)).toBe(1);
       expect(pixelScale(0.3)).toBe(1);
+    });
+  });
+
+  describe('projectile art scale', () => {
+    it('draws the 16 px arrow 25% smaller, 12 px wide', () => {
+      expect(16 * projectileArtScale()).toBe(12);
+    });
+
+    it('draws the piercing arrow 25% smaller than its old 32 px', () => {
+      expect(16 * projectileArtScale(2)).toBe(24);
     });
   });
 

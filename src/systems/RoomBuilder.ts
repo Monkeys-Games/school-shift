@@ -4,9 +4,10 @@ import type { RoomTemplate } from '@/data/types';
 import { chalkText } from '@/ui/text';
 import { arenaMood } from '@/core/arenaMood';
 import { textSalt } from '@/core/cellHash';
+import { ARENA_THEMES, themeForEra, type ArenaTheme } from '@/core/arenaTheme';
 import { depthForFeet } from '@/core/depthSort';
 import { save } from '@/core/services';
-import { ARENA_BACKGROUND, canPaintArena, paintArena, type PaintedArena } from '@/systems/ArenaPainter';
+import { canPaintArena, paintArena, type PaintedArena } from '@/systems/ArenaPainter';
 
 export const TILE = 16;
 export const ROOM_COLS = 30;
@@ -70,24 +71,36 @@ export function buildRoom(scene: Phaser.Scene, template: RoomTemplate, era: Era,
   ];
 
   const yPorta = (PORTA_LINHA + 0.5) * TILE;
-  const arena: PaintedArena | null = canPaintArena(scene)
-    ? paintArena(scene, {
-        tile: TILE,
-        cols: ROOM_COLS,
-        rows: ROOM_ROWS,
-        doorY: yPorta,
-        obstacles: template.obstaculos,
-        salt: textSalt(template.id),
-        steadyLight: save.data.opcoes.reduzirFlashes,
-        mood: arenaMood(depth),
-      })
-    : null;
+  const paintTheme = (theme: ArenaTheme): PaintedArena | null =>
+    canPaintArena(scene, theme)
+      ? paintArena(scene, {
+          tile: TILE,
+          cols: ROOM_COLS,
+          rows: ROOM_ROWS,
+          doorY: yPorta,
+          obstacles: template.obstaculos,
+          salt: textSalt(template.id),
+          steadyLight: save.data.opcoes.reduzirFlashes,
+          mood: arenaMood(depth),
+          theme,
+        })
+      : null;
+  const arenas = new Map<ArenaTheme, PaintedArena | null>();
+  const paintedArenas = (): PaintedArena[] => [...arenas.values()].filter((a): a is PaintedArena => a !== null);
+  const arenaFor = (theme: ArenaTheme, exitOpen: boolean): PaintedArena | null => {
+    if (!arenas.has(theme)) {
+      const painted = paintTheme(theme);
+      painted?.setExitOpen(exitOpen);
+      arenas.set(theme, painted);
+    }
+    return arenas.get(theme) ?? null;
+  };
   const portaEntrada = scene.add.rectangle(TILE / 2, yPorta, TILE, TILE * 2, 0x000000).setDepth(-4);
   const portaSaida = scene.add.rectangle(GAME_WIDTH - TILE / 2, yPorta, TILE, TILE * 2, 0x000000).setDepth(-4);
   const seta = chalkText(scene, GAME_WIDTH - TILE * 2.2, yPorta, '►', { size: 12, color: '#f2c14e' })
     .setOrigin(0.5)
     .setDepth(20);
-  scene.tweens.add({ targets: seta, x: '+=4', duration: 400, yoyo: true, repeat: -1 });
+  const setaNudge = scene.tweens.add({ targets: seta, x: '+=4', duration: 400, yoyo: true, repeat: -1 });
   objetos.push(portaEntrada, portaSaida, seta);
 
   // A zona invade 1 tile do chão, porque o corpo do herói não sai dos limites do mundo.
@@ -104,33 +117,35 @@ export function buildRoom(scene: Phaser.Scene, template: RoomTemplate, era: Era,
     setPortas(abertas) {
       room.portasAbertas = abertas;
       portaSaida.setFillStyle(abertas ? COLORS.dourado : 0x2a1a10);
-      arena?.setExitOpen(abertas);
+      for (const a of paintedArenas()) a.setExitOpen(abertas);
       seta.setVisible(abertas);
     },
     paint(e) {
-      const tiled = arena !== null && e === 'PASSADO';
-      arena?.setVisible(tiled);
+      const arena = arenaFor(themeForEra(e), room.portasAbertas);
+      const tiled = arena !== null;
+      for (const a of paintedArenas()) a.setVisible(a === arena);
       chao.setVisible(!tiled);
       moldura.setVisible(!tiled);
       portaEntrada.setVisible(!tiled);
       portaSaida.setVisible(!tiled);
       if (tiled) {
-        scene.cameras.main.setBackgroundColor(ARENA_BACKGROUND);
+        scene.cameras.main.setBackgroundColor(ARENA_THEMES[themeForEra(e)].backdropColor);
         for (const { r } of rects) r.setFillStyle(0, 0).setStrokeStyle();
         return;
       }
       const p = PELE[e];
       chao.setFillStyle(p.chao);
       moldura.setFillStyle(p.parede);
-      scene.cameras.main.setBackgroundColor(ARENA_BACKGROUND);
+      scene.cameras.main.setBackgroundColor(ARENA_THEMES.passado.backdropColor);
       for (const { r, tipo } of rects) r.setFillStyle(tipo === 'alto' ? p.alto : p.baixo).setStrokeStyle(1, 0x000000, 0.6);
     },
     destroy() {
+      setaNudge.remove();
       for (const c of colliders) c.destroy();
       baixos.destroy(true);
       altos.destroy(true);
       for (const o of objetos) o.destroy();
-      arena?.destroy();
+      for (const a of paintedArenas()) a.destroy();
     },
   };
   room.paint(era);

@@ -3,7 +3,7 @@
 // uma luta passa por aqui. Comportamentos de inimigos e kits dos alunos só falam com a Arena.
 import type { AreaFx, Removable, Segment } from '@/combat/AreaFx';
 import type { AreaFxId } from '@/core/areaFx';
-import { hurtboxFromFeet, rectHitsCircle, type Rect } from '@/core/bodyAnchors';
+import { enemyHurtbox, hurtboxFromFeet, rectHitsCircle, type Rect } from '@/core/bodyAnchors';
 import { depthForAirborne } from '@/core/depthSort';
 import Phaser from 'phaser';
 import { COLORS, TAG_INFO, type Era } from '@/config/constants';
@@ -72,8 +72,8 @@ export interface PlayerShotOpts {
   /** Chamado quando o projétil acaba (alcance, parede ou acerto sem pierce) — frascos, poças. */
   onEnd?: (x: number, y: number) => void;
   visual?: ProjectileVisual;
-  artScale?: number;
   artTint?: number;
+  artScale?: number;
 }
 
 interface ShotData {
@@ -141,6 +141,8 @@ interface Torreta {
 const VEL_RICOCHETE = 220;
 
 const ENEMY_SHOT_RADIUS = 3;
+const SHIELD_BAR_MIN_WIDTH = 8;
+const SHIELD_BAR_ABOVE = 10;
 const ZONE_DEPTH = -3;
 const LASER_DEPTH = 7;
 const LASER_END_DEPTH = 7.1;
@@ -148,6 +150,13 @@ const TURRET_DEPTH = 6;
 const OATH_RADIUS = 64;
 const OATH_DEPTH = -2;
 const REFLECT_DEPTH = 12;
+const DECOY_DEPTH = 9;
+const DECOY_ALPHA = 0.45;
+const DECOY_TINT = 0x9fdcff;
+
+function isReflected(p: Phaser.Physics.Arcade.Image): boolean {
+  return !!(p.getData('shot') as ShotData | undefined)?.refletido;
+}
 
 export class Arena {
   readonly enemies: Phaser.Physics.Arcade.Group;
@@ -179,8 +188,6 @@ export class Arena {
     this.auras = scene.add.graphics().setDepth(4);
     this.aura = new EnemyAura(scene);
     physics.add.collider(this.enemies, this.enemies);
-    physics.add.overlap(this.playerShots, this.enemies, (p, e) => this.onPlayerShot(p as Phaser.Physics.Arcade.Image, e as Enemy));
-    physics.add.overlap(this.enemyShots, this.enemies, (p, e) => this.onReflectedShot(p as Phaser.Physics.Arcade.Image, e as Enemy));
   }
 
   get now(): number {
@@ -252,6 +259,34 @@ export class Arena {
     for (const p of this.enemyShots.getChildren() as Phaser.Physics.Arcade.Image[]) {
       if (!p.active) continue;
       if (rectHitsCircle(hurtbox, p.x, p.y, ENEMY_SHOT_RADIUS)) this.onEnemyShotHero(p);
+    }
+  }
+
+  enemyHurtbox(e: Enemy): Rect {
+    const body = e.body as Phaser.Physics.Arcade.Body;
+    return enemyHurtbox(body.center.x, body.bottom, body.width, body.height);
+  }
+
+  private hitEnemiesWithShots(): void {
+    const enemies = this.ativos();
+    this.hitEnemiesWith(this.playerShots, enemies, (p, e) => this.onPlayerShot(p, e));
+    this.hitEnemiesWith(this.enemyShots, enemies, (p, e) => this.onReflectedShot(p, e), isReflected);
+  }
+
+  private hitEnemiesWith(
+    shots: Phaser.Physics.Arcade.Group,
+    enemies: Enemy[],
+    onHit: (p: Phaser.Physics.Arcade.Image, e: Enemy) => void,
+    accepts: (p: Phaser.Physics.Arcade.Image) => boolean = () => true,
+  ): void {
+    for (const p of shots.getChildren() as Phaser.Physics.Arcade.Image[]) {
+      if (!p.active || !accepts(p)) continue;
+      const radius = (p.body as Phaser.Physics.Arcade.Body).halfWidth;
+      for (const e of enemies) {
+        if (!p.active) break;
+        if (!e.active) continue;
+        if (rectHitsCircle(this.enemyHurtbox(e), p.x, p.y, radius)) onHit(p, e);
+      }
     }
   }
 
@@ -335,6 +370,7 @@ export class Arena {
     const vilao = this.hooks.enemyMods();
     const objeto = e.def.comportamento === 'static';
     e.behavior.onDeath?.(e, this);
+    if (!objeto) e.dropCorpse();
     e.destroy();
 
     if (!objeto && vilao.juramento > 0) {
@@ -361,7 +397,7 @@ export class Arena {
     const dir = o.dir.clone().normalize();
     p.setVelocity(dir.x * o.vel, dir.y * o.vel).setDepth(8).setScale(o.escala ?? 1);
     if (o.cor !== undefined) p.setTint(o.cor);
-    if (o.visual) this.fx.dressProjectile(p, o.visual, o.artScale ?? 1, o.artTint);
+    if (o.visual) this.fx.dressProjectile(p, o.visual, o.artTint, o.artScale);
     const veiculo = o.dano <= 0 && !o.rolar; // frasco: o efeito é no onEnd
     const data: ShotData = {
       dano: o.dano,
@@ -497,7 +533,15 @@ export class Arena {
   /** B14 Sombra no Dash: clone-isca que atrai os inimigos. */
   setDecoy(x: number, y: number, durMs: number): void {
     this.isca?.gfx.destroy();
-    const gfx = this.scene.add.image(x, y, this.hero.texture.key).setAlpha(0.45).setDepth(9).setTint(0x9fdcff);
+    const hero = this.hero;
+    const gfx = this.scene.add
+      .image(x, y, hero.texture.key, hero.frame.name)
+      .setScale(hero.scaleX, hero.scaleY)
+      .setOrigin(hero.originX, hero.originY)
+      .setFlipX(hero.flipX)
+      .setAlpha(DECOY_ALPHA)
+      .setDepth(DECOY_DEPTH)
+      .setTint(DECOY_TINT);
     this.isca = { x, y, ate: this.now + durMs, gfx };
   }
 
@@ -574,6 +618,7 @@ export class Arena {
 
   update(now: number, dt: number): void {
     this.hitHeroWithShots();
+    this.hitEnemiesWithShots();
     this.sortShotsByHeight();
     const vilao = this.hooks.enemyMods();
     for (const e of this.ativos()) {
@@ -638,9 +683,10 @@ export class Arena {
     this.aura.update(enemies, vilao.tags, now);
     for (const e of enemies) {
       if (e.def.comportamento === 'static') continue;
+      const body = e.body as Phaser.Physics.Arcade.Body;
       if (e.escudo > 0) {
-        const w = Math.max(8, e.displayWidth);
-        g.fillStyle(0xb0b0b0, 0.9).fillRect(e.x - w / 2, e.y - e.displayHeight / 2 - 4, w * Math.min(1, e.escudo / (e.hpMax * 0.3 || 1)), 2);
+        const w = Math.max(SHIELD_BAR_MIN_WIDTH, body.width * 1.5);
+        g.fillStyle(0xb0b0b0, 0.9).fillRect(body.center.x - w / 2, body.top - SHIELD_BAR_ABOVE, w * Math.min(1, e.escudo / (e.hpMax * 0.3 || 1)), 2);
       }
     }
   }
