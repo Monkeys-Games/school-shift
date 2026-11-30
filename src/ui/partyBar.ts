@@ -3,6 +3,7 @@ import { COLORS, type Era } from '@/config/constants';
 import { heroAnimPrefix } from '@/core/animations';
 import { CARD_HEIGHT, CARD_WIDTH, cardOrigin, hpLabel, slotState, type Rect, type SlotState } from '@/core/hudLayout';
 import type { HeroId } from '@/data/types';
+import { drawHpFill } from '@/ui/hpFill';
 import { chalkText, INK } from '@/ui/text';
 
 const HUD_ATLAS = 'atlas:hud';
@@ -21,8 +22,6 @@ const LOW_HP_RATIO = 0.3;
 const HP_TONES = { base: 0x4fb06d, light: 0x8fe08a, dark: 0x2f6b3a };
 const LOW_HP_TONES = { base: COLORS.perigo, light: 0xff9a8a, dark: 0x8a2a24 };
 const SEGMENT_EVERY = 8;
-const SEGMENT_COLOR = 0x000000;
-const SEGMENT_ALPHA = 0.35;
 const FALLEN_ALPHA = 0.35;
 const RING_RADIUS = 5;
 const RING_WIDTH = 2;
@@ -140,17 +139,8 @@ export class PartyBar {
   }
 
   private drawFill(card: Card, ratio: number): void {
-    const width = card.bar.width - FILL_INSET.x * 2;
-    const height = BAR_HEIGHT - FILL_INSET.y * 2;
-    const filled = Math.round(width * ratio);
     const tones = ratio < LOW_HP_RATIO ? LOW_HP_TONES : HP_TONES;
-    const g = card.fill.clear();
-    if (filled <= 0) return;
-    g.fillStyle(tones.base).fillRect(0, 0, filled, height);
-    g.fillStyle(tones.light).fillRect(0, 0, filled, 1);
-    g.fillStyle(tones.dark).fillRect(0, height - 1, filled, 1);
-    g.fillStyle(SEGMENT_COLOR, SEGMENT_ALPHA);
-    for (let x = SEGMENT_EVERY; x < filled; x += SEGMENT_EVERY) g.fillRect(x, 0, 1, height);
+    drawHpFill(card.fill, card.bar.width - FILL_INSET.x * 2, BAR_HEIGHT - FILL_INSET.y * 2, ratio, tones, SEGMENT_EVERY);
   }
 
   private applyPortrait(card: Card, id: HeroId, era: string): void {

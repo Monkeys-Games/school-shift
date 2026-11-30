@@ -39,7 +39,7 @@ import { CombatFx } from '@/combat/CombatFx';
 import { CombatJuice } from '@/combat/CombatJuice';
 import { shakeIntensity } from '@/core/combatJuice';
 import { HitStop } from '@/systems/HitStop';
-import { bossHealthFraction } from '@/core/bossHealth';
+import { BossBar } from '@/ui/bossBar';
 import { DebugHeroCycle } from '@/systems/DebugHeroCycle';
 import { PauseOverlay } from '@/ui/pauseOverlay';
 import { returnToTitle } from '@/ui/boardTransition';
@@ -48,6 +48,7 @@ import { relogio } from '@/ui/clock';
 const ENXAME_TAMANHO = 6;
 const HIT_IFRAMES_MS = 250;
 const AMBUSH_SMOKE_RADIUS = 24;
+const BOSS_BAR_Y = 30;
 const AMBUSH_SMOKE_DEPTH = 9;
 const BOUNDS = new Phaser.Geom.Rectangle(TILE, TILE, GAME_WIDTH - TILE * 2, ROOM_ROWS * TILE - TILE * 2);
 
@@ -78,7 +79,7 @@ export class WorldScene extends Phaser.Scene {
   private plan?: SpawnPlan;
   private onda = 0;
   private boss?: Enemy;
-  private bossBar?: Phaser.GameObjects.Container;
+  private bossBar?: BossBar;
   private moldura?: Phaser.GameObjects.Graphics;
   private transitionFx!: TimeTransitionFx;
   private hitStop!: HitStop;
@@ -691,13 +692,7 @@ export class WorldScene extends Phaser.Scene {
   // ------------------------------------------------------------------ chefe
 
   private makeBossBar(nome: string, marcas: number[]): void {
-    const w = 240;
-    const x0 = GAME_WIDTH / 2 - w / 2;
-    const bg = this.add.rectangle(x0, 34, w, 5, 0x000000, 0.7).setOrigin(0, 0.5).setStrokeStyle(1, COLORS.giz);
-    const fill = this.add.rectangle(x0, 34, w, 5, COLORS.perigo).setOrigin(0, 0.5).setName('fill');
-    const tracos = marcas.map((f) => this.add.rectangle(x0 + w * f, 34, 1, 7, COLORS.giz));
-    const label = chalkText(this, GAME_WIDTH / 2, 24, nome, { size: 8, align: 'center', color: INK.perigo }).setOrigin(0.5);
-    this.bossBar = this.add.container(0, 0, [bg, fill, ...tracos, label]).setDepth(60);
+    this.bossBar = new BossBar(this, GAME_WIDTH / 2, BOSS_BAR_Y, nome, marcas);
   }
 
   private requestHitStop(ms: number): void {
@@ -707,9 +702,7 @@ export class WorldScene extends Phaser.Scene {
 
   private updateBossBar(): void {
     if (!this.boss || !this.bossBar) return;
-    const fill = this.bossBar.getByName('fill') as Phaser.GameObjects.Rectangle;
-    fill.width = 240 * bossHealthFraction(this.boss.hp, this.boss.hpMax);
-    fill.setFillStyle(this.boss.invulneravel ? 0x808080 : COLORS.perigo);
+    this.bossBar.update(this.boss.hp, this.boss.hpMax, this.boss.invulneravel, this.era);
   }
 
   // ------------------------------------------------------------------ party (Right Shift)
