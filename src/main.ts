@@ -14,6 +14,8 @@ import { CreditsScene } from '@/scenes/CreditsScene';
 import { initDisplay, initialScaleConfig } from '@/ui/display';
 import { initMusic } from '@/systems/MusicPlayer';
 import { initSfx } from '@/systems/SfxPlayer';
+import { telemetry } from '@/core/services';
+import { TELEMETRY_DUMP_CODE } from '@/core/Telemetry';
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -40,6 +42,9 @@ game.events.once(Phaser.Core.Events.READY, () => {
   canvas.addEventListener('mousedown', (e) => {
     if (e.shiftKey) e.preventDefault(); // evita seleção de texto / abrir link em nova janela
     canvas.focus();
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.code === TELEMETRY_DUMP_CODE && !e.repeat) telemetry.dump();
   });
   window.addEventListener('blur', () => overlay?.classList.add('visible'));
   overlay?.addEventListener('click', () => {

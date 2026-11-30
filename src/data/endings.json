@@ -2,11 +2,11 @@
   {
     "id": "fimDaAula",
     "titulo": "Fim da Aula",
-    "linhas": ["Continua na próxima aula."]
+    "linhas": ["O sinal tocou e a turma foi embora.", "Na lousa, uma rachadura ainda brilha.", "Continua na próxima aula."]
   },
   {
     "id": "derrota",
     "titulo": "A história acabou… por hoje.",
-    "linhas": []
+    "linhas": ["O sinal tocou antes do fim.", "Amanhã a turma continua de onde parou."]
   }
 ]

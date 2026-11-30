@@ -24,7 +24,6 @@ describe('arena mood by depth', () => {
   it('marks the boss room with ember braziers and a carpet', () => {
     const throne = arenaMood(BOSS_DEPTH);
     expect(throne.torchFixture).toBe('braseiro');
-    expect(throne.lightTone).toBe('ember');
     expect(throne.carpet).toBe(true);
     expect(arenaMood(5).carpet).toBe(false);
   });

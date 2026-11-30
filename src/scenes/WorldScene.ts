@@ -9,7 +9,9 @@ import type { PresentMotivo } from '@/core/events';
 import { shuffle } from '@/core/Rng';
 import { activeHeroId } from '@/core/RunState';
 import { bus, input, save, session, type Session } from '@/core/services';
-import { COMBAT_LAYOUTS, ENEMIES, bossFor, enemy, hero, room } from '@/data/content';
+import { formatSeconds } from '@/core/numberFormat';
+import { fillTemplate } from '@/core/textTemplate';
+import { COMBAT_LAYOUTS, ENEMIES, LINES, bossFor, enemy, hero, room } from '@/data/content';
 import { Enemy, type EnemyGroup } from '@/entities/Enemy';
 import type { HeroId } from '@/data/types';
 import type { BuffContexto, BuffWorld } from '@/systems/BuffSystem';
@@ -370,7 +372,7 @@ export class WorldScene extends Phaser.Scene {
     if (plan.virada && i === total - 1) {
       this.virada = true;
       bus.emit('room:tideTurn');
-      this.say('Professor: "E a maré virou!"', INK.dourado);
+      this.say(`Professor: "${LINES.acao.mareVirou}"`, INK.dourado);
     } else if (total > 1) {
       this.say(`Onda ${i + 1}/${total}`);
     }
@@ -441,7 +443,7 @@ export class WorldScene extends Phaser.Scene {
     bus.emit('boss:defeated', { bossId: e.def.id });
     this.updateBossBar();
     this.arena.clear();
-    this.say(`${e.def.arquetipo} foi derrotado!`, INK.dourado);
+    this.say(e.def.derrota ?? e.def.arquetipo, INK.dourado);
     this.hitStop.release();
     this.emTransicao = true;
     this.physics.pause();
@@ -607,7 +609,7 @@ export class WorldScene extends Phaser.Scene {
     if (now < dados.habilidadeProntaEm) {
       if (now - this.avisoRecargaEm > 600) {
         this.avisoRecargaEm = now;
-        this.arena.floatText(this.hero.x, this.hero.y - HERO_CALLOUT_OFFSET_Y, `recarga ${((dados.habilidadeProntaEm - now) / 1000).toFixed(1)}s`, INK.apagado);
+        this.arena.floatText(this.hero.x, this.hero.y - HERO_CALLOUT_OFFSET_Y, fillTemplate(LINES.acao.recarga, { tempo: formatSeconds(dados.habilidadeProntaEm - now) }), INK.apagado);
       }
       return;
     }
@@ -627,8 +629,7 @@ export class WorldScene extends Phaser.Scene {
     if (!this.scene.isActive()) return;
     const synergy = this.s.synergies.definition(id);
     if (!synergy) return;
-    const floatText = (x: number, y: number, text: string, color: string, size: number) => this.arena.floatText(x, y, text, color, size);
-    showSynergyFeedback(this, floatText, this.hero, synergy, save.data.opcoes.reduzirFlashes);
+    showSynergyFeedback(this, this.hero, synergy, save.data.opcoes.reduzirFlashes);
     playSynergyChime(this.sound, level, save.data.opcoes.volume.sfx);
   }
 
@@ -830,7 +831,7 @@ export class WorldScene extends Phaser.Scene {
     this.s.party.desbloquear('transicao');
     this.s.time.send('retornoConcluido', now);
     this.invulUntil = now + BALANCE.timeShift.invulRetornoMs;
-    for (const e of this.arena.ativos()) e.atordoadoAte = Math.max(e.atordoadoAte, now + BALANCE.timeShift.atordoamentoInimigosMs);
+    for (const e of this.arena.ativos()) e.holdStill(BALANCE.timeShift.atordoamentoInimigosMs, now);
     bus.emit('time:returnEnd');
     if (!this.node) this.openMap();
   }
@@ -880,7 +881,6 @@ export class WorldScene extends Phaser.Scene {
         });
       },
       rewind: (segundos) => this.rewind(segundos),
-      announceMoral: (nome) => this.anunciarMoral(nome),
     };
   }
 
@@ -942,18 +942,6 @@ export class WorldScene extends Phaser.Scene {
     this.say('Emboscada!', INK.perigo);
   }
 
-  /** GDD 3.1 Q3, camada 4: balão de giz "MORAL DA HISTÓRIA" + "Ahhh!" da turma. */
-  private anunciarMoral(nome: string): void {
-    const caixa = this.add.container(GAME_WIDTH / 2, 92).setDepth(90);
-    const texto = chalkText(this, 0, 0, `MORAL DA HISTÓRIA:\n"${nome}"`, { size: 9, color: INK.dourado, align: 'center' }).setOrigin(0.5);
-    const fundo = this.add.rectangle(0, 0, texto.width + 16, texto.height + 10, 0x16241d, 0.92).setStrokeStyle(1, COLORS.dourado);
-    const turma = chalkText(this, 0, texto.height / 2 + 10, 'Turma: "Ahhh!"', { size: 7, color: INK.apagado, align: 'center' }).setOrigin(0.5);
-    caixa.add([fundo, texto, turma]);
-    caixa.setScale(0.6).setAlpha(0);
-    this.tweens.add({ targets: caixa, scale: 1, alpha: 1, duration: 200, ease: 'Back.easeOut' });
-    this.tweens.add({ targets: caixa, alpha: 0, delay: 2600, duration: 400, onComplete: () => caixa.destroy() });
-  }
-
   // ------------------------------------------------------------------ util
 
   private get era(): Era {
@@ -974,6 +962,7 @@ export class WorldScene extends Phaser.Scene {
       this.physics.resume();
       this.time.paused = false;
       this.tweens.resumeAll();
+      for (const e of this.arena.ativos()) e.interrupt();
     }
   }
 

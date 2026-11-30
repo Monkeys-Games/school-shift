@@ -1,0 +1,18 @@
+{
+  "dicas": {
+    "move": "move · clique ou {ataque} ataca",
+    "partySwap": "troca de aluno, e quem entra já ataca!",
+    "timeShift": "Giz cheio! Volte para a aula.",
+    "brake": "freia a roleta",
+    "shiftSides": "Esquerda = tempo · Direita = turma"
+  },
+  "teclasDeAderencia": {
+    "abertura": "Muitos Shifts seguidos?",
+    "usar": "Use {usos}",
+    "usarTroca": "{teclas} para trocar",
+    "usarAula": "{teclas} para a aula",
+    "semTecla": "escolha outra tecla para {acoes} em Opções > Controles",
+    "acaoTroca": "trocar de aluno",
+    "acaoAula": "ir para a aula"
+  }
+}

@@ -3,17 +3,18 @@ import Phaser from 'phaser';
 import type { Arena } from '@/combat/Arena';
 import { chalkText, INK } from '@/ui/text';
 import type { Enemy } from '../Enemy';
-import { Combo, Interrupcao, Investida, dist, fugirDe, olharPara } from './common';
+import { Combo, Investida, dist, fugirDe, olharPara } from './common';
+import { InterruptionWatch } from '@/core/interruption';
 import type { EnemyBehavior } from './types';
 
 /** E01 Perseguidor — anda até o aluno; golpe frontal com 0,4 s de telégrafo (brilho na arma). */
 export class Perseguidor implements EnemyBehavior {
   private combo = new Combo({ golpes: 1, windupMs: 400, alcance: 24, meiaAberturaRad: Math.PI / 3 });
   private recuperarAte = 0;
-  private int = new Interrupcao();
+  private int = new InterruptionWatch();
 
   update(e: Enemy, a: Arena, now: number): void {
-    if (this.int.check(now)) this.combo.cancelar(e);
+    if (this.int.check(e)) this.combo.cancelar(e);
     if (this.combo.ativo) {
       if (!this.combo.update(e, a, now)) this.recuperarAte = now + 500;
       return;
@@ -37,10 +38,10 @@ export class Atirador implements EnemyBehavior {
   private proximoTiro = 0;
   private mirandoAte = 0;
   private dir = new Phaser.Math.Vector2();
-  private int = new Interrupcao();
+  private int = new InterruptionWatch();
 
   update(e: Enemy, a: Arena, now: number): void {
-    if (this.int.check(now)) this.mirandoAte = 0;
+    if (this.int.check(e)) this.mirandoAte = 0;
     if (this.proximoTiro === 0) this.proximoTiro = now + 900 + Math.random() * 800;
     const alvo = a.alvo();
     if (this.mirandoAte > 0) {
@@ -78,7 +79,7 @@ export class Investidor implements EnemyBehavior {
   private marcha = 0;
   private proxima = 0;
   private rotulo?: Phaser.GameObjects.Text;
-  private int = new Interrupcao();
+  private int = new InterruptionWatch();
 
   update(e: Enemy, a: Arena, now: number): void {
     if (!this.rotulo) {
@@ -86,7 +87,7 @@ export class Investidor implements EnemyBehavior {
       e.extras.push(this.rotulo);
     }
     this.rotulo.setPosition(e.x, e.y - 12).setText(this.marcha > 0 ? `${this.marcha}ª` : '');
-    if (this.int.check(now) && this.inv.estado === 'mirando') this.inv.cancelar(e);
+    if (this.int.check(e) && this.inv.estado === 'mirando') this.inv.cancelar(e);
     if (this.proxima === 0) this.proxima = now + 1200;
 
     const r = this.inv.update(e, a, now, { vel: 220 * (1 + 0.2 * this.marcha), duracaoMs: 1500, dano: e.danoSaida(now) });
