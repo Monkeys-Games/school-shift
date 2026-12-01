@@ -30,7 +30,7 @@ e as outras duas chamam uma dupla, que entra na hora com a regra da volta do Pre
 abre sempre com a cena da Convergência, que não aparece antes dele.
 
 **Presente com arte (C-12):** cada opção da lousa mostra a medalha da tag, os pontos de Exagero, a palavra-chave sublinhada e, embaixo,
-quem entra e quem sai da party ("entra Jonas · sai Kenji"); com o mouse, quem entra sobe com "▲ entra" em dourado na cabeça e quem sai
+quem entra e quem sai da party ("entra Jonas · sai Kenji"); com o mouse, quem entra ganha contorno dourado e "▲ entra" logo acima da cabeça e quem sai
 fica apagado com "▼ sai" em vermelho; ao escolher, as miniaturas andam até o novo lugar (lousa e carteira), quem sai primeiro, na ordem final,
 na fileira da turma,
 que mostra os alunos de corpo inteiro no traje da era. A roleta tem aro com luzes que andam a cada fatia e piscam ao parar, medalha
