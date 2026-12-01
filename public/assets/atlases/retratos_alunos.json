@@ -1,0 +1,1070 @@
+{
+ "frames": [
+  {
+   "filename": "retrato_cida_passado",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 96
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "retrato_kenji_passado",
+   "frame": {
+    "x": 160,
+    "y": 0,
+    "w": 160,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 96
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "retrato_livia_passado",
+   "frame": {
+    "x": 320,
+    "y": 0,
+    "w": 160,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 96
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "retrato_duda_passado",
+   "frame": {
+    "x": 480,
+    "y": 0,
+    "w": 160,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 96
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "retrato_bene_passado",
+   "frame": {
+    "x": 640,
+    "y": 0,
+    "w": 160,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 96
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "retrato_rafa_passado",
+   "frame": {
+    "x": 800,
+    "y": 0,
+    "w": 160,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 96
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "retrato_tati_passado",
+   "frame": {
+    "x": 960,
+    "y": 0,
+    "w": 160,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 96
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "retrato_jonas_passado",
+   "frame": {
+    "x": 1120,
+    "y": 0,
+    "w": 160,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 96
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "retrato_cida_futuro",
+   "frame": {
+    "x": 0,
+    "y": 96,
+    "w": 160,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 96
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "retrato_kenji_futuro",
+   "frame": {
+    "x": 160,
+    "y": 96,
+    "w": 160,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 96
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "retrato_livia_futuro",
+   "frame": {
+    "x": 320,
+    "y": 96,
+    "w": 160,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 96
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "retrato_duda_futuro",
+   "frame": {
+    "x": 480,
+    "y": 96,
+    "w": 160,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 96
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "retrato_bene_futuro",
+   "frame": {
+    "x": 640,
+    "y": 96,
+    "w": 160,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 96
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "retrato_rafa_futuro",
+   "frame": {
+    "x": 800,
+    "y": 96,
+    "w": 160,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 96
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "retrato_tati_futuro",
+   "frame": {
+    "x": 960,
+    "y": 96,
+    "w": 160,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 96
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "retrato_jonas_futuro",
+   "frame": {
+    "x": 1120,
+    "y": 96,
+    "w": 160,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 96
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "miniatura_cida_passado",
+   "frame": {
+    "x": 0,
+    "y": 192,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "miniatura_cida_passado_caido",
+   "frame": {
+    "x": 32,
+    "y": 192,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "miniatura_kenji_passado",
+   "frame": {
+    "x": 64,
+    "y": 192,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "miniatura_kenji_passado_caido",
+   "frame": {
+    "x": 96,
+    "y": 192,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "miniatura_livia_passado",
+   "frame": {
+    "x": 128,
+    "y": 192,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "miniatura_livia_passado_caido",
+   "frame": {
+    "x": 160,
+    "y": 192,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "miniatura_duda_passado",
+   "frame": {
+    "x": 192,
+    "y": 192,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "miniatura_duda_passado_caido",
+   "frame": {
+    "x": 224,
+    "y": 192,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "miniatura_bene_passado",
+   "frame": {
+    "x": 256,
+    "y": 192,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "miniatura_bene_passado_caido",
+   "frame": {
+    "x": 288,
+    "y": 192,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "miniatura_rafa_passado",
+   "frame": {
+    "x": 320,
+    "y": 192,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "miniatura_rafa_passado_caido",
+   "frame": {
+    "x": 352,
+    "y": 192,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "miniatura_tati_passado",
+   "frame": {
+    "x": 384,
+    "y": 192,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "miniatura_tati_passado_caido",
+   "frame": {
+    "x": 416,
+    "y": 192,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "miniatura_jonas_passado",
+   "frame": {
+    "x": 448,
+    "y": 192,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "miniatura_jonas_passado_caido",
+   "frame": {
+    "x": 480,
+    "y": 192,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "miniatura_cida_futuro",
+   "frame": {
+    "x": 512,
+    "y": 192,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "miniatura_cida_futuro_caido",
+   "frame": {
+    "x": 544,
+    "y": 192,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "miniatura_kenji_futuro",
+   "frame": {
+    "x": 576,
+    "y": 192,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "miniatura_kenji_futuro_caido",
+   "frame": {
+    "x": 608,
+    "y": 192,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "miniatura_livia_futuro",
+   "frame": {
+    "x": 640,
+    "y": 192,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "miniatura_livia_futuro_caido",
+   "frame": {
+    "x": 672,
+    "y": 192,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "miniatura_duda_futuro",
+   "frame": {
+    "x": 704,
+    "y": 192,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "miniatura_duda_futuro_caido",
+   "frame": {
+    "x": 736,
+    "y": 192,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "miniatura_bene_futuro",
+   "frame": {
+    "x": 768,
+    "y": 192,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "miniatura_bene_futuro_caido",
+   "frame": {
+    "x": 800,
+    "y": 192,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "miniatura_rafa_futuro",
+   "frame": {
+    "x": 832,
+    "y": 192,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "miniatura_rafa_futuro_caido",
+   "frame": {
+    "x": 864,
+    "y": 192,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "miniatura_tati_futuro",
+   "frame": {
+    "x": 896,
+    "y": 192,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "miniatura_tati_futuro_caido",
+   "frame": {
+    "x": 928,
+    "y": 192,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "miniatura_jonas_futuro",
+   "frame": {
+    "x": 960,
+    "y": 192,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   },
+   "duration": 1000
+  },
+  {
+   "filename": "miniatura_jonas_futuro_caido",
+   "frame": {
+    "x": 992,
+    "y": 192,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   },
+   "duration": 1000
+  }
+ ],
+ "meta": {
+  "app": "art/tools/gerar_retratos.py",
+  "image": "retratos_alunos.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 1280,
+   "h": 224
+  },
+  "scale": "1"
+ }
+}

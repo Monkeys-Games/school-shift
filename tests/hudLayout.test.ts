@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { VIEW_HEIGHT, VIEW_WIDTH } from '@/config/constants';
 import { computeLayout } from '@/core/displayLayout';
 import { CARD_HEIGHT, CARD_WIDTH, cardOrigin, FRAME_BORDER, framedSpan, hpLabel, hudRegions, slotState, type Rect } from '@/core/hudLayout';
-import { partyBuffLines, villainLines, MAX_LIST_LINES } from '@/core/hudLists';
+import { BUFF_TILE, buffTileOrigins, hiddenTilesLabel, MAX_BUFF_TILES, MAX_LIST_LINES, stackLabel, timedBuffLines, villainLines } from '@/core/hudLists';
 
 const ARENA = { left: 0, top: -48, right: 480, bottom: 272 };
 const regions = hudRegions(ARENA);
@@ -35,6 +35,11 @@ describe('hudRegions', () => {
   it('keeps the HUD regions from overlapping each other', () => {
     const list = Object.values(regions);
     for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) expect(overlaps(list[i], list[j])).toBe(false);
+  });
+
+  it('keeps the bottom strip panels inside the framed view', () => {
+    const bottom = framedSpan(ARENA).bottom;
+    for (const block of [regions.timeBlock, regions.partyStrip, regions.skillBlock]) expect(block.y + block.height).toBeLessThanOrEqual(bottom);
   });
 
   it('puts the time block on the left and the skill block on the right of the party strip', () => {
@@ -77,24 +82,38 @@ describe('hpLabel', () => {
 });
 
 describe('buff lists', () => {
-  it('lists timed buffs first with their seconds, then permanent buffs with stacks', () => {
-    const lines = partyBuffLines([{ nome: 'Foco', pilhas: 2 }], [{ nome: 'Canção', pilhas: 1, restaMs: 3200 }]);
-    expect(lines).toEqual(['Turma', 'Canção 3,2 s', 'Foco ×2']);
+  it('lists timed buffs with their seconds left', () => {
+    expect(timedBuffLines([{ nome: 'Canção', pilhas: 2, restaMs: 3200 }])).toEqual(['Canção ×2 3,2 s']);
+    expect(timedBuffLines([])).toEqual([]);
   });
 
-  it('puts party notes such as free swaps above the buffs', () => {
-    expect(partyBuffLines([{ nome: 'Foco', pilhas: 1 }], [], ['Refrão: 2 trocas livres'])).toEqual(['Turma', 'Refrão: 2 trocas livres', 'Foco']);
-  });
-
-  it('hides the party list when there are no buffs', () => {
-    expect(partyBuffLines([], [])).toEqual([]);
-  });
-
-  it('caps a long party list with a counter', () => {
-    const many = Array.from({ length: 14 }, (_, i) => ({ nome: `B${i}`, pilhas: 1 }));
-    const lines = partyBuffLines(many, []);
-    expect(lines).toHaveLength(MAX_LIST_LINES + 1);
+  it('caps a long timed list with a counter', () => {
+    const many = Array.from({ length: 14 }, (_, i) => ({ nome: `B${i}`, pilhas: 1, restaMs: 1000 }));
+    const lines = timedBuffLines(many);
+    expect(lines).toHaveLength(MAX_LIST_LINES);
     expect(lines.at(-1)).toBe('+5');
+  });
+
+  it('shows the stack count only when a buff stacked', () => {
+    expect(stackLabel(1)).toBe('');
+    expect(stackLabel(3)).toBe('×3');
+  });
+
+  it('lays buff tiles in rows that fit the column', () => {
+    const origins = buffTileOrigins(4, 64);
+    const step = BUFF_TILE.width + BUFF_TILE.gap;
+    expect(origins.map((o) => o.x)).toEqual([0, step, step * 2, 0]);
+    expect(origins[3].y).toBe(BUFF_TILE.height + BUFF_TILE.gap);
+  });
+
+  it('keeps at least one tile per row in a narrow column', () => {
+    expect(buffTileOrigins(2, 5).map((o) => o.x)).toEqual([0, 0]);
+  });
+
+  it('caps the tiles and counts the hidden buffs', () => {
+    expect(buffTileOrigins(MAX_BUFF_TILES + 4, 64)).toHaveLength(MAX_BUFF_TILES);
+    expect(hiddenTilesLabel(MAX_BUFF_TILES + 4)).toBe('+4');
+    expect(hiddenTilesLabel(3)).toBe('');
   });
 
   it('shows the four most recent villain buffs and counts the rest', () => {

@@ -4,6 +4,7 @@ import { nonShiftKeys, preferShiftKeys } from './keyBindings';
 import { keyLabel, keysLabel } from './keyNames';
 import type { OnboardingHint } from './onboarding';
 import { fillTemplate } from './textTemplate';
+import { tr } from '@/core/i18n';
 
 export type HintAnchor = 'left' | 'center' | 'right';
 
@@ -49,8 +50,8 @@ export function stickyKeysTip(binds: Binds): string {
   const missing = [swap.length === 0 ? STICKY_KEYS.acaoTroca : null, time.length === 0 ? STICKY_KEYS.acaoAula : null].filter(
     (action): action is string => action !== null,
   );
-  const useText = uses.length > 0 ? fillTemplate(STICKY_KEYS.usar, { usos: uses.join(' e ') }) : '';
-  const optionsText = missing.length > 0 ? fillTemplate(STICKY_KEYS.semTecla, { acoes: missing.join(' e ') }) : '';
-  const advice = [useText, optionsText].filter((part) => part !== '').join(' e ');
+  const useText = uses.length > 0 ? fillTemplate(STICKY_KEYS.usar, { usos: uses.join(` ${tr('e')} `) }) : '';
+  const optionsText = missing.length > 0 ? fillTemplate(STICKY_KEYS.semTecla, { acoes: missing.join(` ${tr('e')} `) }) : '';
+  const advice = [useText, optionsText].filter((part) => part !== '').join(` ${tr('e')} `);
   return `${STICKY_KEYS.abertura} ${advice.charAt(0).toUpperCase()}${advice.slice(1)}.`;
 }

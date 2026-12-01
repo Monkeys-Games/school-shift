@@ -1,10 +1,11 @@
 import type { Offset } from '@/core/enemyAura';
+import { tr } from '@/core/i18n';
 
 export const MORAL_BALLOON_ANIM = 'fx14_balao_moral';
 export const MORAL_BALLOON_WIDTH = 160;
 export const MORAL_BALLOON_HEIGHT = 32;
 export const MORAL_BALLOON_TAIL = { width: 8, height: 6 } as const;
-export const MORAL_BALLOON_TITLE = 'MORAL DA HISTÓRIA:';
+export const MORAL_BALLOON_TITLE = tr('MORAL DA HISTÓRIA:');
 export const MORAL_BALLOON_SCRIBBLE_STEPS = 5;
 
 export const MORAL_BALLOON_TIMING = {

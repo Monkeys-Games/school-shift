@@ -7,6 +7,7 @@ import { CREDITS } from '@/data/content';
 import type { CreditDef } from '@/data/types';
 import { chalkText, INK } from '@/ui/text';
 import { enterFromBoard, leaveToTitle } from '@/ui/boardTransition';
+import { tr } from '@/core/i18n';
 
 export const MONKEYS_LOGO_KEY = 'monkeys-logo';
 export const MONKEYS_LOGO_PATH = 'assets/ui/monkeys_logo.png';
@@ -55,8 +56,8 @@ export class CreditsScene extends Phaser.Scene {
 
     chalkText(this, cx, STUDIO_Y, 'Monkeys Games', { size: 13, align: 'center', color: INK.dourado }).setOrigin(0.5);
     this.drawTeam(CREDITS);
-    chalkText(this, cx, THANKS_Y, '★  Obrigado por jogar!  ★', { size: 10, align: 'center', color: INK.dourado }).setOrigin(0.5);
-    chalkText(this, cx, PROMPT_Y, 'Enter / Esc / clique — voltar', { size: 8, align: 'center', color: INK.apagado }).setOrigin(0.5);
+    chalkText(this, cx, THANKS_Y, tr('★  Obrigado por jogar!  ★'), { size: 10, align: 'center', color: INK.dourado }).setOrigin(0.5);
+    chalkText(this, cx, PROMPT_Y, tr('Enter / Esc / clique — voltar'), { size: 8, align: 'center', color: INK.apagado }).setOrigin(0.5);
 
     enterFromBoard(this);
     this.bindBack();

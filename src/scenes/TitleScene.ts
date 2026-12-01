@@ -6,6 +6,7 @@ import { zoomIntoBoard, zoomOutOfBoard, type TitleMenuItem, type TitleSceneData 
 import { MenuList } from '@/ui/menu';
 import { chalkText } from '@/ui/text';
 import { drawChalkPanel, drawTitleBackdrop } from '@/ui/titleBackdrop';
+import { tr } from '@/core/i18n';
 
 const GAME_TITLE = 'School Shift';
 const BOARD_CENTER = { x: 242, y: 25 } as const;
@@ -35,9 +36,9 @@ export class TitleScene extends Phaser.Scene {
       MENU_PANEL.x,
       MENU_TOP_Y,
       [
-        { label: () => 'Começar a aula', onConfirm: () => this.enterBoard(() => this.startClass()) },
-        { label: () => 'Opções', onConfirm: () => this.enterBoard(() => openOptions(this)) },
-        { label: () => 'Créditos', onConfirm: () => this.enterBoard(() => this.scene.start(SCENE_KEYS.credits)) },
+        { label: () => tr('Começar a aula'), onConfirm: () => this.enterBoard(() => this.startClass()) },
+        { label: () => tr('Opções'), onConfirm: () => this.enterBoard(() => openOptions(this)) },
+        { label: () => tr('Créditos'), onConfirm: () => this.enterBoard(() => this.scene.start(SCENE_KEYS.credits)) },
       ],
       { size: 10, spacing: MENU_SPACING, width: MENU_PANEL.width - 8 },
     );

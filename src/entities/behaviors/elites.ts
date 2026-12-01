@@ -6,6 +6,7 @@ import type { Enemy } from '../Enemy';
 import { Combo, Investida, dist, fugirDe, olharPara } from './common';
 import { InterruptionWatch } from '@/core/interruption';
 import type { EnemyBehavior } from './types';
+import { tr } from '@/core/i18n';
 
 const SPIN_ACTION = 'spin';
 const MORPH_ACTION = 'morph';
@@ -103,7 +104,7 @@ export class Metamorfo implements EnemyBehavior {
       this.startMorph(e);
       e.setBaseTint(this.forma === 'B' && !e.hasArt() ? 0xff7a7a : null);
       e.setPlaceholderScale(this.forma === 'B' ? 2.1 : 1.8);
-      a.floatText(e.x, e.y - 18, 'vulnerável!', INK.dourado);
+      a.floatText(e.x, e.y - 18, tr('vulnerável!'), INK.dourado);
       this.inv.cancelar(e);
       this.mirandoAte = 0;
     }

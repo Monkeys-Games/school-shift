@@ -1,7 +1,6 @@
 import Phaser from 'phaser';
 import { BALANCE } from '@/config/balance';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH, SCENE_KEYS, type Era } from '@/config/constants';
-import { countLabel } from '@/core/countLabel';
 import { Subscriptions } from '@/core/EventBus';
 import type { ShiftDenyReason } from '@/core/events';
 import { formatSeconds } from '@/core/numberFormat';
@@ -15,7 +14,8 @@ import type { HeroId, SynergyLevel } from '@/data/types';
 import { discoveryToastText, highestDiscoveryLevel, type SynergyDiscovery } from '@/core/synergyJournal';
 import { relogio } from '@/ui/clock';
 import { framedSpan, hudRegions, type Rect } from '@/core/hudLayout';
-import { partyBuffLines, villainLines } from '@/core/hudLists';
+import { hiddenTilesLabel, MAX_BUFF_TILES, PARTY_BUFFS_TITLE, timedBuffLines, villainLines } from '@/core/hudLists';
+import { BuffGrid, type BuffTileEntry } from '@/ui/buffGrid';
 import { ARENA_BOX } from '@/systems/RoomBuilder';
 import { setContentSpan } from '@/ui/display';
 import { PartyBar, type SlotView } from '@/ui/partyBar';
@@ -23,6 +23,7 @@ import { drawKeycapHint } from '@/ui/keycapHint';
 import { showMoralBalloon } from '@/ui/moralBalloon';
 import { SYNERGY_LEVEL_STYLE } from '@/ui/synergyFeedback';
 import { chalkText, INK } from '@/ui/text';
+import { tr } from '@/core/i18n';
 
 const SYNERGY_LINK_LIFT_Y = 18;
 const SYNERGY_LINK_HOLD_MS = 500;
@@ -37,28 +38,22 @@ const HINT_POSITION: Record<HintAnchor, { x: number; y: number }> = {
 };
 
 const DENY_TEXT: Partial<Record<ShiftDenyReason, string>> = {
-  gizInsuficiente: 'Giz insuficiente',
-  arenaChefe: 'Não dá pra sair da arena do chefe!',
+  gizInsuficiente: tr('Giz insuficiente'),
+  arenaChefe: tr('Não dá pra sair da arena do chefe!'),
 };
 
-/**
- * HUD de ação (GDD 14.2) — espelha o teclado: TEMPO à esquerda (Left Shift), PARTY à direita
- * (Right Shift). Roda em paralelo à WorldScene e é redesenhada a cada quadro a partir do RunState.
- */
 const REGIONS = hudRegions(ARENA_BOX);
 const GIZ_BAR_WIDTH = 52;
 const GIZ_BAR_HEIGHT = 6;
 const PANEL_PADDING = 3;
+const STRIP_INSET = 1;
 const PANEL_CORNER = 6;
 const LIST_GAP = 10;
+const LIST_ROW_GAP = 2;
 const HUD_ATLAS = 'atlas:hud';
 const MORAL_BALLOON_ANCHOR = { x: GAME_WIDTH / 2, y: 92 } as const;
 const MORAL_BALLOON_DEPTH = 90;
 const ACTION_LINES = LINES.acao;
-
-function freeSwapsLabel(count: number): string {
-  return fillTemplate(ACTION_LINES.refrao, { trocas: countLabel(count, ACTION_LINES.trocaLivre, ACTION_LINES.trocasLivres) });
-}
 
 export class HudScene extends Phaser.Scene {
   private s!: Session;
@@ -71,8 +66,11 @@ export class HudScene extends Phaser.Scene {
   private toast!: Phaser.GameObjects.Text;
   private party!: PartyBar;
   private panels: { panel: Phaser.GameObjects.NineSlice; parts: () => Phaser.GameObjects.Components.GetBounds[] }[] = [];
+  private stripPanels: Phaser.GameObjects.NineSlice[] = [];
   private habilidade!: Phaser.GameObjects.Text;
   private partyBuffs!: Phaser.GameObjects.Text;
+  private partyTitle!: Phaser.GameObjects.Text;
+  private buffGrid!: BuffGrid;
   private lastDenyAt = -Infinity;
   private pendingDiscoveries: SynergyDiscovery[] = [];
   private timeKeysLabel!: Phaser.GameObjects.Text;
@@ -88,6 +86,7 @@ export class HudScene extends Phaser.Scene {
   create(): void {
     this.s = session();
     this.panels = [];
+    this.stripPanels = [];
     setContentSpan(this, framedSpan(ARENA_BOX));
     this.pendingDiscoveries = [];
     this.onboardingHint = undefined;
@@ -104,26 +103,27 @@ export class HudScene extends Phaser.Scene {
     const skillPanel = this.makePanel();
     this.info = chalkText(this, left.x, left.y, '', { size: 7 }).setWordWrapWidth(left.width);
     this.vilao = chalkText(this, left.x, left.y, '', { size: 7, color: INK.perigo }).setWordWrapWidth(left.width);
+    this.partyTitle = chalkText(this, right.x, right.y, '', { size: 7, color: INK.dourado });
+    this.buffGrid = new BuffGrid(this);
     this.partyBuffs = chalkText(this, right.x, right.y, '', { size: 7, color: INK.dourado }).setWordWrapWidth(right.width);
 
-    this.gizIcon = chalkText(this, time.x + PANEL_PADDING, time.y, '◷', { size: 8 });
-    this.timeKeysLabel = chalkText(this, time.x + 14, time.y + 1, '', { size: 6, color: INK.apagado });
-    const barY = time.y + time.height - GIZ_BAR_HEIGHT;
-    const gizFrame = this.add.rectangle(time.x + PANEL_PADDING, barY, GIZ_BAR_WIDTH + 2, GIZ_BAR_HEIGHT + 2, 0x000000, 0.6).setOrigin(0, 0.5).setStrokeStyle(1, COLORS.giz);
+    this.gizIcon = chalkText(this, time.x + PANEL_PADDING, time.y + STRIP_INSET, '◷', { size: 8 });
+    this.timeKeysLabel = chalkText(this, time.x + 14, time.y + STRIP_INSET + 1, '', { size: 6, color: INK.apagado });
+    const barY = time.y + time.height - GIZ_BAR_HEIGHT - STRIP_INSET;
+    this.add.rectangle(time.x + PANEL_PADDING, barY, GIZ_BAR_WIDTH + 2, GIZ_BAR_HEIGHT + 2, 0x000000, 0.6).setOrigin(0, 0.5).setStrokeStyle(1, COLORS.giz);
     this.gizBar = this.add.rectangle(time.x + PANEL_PADDING + 1, barY, 0, GIZ_BAR_HEIGHT, COLORS.giz).setOrigin(0, 0.5);
     this.gizLabel = chalkText(this, time.x + PANEL_PADDING + GIZ_BAR_WIDTH + 5, barY, '', { size: 7 }).setOrigin(0, 0.5);
 
     this.party = new PartyBar(this, BALANCE.party.tamanho);
-    this.habilidade = chalkText(this, skill.x + skill.width - PANEL_PADDING, skill.y, '', { size: 6, color: INK.azul, align: 'right' }).setOrigin(1, 0);
-    this.swapKeysLabel = chalkText(this, skill.x + skill.width - PANEL_PADDING, skill.y + skill.height, '', { size: 6, color: INK.apagado }).setOrigin(1, 1);
+    this.habilidade = chalkText(this, skill.x + skill.width - PANEL_PADDING, skill.y + STRIP_INSET, '', { size: 6, color: INK.azul, align: 'right' }).setOrigin(1, 0);
+    this.swapKeysLabel = chalkText(this, skill.x + skill.width - PANEL_PADDING, skill.y + skill.height - STRIP_INSET, '', { size: 6, color: INK.apagado }).setOrigin(1, 1);
 
     this.panels = [
       { panel: infoPanel, parts: () => [this.info] },
       { panel: villainPanel, parts: () => [this.vilao] },
-      { panel: buffsPanel, parts: () => [this.partyBuffs] },
-      { panel: timePanel, parts: () => [this.gizIcon, this.timeKeysLabel, gizFrame, this.gizLabel] },
-      { panel: skillPanel, parts: () => [this.habilidade, this.swapKeysLabel] },
+      { panel: buffsPanel, parts: () => [this.partyTitle, this.buffGrid.area, this.partyBuffs] },
     ];
+    this.stripPanels = [placePanel(timePanel, time), placePanel(skillPanel, skill)];
     this.toast = chalkText(this, GAME_WIDTH / 2, 58, '', { size: 9, color: INK.dourado, align: 'center' }).setOrigin(0.5).setAlpha(0);
 
     this.subs.add(bus.on('time:shiftDenied', ({ reason }) => this.onDenied(reason)));
@@ -151,15 +151,15 @@ export class HudScene extends Phaser.Scene {
     this.gizBar.width = GIZ_BAR_WIDTH * pct;
     const cheio = giz.cheio;
     this.gizBar.setFillStyle(cheio ? COLORS.dourado : COLORS.giz);
-    this.gizLabel.setText(cheio ? 'PRONTO!' : `${run.giz}`);
+    this.gizLabel.setText(cheio ? tr('PRONTO!') : `${run.giz}`);
     this.gizLabel.setColor(cheio ? INK.dourado : INK.giz);
     this.gizLabel.setAlpha(cheio ? 0.6 + 0.4 * Math.sin(time / 120) : 1);
 
     const ativoId = run.party[run.ativo];
     const resto = run.heroes[ativoId].habilidadeProntaEm - time;
     const nome = hero(ativoId).habilidade.nome;
-    this.habilidade.setText(`${this.skillKeys} · ${nome}
-${resto > 0 ? formatSeconds(resto) : 'pronta ✓'}`);
+    const livres = party.trocasLivres > 0 ? ` · ${fillTemplate(ACTION_LINES.refraoCurto, { trocas: party.trocasLivres })}` : '';
+    this.habilidade.setText(`${this.skillKeys} · ${nome}\n${resto > 0 ? formatSeconds(resto) : tr('pronta ✓')}${livres}`);
     this.habilidade.setColor(resto > 0 ? INK.apagado : INK.azul);
 
     const cd = party.cooldownRestante(time);
@@ -172,17 +172,30 @@ ${resto > 0 ? formatSeconds(resto) : 'pronta ✓'}`);
     this.party.update(views, era, REGIONS.partyStrip);
 
     const eraName = era === 'FUTURO' ? 'Neo-Aurora' : 'Aurora';
-    const camada = run.camada >= 6 ? 'chefe' : `camada ${run.camada}/5`;
-    this.info.setText([`Cap. ${run.capitulo}`, eraName, camada, `◷ ${relogio(run.capitulo, run.camada)}`, `notas ${run.notas}`].join('\n'));
+    const camada = run.camada >= 6 ? tr('chefe') : fillTemplate(tr('camada {n}/5'), { n: run.camada });
+    this.info.setText([fillTemplate(tr('Cap. {n}'), { n: run.capitulo }), eraName, camada, `◷ ${relogio(run.capitulo, run.camada)}`, fillTemplate(tr('notas {n}'), { n: run.notas })].join('\n'));
 
     const villain = run.enemyBuffs.map((b) => ENEMY_BUFFS.find((e) => e.id === b.id)?.nome ?? b.id);
     this.vilao.setText(villainLines(villain).join('\n'));
     this.vilao.setY(this.info.y + this.info.height + LIST_GAP);
 
-    const permanent = Object.entries(run.buffs).map(([id, pilhas]) => ({ nome: buff(id)?.nome ?? id, pilhas }));
-    const notes = party.trocasLivres > 0 ? [freeSwapsLabel(party.trocasLivres)] : [];
-    this.partyBuffs.setText(partyBuffLines(permanent, this.s.buffs.temporariosAtivos(), notes).join('\n'));
+    this.updatePartyBuffs();
     this.fitPanels(era);
+  }
+
+  private updatePartyBuffs(): void {
+    const right = REGIONS.rightColumn;
+    const permanent = Object.entries(this.s.run.buffs).flatMap(([id, pilhas]): BuffTileEntry[] => {
+      const def = buff(id);
+      return def ? [{ id, tag: def.tag, pilhas }] : [];
+    });
+    const timed = timedBuffLines(this.s.buffs.temporariosAtivos());
+    const hasBuffs = permanent.length > 0 || timed.length > 0;
+    this.partyTitle.setText(hasBuffs ? PARTY_BUFFS_TITLE : '');
+    const gridTop = right.y + (hasBuffs ? this.partyTitle.height + LIST_ROW_GAP : 0);
+    const gridHeight = this.buffGrid.update(permanent.slice(0, MAX_BUFF_TILES), right.x, gridTop, right.width);
+    const below = [hiddenTilesLabel(permanent.length), ...timed].filter((line) => line !== '');
+    this.partyBuffs.setY(gridTop + gridHeight + (gridHeight > 0 ? LIST_ROW_GAP : 0)).setText(below.join('\n'));
   }
 
   private makePanel(): Phaser.GameObjects.NineSlice {
@@ -192,6 +205,7 @@ ${resto > 0 ? formatSeconds(resto) : 'pronta ✓'}`);
   private fitPanels(era: Era): void {
     const frame = `hud_panel_${era === 'FUTURO' ? 'futuro' : 'passado'}`;
     for (const { panel, parts } of this.panels) wrapPanel(panel, frame, parts());
+    for (const panel of this.stripPanels) panel.setFrame(frame);
   }
 
   private linkPortraits(heroes: readonly HeroId[], level: SynergyLevel): void {
@@ -237,8 +251,8 @@ ${resto > 0 ? formatSeconds(resto) : 'pronta ✓'}`);
 
   private refreshKeyLabels(): void {
     const binds = activeBinds();
-    this.timeKeysLabel.setText(`${keysLabel(binds.timeShift)} · aula`.toUpperCase());
-    this.swapKeysLabel.setText(`${keysLabel(binds.partySwap)} · trocar`.toUpperCase());
+    this.timeKeysLabel.setText(`${keysLabel(binds.timeShift)} · ${tr('aula')}`.toUpperCase());
+    this.swapKeysLabel.setText(`${keysLabel(binds.partySwap)} · ${tr('trocar')}`.toUpperCase());
     this.skillKeys = keysLabel(binds.skill);
   }
 
@@ -271,6 +285,10 @@ ${resto > 0 ? formatSeconds(resto) : 'pronta ✓'}`);
   }
 }
 
+function placePanel(panel: Phaser.GameObjects.NineSlice, region: Rect): Phaser.GameObjects.NineSlice {
+  return panel.setPosition(region.x, region.y).setSize(region.width, region.height);
+}
+
 function wrapPanel(panel: Phaser.GameObjects.NineSlice, frame: string, parts: Phaser.GameObjects.Components.GetBounds[]): void {
   const bounds = parts.filter((part) => !isEmptyText(part)).map((part) => part.getBounds());
   if (bounds.length === 0) {
@@ -283,5 +301,6 @@ function wrapPanel(panel: Phaser.GameObjects.NineSlice, frame: string, parts: Ph
 }
 
 function isEmptyText(part: Phaser.GameObjects.Components.GetBounds): boolean {
+  if (part instanceof Phaser.GameObjects.Rectangle) return !part.visible;
   return part instanceof Phaser.GameObjects.Text && part.text === '';
 }

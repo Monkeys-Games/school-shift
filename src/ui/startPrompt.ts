@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '@/config/constants';
 import { chalkText } from '@/ui/text';
+import { tr } from '@/core/i18n';
 
-const PROMPT_TEXT = 'Clique para começar a aula';
+const PROMPT_TEXT = tr('Clique para começar a aula');
 const PROMPT_SIZE = 10;
 const PULSE_MS = 700;
 const PULSE_MIN_ALPHA = 0.35;

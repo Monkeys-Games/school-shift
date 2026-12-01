@@ -1,4 +1,7 @@
-const DECIMAL_SEPARATOR = ',';
+import { currentLocale } from '@/core/i18n';
+import { decimalSeparator } from '@/core/locale';
+
+const DECIMAL_SEPARATOR = decimalSeparator(currentLocale());
 const MS_PER_SECOND = 1000;
 
 export function formatDecimal(value: number, maxFractionDigits = 2): string {

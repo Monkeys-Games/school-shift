@@ -211,6 +211,15 @@ requireTexts('lines.json', readObject('lines.json'), {
   'presente.salvoPeloSinal': [],
   'presente.dupla': ['a', 'b', 'x', 'y'],
   'presente.freioRoleta': [],
+  'presente.cartasGanhas': ['cartas'],
+  'presente.turmaGanhou': [],
+  'presente.vilaoGanhou': [],
+  'presente.guardarCartas': ['teclas'],
+  'presente.previaEntra': ['nomes'],
+  'presente.previaEntram': ['nomes'],
+  'presente.previaSai': ['nomes'],
+  'presente.previaSaem': ['nomes'],
+  'presente.previaMesmaTurma': [],
   'acao.mareVirou': [],
   'acao.reacaoMoral': [],
   'acao.gizEsfarelou': ['giz'],
@@ -218,6 +227,7 @@ requireTexts('lines.json', readObject('lines.json'), {
   'acao.refrao': ['trocas'],
   'acao.trocaLivre': [],
   'acao.trocasLivres': [],
+  'acao.refraoCurto': ['trocas'],
 });
 
 const MAP_NODE_TYPES = ['combate', 'elite', 'evento', 'loja', 'recreio', 'salaDeAula', 'chefe'];

@@ -6,6 +6,7 @@ import type { Enemy } from '../Enemy';
 import { Combo, Investida, dist, fugirDe, olharPara } from './common';
 import { InterruptionWatch } from '@/core/interruption';
 import type { EnemyBehavior } from './types';
+import { tr } from '@/core/i18n';
 
 const CAST_ACTION = 'cast';
 const FUSE_ACTION = 'fuse';
@@ -98,7 +99,7 @@ export class Investidor implements EnemyBehavior {
     if (r === 'mirando' || r === 'correndo') return;
     if (r === 'bateu' || r === 'fim') {
       this.marcha = Math.min(3, this.marcha + 1);
-      a.floatText(e.x, e.y - 14, 'marcha!', INK.perigo);
+      a.floatText(e.x, e.y - 14, tr('marcha!'), INK.perigo);
       if (r === 'bateu') e.atordoar(1500, now);
       this.proxima = now + 1200;
       return;

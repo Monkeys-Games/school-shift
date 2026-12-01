@@ -9,6 +9,7 @@ import { MAP_TEXTS } from '@/data/content';
 import { NODE_ICONS, nextChoices, type MapNode, type NodeType } from '@/systems/MapGenerator';
 import { relogio } from '@/ui/clock';
 import { chalkText, INK } from '@/ui/text';
+import { tr } from '@/core/i18n';
 
 const COR_TIPO: Record<NodeType, number> = {
   combate: 0xf2efe6,
@@ -64,8 +65,8 @@ export class MapScene extends Phaser.Scene {
     this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x2a2420);
     this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH - 16, GAME_HEIGHT - 16, COLORS.lousa).setStrokeStyle(4, COLORS.lousaBorda);
     const era = run.era === 'FUTURO' ? 'Neo-Aurora' : 'Aurora';
-    chalkText(this, 16, 12, `Cap. ${run.capitulo} · ${era} · mapa`, { size: 9, color: INK.dourado });
-    chalkText(this, GAME_WIDTH - 16, 12, `◷ ${relogio(run.capitulo, run.camada)}   Notas ${run.notas}   Giz ${run.giz}`, { size: 8 }).setOrigin(1, 0);
+    chalkText(this, 16, 12, fillTemplate(tr('Cap. {n} · {era} · mapa'), { n: run.capitulo, era }), { size: 9, color: INK.dourado });
+    chalkText(this, GAME_WIDTH - 16, 12, fillTemplate(tr('◷ {hora}   Notas {notas}   Giz {giz}'), { hora: relogio(run.capitulo, run.camada), notas: run.notas, giz: run.giz }), { size: 8 }).setOrigin(1, 0);
     this.info = chalkText(this, GAME_WIDTH / 2, GAME_HEIGHT - 34, '', { size: 8, align: 'center', color: INK.apagado }).setOrigin(0.5);
     chalkText(this, GAME_WIDTH / 2, GAME_HEIGHT - 20, MAP_TEXTS.instrucao, { size: 8, align: 'center' }).setOrigin(0.5);
 

@@ -26,6 +26,8 @@ export const SFX = {
   rouletteTick: { gddId: 'SFX10', zzfx: [0.8, 0.04, 650, 0, 0, 0.025, 1, 1, -15, 0, 0, 0, 0, 0.1, 0, 0, 0, 1, 0, 0, -1500] },
   rouletteBrake: { gddId: 'SFX11', zzfx: [0.2, 0.05, 100, 0.03, 0.12, 0.35, 4, 1, 0, 0, 0, 0, 0.07, 0, 0, 0, 0, 0.6, 0, 0.35, -1400] },
   rouletteStop: { gddId: 'SFX12', zzfx: [0.8, 0, 880, 0, 0.06, 0.4, 1, 1, 0, 0, 440, 0.08, 0, 0, 0, 0, 0.1, 0.5, 0.02, 0, 0] },
+  villainCard: { gddId: 'SFX13', zzfx: [0.7, 0, 110, 0.01, 0.15, 0.45, 1, 1, -0.5, 0, -7, 0.1, 0, 0.2, 2, 0, 0, 0.6, 0.05, 0, -800] },
+  cardFlip: { gddId: 'SFX14', zzfx: [0.5, 0.1, 900, 0, 0.01, 0.06, 4, 1, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0.6, 0.02, 0, 1500], minGapMs: 40 },
   shieldWhoosh: { gddId: 'SFX22', zzfx: [0.8, 0.08, 220, 0.03, 0.04, 0.12, 1, 1, 3, 0, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, -1200], minGapMs: 40 },
   shieldThump: { gddId: 'SFX22', zzfx: [0.9, 0.05, 140, 0, 0.01, 0.09, 1, 1, -4, 0, 0, 0, 0, 0.4, 0, 0, 0, 1, 0, 0, -900], minGapMs: 40 },
   plasmaBash: { gddId: 'SFX23', zzfx: [0.6, 0.05, 120, 0.01, 0.05, 0.12, 5, 0.3, 6, 0, 0, 0, 0.03, 0.3, 0, 0, 0, 1, 0, 0.5, -1500], minGapMs: 40 },
@@ -168,6 +170,7 @@ export class SfxRouter {
     on('roulette:tick', ({ speed }) => this.onRouletteTick(speed));
     on('roulette:brake', () => this.fire('rouletteBrake'));
     on('roulette:stopped', () => this.fire('rouletteStop'));
+    on('roulette:cardFlipped', ({ vilao }) => this.fire(vilao ? 'villainCard' : 'cardFlip'));
     on('buffs:granted', ({ ids }) => ids.length > 0 && this.fire('buffGranted'));
     on('moral:revealed', () => this.fire('moralRevealed'));
     on('narration:optionChosen', () => this.fire('uiConfirm'));

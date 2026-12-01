@@ -12,6 +12,10 @@ import type { Enemy } from '../Enemy';
 import { Combo, Investida, dist, fugirDe, olharPara } from './common';
 import { InterruptionWatch } from '@/core/interruption';
 import type { EnemyBehavior } from './types';
+import { tr } from '@/core/i18n';
+import { fillTemplate } from '@/core/textTemplate';
+
+const OVERHEAT_ACTION = 'stunned';
 
 const TRANSICAO_MS = 1200;
 
@@ -58,7 +62,7 @@ abstract class Chefe implements EnemyBehavior {
     e.invulneravel = true;
     e.setVelocity(0, 0);
     const f = this.fases[i];
-    a.hooks.say(`${f.nome} — Professor: "${f.fala}"`, INK.perigo);
+    a.hooks.say(fillTemplate(tr('{fase} — Professor: "{fala}"'), { fase: f.nome, fala: f.fala }), INK.perigo);
     a.scene.time.delayedCall(TRANSICAO_MS, () => {
       if (!e.active) return;
       e.invulneravel = false;
@@ -79,9 +83,9 @@ function variante(base: EnemyDef, id: string, nome: string, hp: number, extra: P
 
 const ESTANDARTE: EnemyDef = {
   id: 'ESTANDARTE',
-  arquetipo: 'Estandarte',
+  arquetipo: tr('Estandarte'),
   elite: false,
-  skin: { PASSADO: 'Estandarte', FUTURO: 'Estandarte' },
+  skin: { PASSADO: tr('Estandarte'), FUTURO: tr('Estandarte') },
   hp: 60,
   dano: 0,
   velocidade: 0,
@@ -102,9 +106,9 @@ const SWEEP_ERASER_SCALE = 2;
 /** B1 — O Rei Sem Rosto (Passado). */
 export class ReiSemRosto extends Chefe {
   readonly fases: Fase[] = [
-    { limiar: 1, nome: 'O Rei', fala: 'E o rei sem rosto desembainhou a espada…' },
-    { limiar: 0.66, nome: 'A Corte', fala: 'Ele sentou no trono e chamou a corte inteira!' },
-    { limiar: 0.33, nome: 'O Espectro', fala: 'A coroa caiu… e o que sobrou era só sombra.' },
+    { limiar: 1, nome: tr('O Rei'), fala: tr('E o rei sem rosto desembainhou a espada…') },
+    { limiar: 0.66, nome: tr('A Corte'), fala: tr('Ele sentou no trono e chamou a corte inteira!') },
+    { limiar: 0.33, nome: tr('O Espectro'), fala: tr('A coroa caiu… e o que sobrou era só sombra.') },
   ];
   private combo = new Combo({ golpes: 3, windupMs: 500, alcance: 34, meiaAberturaRad: Math.PI / 4 });
   private inv = new Investida();
@@ -134,6 +138,11 @@ export class ReiSemRosto extends Chefe {
       this.combo.setWindup(400); // golpes 30% mais rápidos (respeitando o telégrafo mínimo de 0,4 s)
       this.proximoTeleporte = now + 2000;
     }
+  }
+
+  protected override sairFase(e: Enemy): void {
+    this.combo.cancelar(e);
+    this.inv.cancelar(e);
   }
 
   protected atualizar(e: Enemy, a: Arena, now: number): void {
@@ -227,9 +236,9 @@ export class ReiSemRosto extends Chefe {
 /** B2 — A Diretora Nula (Futuro), CEO da Omnis Arquivo. Sobe de marcha (gear shift). */
 export class DiretoraNula extends Chefe {
   readonly fases: Fase[] = [
-    { limiar: 1, nome: '1ª Marcha', fala: 'A Diretora vestiu a exo-armadura da Omnis.' },
-    { limiar: 0.66, nome: '2ª Marcha', fala: 'E ela engatou a segunda marcha!' },
-    { limiar: 0.33, nome: '3ª Marcha — Overdrive', fala: 'Overdrive! Os lasers do prédio inteiro ligaram!' },
+    { limiar: 1, nome: tr('1ª Marcha'), fala: tr('A Diretora vestiu a exo-armadura da Omnis.') },
+    { limiar: 0.66, nome: tr('2ª Marcha'), fala: tr('E ela engatou a segunda marcha!') },
+    { limiar: 0.33, nome: tr('3ª Marcha — Overdrive'), fala: tr('Overdrive! Os lasers do prédio inteiro ligaram!') },
   ];
   private proximoLeque = 0;
   private proximoPisao = 0;
@@ -272,8 +281,9 @@ export class DiretoraNula extends Chefe {
       e.vulneravelAte = now + 3000;
       e.vulneravelMult = 2;
       e.setBaseTint(0xff9a3a);
-      a.hooks.say('Superaqueceu! Agora!', INK.dourado);
-      a.scene.time.delayedCall(3000, () => e.active && e.setBaseTint(0xb0a0ff));
+      e.holdAction = OVERHEAT_ACTION;
+      a.hooks.say(tr('Superaqueceu! Agora!'), INK.dourado);
+      a.scene.time.delayedCall(3000, () => this.coolDown(e));
     }
     if (now < e.vulneravelAte) return void e.setVelocity(0, 0);
 
@@ -281,6 +291,7 @@ export class DiretoraNula extends Chefe {
       e.setVelocity(0, 0);
       if (now >= this.pisaoAte) {
         this.pisaoAte = 0;
+        e.playAction('attack');
         if (a.heroiDentro(e.x, e.y, 64)) a.hooks.hitHero(e.danoSaida(now, e.dano * 1.2), new Phaser.Math.Vector2(e.x, e.y), e);
       }
       return;
@@ -289,6 +300,7 @@ export class DiretoraNula extends Chefe {
       e.setVelocity(0, 0);
       if (now >= this.lequeAte) {
         this.lequeAte = 0;
+        e.playAction('attack');
         for (let k = -2; k <= 2; k++) a.enemyShot(e.x, e.y, this.dirLeque.clone().rotate(Phaser.Math.DegToRad(k * 15)), 130, e.danoSaida(now, 10), e);
       }
       return;
@@ -301,6 +313,7 @@ export class DiretoraNula extends Chefe {
     if (d < 70 && now >= this.proximoPisao) {
       this.proximoPisao = now + 4000;
       this.pisaoAte = now + 700;
+      e.playAction('telegraph');
       a.telegraphCircle(e.x, e.y, 64, 700);
       return;
     }
@@ -308,6 +321,8 @@ export class DiretoraNula extends Chefe {
       this.proximoLeque = now + (this.fase === 0 ? 2500 : 3000);
       this.lequeAte = now + 500;
       this.dirLeque.set(alvo.x - e.x, alvo.y - e.y).normalize();
+      e.facing.copy(this.dirLeque);
+      e.playAction('telegraph');
       for (let k = -2; k <= 2; k++) {
         const v = this.dirLeque.clone().rotate(Phaser.Math.DegToRad(k * 15)).scale(90);
         a.telegraphLine(e.x, e.y, e.x + v.x, e.y + v.y, 500);
@@ -352,6 +367,12 @@ export class DiretoraNula extends Chefe {
     }
     return false;
   }
+
+  private coolDown(e: Enemy): void {
+    if (!e.active) return;
+    e.setBaseTint(e.bossBaseTint());
+    e.holdAction = undefined;
+  }
 }
 
 // ===================================================================== B3
@@ -359,10 +380,10 @@ export class DiretoraNula extends Chefe {
 /** B3 — O Apagador (final). Apaga faixas da arena; força trocas de era por fase. */
 export class Apagador extends Chefe {
   readonly fases: Fase[] = [
-    { limiar: 1, nome: 'Passado', fala: 'O Apagador chegou ao reino de Aurora…' },
-    { limiar: 0.75, nome: 'Futuro', fala: '…e saltou 400 anos, sem nem pedir licença!' },
-    { limiar: 0.5, nome: 'Red/Blue Shift', fala: 'Passado e futuro, lado a lado. Só um lado brilha!' },
-    { limiar: 0.25, nome: 'A Lousa', fala: 'Ele está apagando a MINHA lousa! Turma, joguem tudo nele!' },
+    { limiar: 1, nome: tr('Passado'), fala: tr('O Apagador chegou ao reino de Aurora…') },
+    { limiar: 0.75, nome: tr('Futuro'), fala: tr('…e saltou 400 anos, sem nem pedir licença!') },
+    { limiar: 0.5, nome: tr('Red/Blue Shift'), fala: tr('Passado e futuro, lado a lado. Só um lado brilha!') },
+    { limiar: 0.25, nome: tr('A Lousa'), fala: tr('Ele está apagando a MINHA lousa! Turma, joguem tudo nele!') },
   ];
   private proximaVarrida = 0;
   private varridaVertical = false;
@@ -412,7 +433,7 @@ export class Apagador extends Chefe {
       this.overlay =
         a.areaFx.rect(quente ? 'warmSide' : 'coldSide', lado, SIDE_DEPTH) ??
         a.scene.add.rectangle(lado.x, lado.y, lado.width, lado.height, quente ? 0xff8a3a : 0x3a9aff, 0.14).setOrigin(0).setDepth(SIDE_DEPTH);
-      a.floatText(b.centerX, b.y + 12, this.ladoAtivo === 'esq' ? '← o lado quente brilha' : 'o lado frio brilha →', INK.dourado, 8);
+      a.floatText(b.centerX, b.y + 12, this.ladoAtivo === 'esq' ? tr('← o lado quente brilha') : tr('o lado frio brilha →'), INK.dourado, 8);
     }
 
     if (this.fase === 3 && now >= this.proximoEncolhimento && this.encolhimentos < 4) {
@@ -474,7 +495,7 @@ export class Apagador extends Chefe {
     if (a.ativos().some((x) => x.def.id === 'BORRAO')) return;
     this.proximaInvocacao = now + 10_000;
     const base = this.fase === 0 ? enemy('E01') : enemy('E02');
-    const def = variante(base, 'BORRAO', this.fase === 0 ? 'Borrão' : 'Borrão-drone', 15);
+    const def = variante(base, 'BORRAO', this.fase === 0 ? tr('Borrão') : tr('Borrão-drone'), 15);
     const b = a.bounds();
     const pontos = [
       [b.x + 24, b.y + 24],
