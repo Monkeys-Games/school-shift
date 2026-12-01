@@ -6,6 +6,7 @@ import { cameraCenterY, computeLayout, type ContentSpan, type DisplayLayout } fr
 import { save } from '@/core/services';
 import { applyColorFilter } from '@/systems/ColorFilterFx';
 import { applyMusicVolume } from '@/systems/MusicPlayer';
+import { keepEscapeInFullscreen } from '@/ui/fullscreenEscape';
 
 let game: Phaser.Game | null = null;
 let layout: DisplayLayout = currentLayout();
@@ -51,6 +52,7 @@ export function initDisplay(g: Phaser.Game): void {
   applyDisplay();
   applyAudio();
   applyFps();
+  keepEscapeInFullscreen(document, navigator);
 }
 
 export function applyColorFilters(): void {
