@@ -170,6 +170,10 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements SynergyTarget
     return this.animator.play(action, this.facing.x, this.facing.y);
   }
 
+  isPlayingOneShot(): boolean {
+    return this.animator.isPlayingOneShot();
+  }
+
   protected override preUpdate(time: number, delta: number): void {
     super.preUpdate(time, delta);
     const body = this.body as Phaser.Physics.Arcade.Body | null;

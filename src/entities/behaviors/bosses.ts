@@ -138,6 +138,11 @@ export class ReiSemRosto extends Chefe {
     }
   }
 
+  protected override sairFase(e: Enemy): void {
+    this.combo.cancelar(e);
+    this.inv.cancelar(e);
+  }
+
   protected atualizar(e: Enemy, a: Arena, now: number): void {
     if (this.int.check(e)) {
       this.combo.cancelar(e);
@@ -328,12 +333,6 @@ export class DiretoraNula extends Chefe {
   }
 
   /** Investida em "L" que deixa rastro elétrico por 4 s. Retorna true enquanto está nela. */
-  private coolDown(e: Enemy): void {
-    if (!e.active) return;
-    e.setBaseTint(e.bossBaseTint());
-    e.holdAction = undefined;
-  }
-
   private investidaL(e: Enemy, a: Arena, now: number): boolean {
     const rastro = (x: number, y: number) =>
       a.addZone({
@@ -365,6 +364,12 @@ export class DiretoraNula extends Chefe {
       return true;
     }
     return false;
+  }
+
+  private coolDown(e: Enemy): void {
+    if (!e.active) return;
+    e.setBaseTint(e.bossBaseTint());
+    e.holdAction = undefined;
   }
 }
 
