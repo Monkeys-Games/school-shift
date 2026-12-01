@@ -15,7 +15,8 @@ end
 local durations = readLines(dir .. "/frames.txt")
 local tags = readLines(dir .. "/tags.txt")
 
-local spr = Sprite(64, 64, ColorMode.RGB)
+local first = Image { fromFile = string.format("%s/f01/%s.png", dir, names[1]) }
+local spr = Sprite(first.width, first.height, ColorMode.RGB)
 spr.layers[1].name = names[1]
 for i = 2, #names do
   local layer = spr:newLayer()

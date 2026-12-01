@@ -13,6 +13,8 @@ import { Combo, Investida, dist, fugirDe, olharPara } from './common';
 import { InterruptionWatch } from '@/core/interruption';
 import type { EnemyBehavior } from './types';
 
+const OVERHEAT_ACTION = 'stunned';
+
 const TRANSICAO_MS = 1200;
 
 interface Fase {
@@ -134,6 +136,11 @@ export class ReiSemRosto extends Chefe {
       this.combo.setWindup(400); // golpes 30% mais rápidos (respeitando o telégrafo mínimo de 0,4 s)
       this.proximoTeleporte = now + 2000;
     }
+  }
+
+  protected override sairFase(e: Enemy): void {
+    this.combo.cancelar(e);
+    this.inv.cancelar(e);
   }
 
   protected atualizar(e: Enemy, a: Arena, now: number): void {
@@ -272,8 +279,9 @@ export class DiretoraNula extends Chefe {
       e.vulneravelAte = now + 3000;
       e.vulneravelMult = 2;
       e.setBaseTint(0xff9a3a);
+      e.holdAction = OVERHEAT_ACTION;
       a.hooks.say('Superaqueceu! Agora!', INK.dourado);
-      a.scene.time.delayedCall(3000, () => e.active && e.setBaseTint(0xb0a0ff));
+      a.scene.time.delayedCall(3000, () => this.coolDown(e));
     }
     if (now < e.vulneravelAte) return void e.setVelocity(0, 0);
 
@@ -281,6 +289,7 @@ export class DiretoraNula extends Chefe {
       e.setVelocity(0, 0);
       if (now >= this.pisaoAte) {
         this.pisaoAte = 0;
+        e.playAction('attack');
         if (a.heroiDentro(e.x, e.y, 64)) a.hooks.hitHero(e.danoSaida(now, e.dano * 1.2), new Phaser.Math.Vector2(e.x, e.y), e);
       }
       return;
@@ -289,6 +298,7 @@ export class DiretoraNula extends Chefe {
       e.setVelocity(0, 0);
       if (now >= this.lequeAte) {
         this.lequeAte = 0;
+        e.playAction('attack');
         for (let k = -2; k <= 2; k++) a.enemyShot(e.x, e.y, this.dirLeque.clone().rotate(Phaser.Math.DegToRad(k * 15)), 130, e.danoSaida(now, 10), e);
       }
       return;
@@ -301,6 +311,7 @@ export class DiretoraNula extends Chefe {
     if (d < 70 && now >= this.proximoPisao) {
       this.proximoPisao = now + 4000;
       this.pisaoAte = now + 700;
+      e.playAction('telegraph');
       a.telegraphCircle(e.x, e.y, 64, 700);
       return;
     }
@@ -308,6 +319,8 @@ export class DiretoraNula extends Chefe {
       this.proximoLeque = now + (this.fase === 0 ? 2500 : 3000);
       this.lequeAte = now + 500;
       this.dirLeque.set(alvo.x - e.x, alvo.y - e.y).normalize();
+      e.facing.copy(this.dirLeque);
+      e.playAction('telegraph');
       for (let k = -2; k <= 2; k++) {
         const v = this.dirLeque.clone().rotate(Phaser.Math.DegToRad(k * 15)).scale(90);
         a.telegraphLine(e.x, e.y, e.x + v.x, e.y + v.y, 500);
@@ -351,6 +364,12 @@ export class DiretoraNula extends Chefe {
       return true;
     }
     return false;
+  }
+
+  private coolDown(e: Enemy): void {
+    if (!e.active) return;
+    e.setBaseTint(e.bossBaseTint());
+    e.holdAction = undefined;
   }
 }
 

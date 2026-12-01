@@ -124,7 +124,9 @@ sem OGG usa o arranjo sintetizado em código (`docs/MUSICA.md`).
 Os 8 alunos já têm sprites de combate nas duas eras (Passado e Futuro), feitos no Blender e montados no Aseprite. O
 Esqueleto Recruta (E01), o Goblin Besteiro (E02) e o Javali Corrompido (E03) do Passado também já têm arte, assim como as
 versões do Futuro (Androide de Patrulha, Drone Vigia e Motoqueiro Neon): andam, avisam o ataque (golpe, mira ou investida),
-atacam, ficam atordoados (javali e motoqueiro) e caem ao morrer. A arena do Passado escurece
+atacam, ficam atordoados (javali e motoqueiro) e caem ao morrer. Os chefes O Rei Sem Rosto (Passado) e A Diretora Nula
+(Futuro) têm arte própria em cada fase, com o dobro do tamanho de um aluno: o Rei troca de rei para o trono e depois para o
+Espectro; a Diretora troca a cor das luzes a cada marcha e trava, soltando vapor, quando superaquece. A arena do Passado escurece
 a cada camada do capítulo (guarda, masmorra, catacumbas e sala do trono com braseiros e tapete) e
 está em vista 3/4 a 30 graus, com parede de fundo alta, tochas animadas com poças de luz e brasas, estandartes, caixotes,
 barris, sombra nos pés dos personagens, quem passa atrás de pilares e caixotes fica encoberto e desgaste no chão concentrado perto das paredes (sem tremulação com "reduzir flashes"). A arena do Futuro (Neo-Aurora) usa a mesma

@@ -83,7 +83,7 @@ export class SpriteAnimator {
     return null;
   }
 
-  private isPlayingOneShot(): boolean {
+  isPlayingOneShot(): boolean {
     return this.oneShotKey !== null && this.sprite.anims.isPlaying && this.sprite.anims.getName() === this.oneShotKey;
   }
 
