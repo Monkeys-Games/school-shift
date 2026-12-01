@@ -151,7 +151,10 @@ Alquimista Louco e Drone Kamikaze (E06, pavio aceso antes de explodir), Cavaleir
 golpes e giro) e Lobisomem e Polímero T-Líquido (EL2, forma humanoide que atira e forma fera que investe, com a
 transformação entre elas). Todos ficam atordoados e caem ao morrer. Os chefes O Rei Sem Rosto (Passado) e A Diretora Nula
 (Futuro) têm arte própria em cada fase, com o dobro do tamanho de um aluno: o Rei troca de rei para o trono e depois para o
-Espectro; a Diretora troca a cor das luzes a cada marcha e trava, soltando vapor, quando superaquece. A arena do Passado escurece
+Espectro; a Diretora troca a cor das luzes a cada marcha e trava, soltando vapor, quando superaquece. O Apagador, chefe do
+capítulo 3, é uma figura de pó de giz com um apagador no lugar do rosto, uma vez e meia maior que os outros chefes: muda de cor
+a cada fase (giz quente, ciano frio com falhas, um braço quente e outro frio no Red/Blue Shift e verde de lousa no fim), ergue
+o braço antes de cada varrida e abre os braços ao invocar os Borrões. A arena do Passado escurece
 a cada camada do capítulo (guarda, masmorra, catacumbas e sala do trono com braseiros e tapete) e
 está em vista 3/4 a 30 graus, com parede de fundo alta, tochas animadas com poças de luz e brasas, estandartes, caixotes,
 barris, sombra nos pés dos personagens, quem passa atrás de pilares e caixotes fica encoberto e desgaste no chão concentrado perto das paredes (sem tremulação com "reduzir flashes"). A arena do Futuro (Neo-Aurora) usa a mesma
