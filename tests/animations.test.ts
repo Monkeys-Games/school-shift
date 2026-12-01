@@ -8,6 +8,7 @@ import {
   buildAnimTable,
   directionFromVector,
   enemyAnimPrefix,
+  enemyArtId,
   groupFramesByName,
   groupFramesByTags,
   heroAnimPrefix,
@@ -191,5 +192,15 @@ describe('artScaleFor', () => {
 
   it('keeps effect art at scale 1', () => {
     expect(artScaleFor('fx03')).toBe(1);
+  });
+});
+
+describe('enemyArtId', () => {
+  it('uses the enemy id when no other art is named', () => {
+    expect(enemyArtId({ id: 'E01' })).toBe('E01');
+  });
+
+  it('lets a boss summon wear the art of the enemy it copies', () => {
+    expect(enemyAnimPrefix(enemyArtId({ id: 'BORRAO', artId: 'E02' }), 'FUTURO')).toBe('inimigo_e02_futuro');
   });
 });

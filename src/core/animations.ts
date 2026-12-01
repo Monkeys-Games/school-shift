@@ -63,6 +63,10 @@ export function enemyAnimPrefix(enemyId: string, era: string, form?: string): st
   return (form ? `${base}_${form}` : base).toLowerCase();
 }
 
+export function enemyArtId(def: { id: string; artId?: string }): string {
+  return def.artId ?? def.id;
+}
+
 export function bossAnimPrefix(bossId: string, phaseIndex: number): string {
   return `${BOSS_PREFIX}${bossId}_f${phaseIndex + 1}`.toLowerCase();
 }

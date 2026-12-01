@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { BALANCE } from '@/config/balance';
 import type { Era } from '@/config/constants';
-import { animKey, artScaleFor, bossAnimPrefix, enemyAnimPrefix, type AnimAction } from '@/core/animations';
+import { animKey, artScaleFor, bossAnimPrefix, enemyAnimPrefix, enemyArtId, type AnimAction } from '@/core/animations';
 import type { EnemyDef } from '@/data/types';
 import type { EnemyMark, SynergyTarget } from '@/systems/SynergyEffects';
 import type { EnemyBehavior } from './behaviors/types';
@@ -157,7 +157,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements SynergyTarget
   }
 
   private animPrefix(): string {
-    return this.isBoss ? bossAnimPrefix(this.def.id, this.bossPhase) : enemyAnimPrefix(this.def.id, this.era, this.form);
+    return this.isBoss ? bossAnimPrefix(this.def.id, this.bossPhase) : enemyAnimPrefix(enemyArtId(this.def), this.era, this.form);
   }
 
   setPlaceholderScale(scale: number): void {

@@ -115,6 +115,7 @@ export interface EnemyBuffDef {
 
 export interface EnemyDef {
   id: string;
+  artId?: string;
   arquetipo: string;
   elite: boolean;
   skin: Record<Era, string>;
