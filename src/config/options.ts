@@ -150,13 +150,11 @@ export function sliderFraction(def: SliderOption, o: Opcoes): number {
   return Math.min(1, Math.max(0, (def.get(o) - def.min) / (def.max - def.min)));
 }
 
-const LANGUAGE_LABEL = 'Language / Idioma';
-
 export const OPTIONS: OptionDef[] = [
   {
     id: 'geral.idioma',
     tab: 'video',
-    label: LANGUAGE_LABEL,
+    label: tr('Idioma'),
     kind: 'choice',
     efeito: 'idioma',
     dica: tr('Muda o idioma de todo o jogo. O jogo recarrega e a aula em andamento é perdida.'),
