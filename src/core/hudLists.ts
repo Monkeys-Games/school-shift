@@ -1,3 +1,5 @@
+import { formatSeconds } from '@/core/numberFormat';
+
 export const PARTY_BUFFS_TITLE = 'Turma';
 export const VILLAIN_TITLE = 'Ficha do Vilão';
 export const MAX_LIST_LINES = 10;
@@ -29,7 +31,7 @@ function capped(lines: string[]): string[] {
 }
 
 export function timedBuffLines(timed: readonly TimedBuff[]): string[] {
-  return capped(timed.map((t) => `${stacked(t)} ${(t.restaMs / 1000).toFixed(1)}s`));
+  return capped(timed.map((t) => `${stacked(t)} ${formatSeconds(t.restaMs)}`));
 }
 
 export function stackLabel(pilhas: number): string {

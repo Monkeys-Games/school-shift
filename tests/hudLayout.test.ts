@@ -78,7 +78,7 @@ describe('hpLabel', () => {
 
 describe('buff lists', () => {
   it('lists timed buffs with their seconds left', () => {
-    expect(timedBuffLines([{ nome: 'Canção', pilhas: 2, restaMs: 3200 }])).toEqual(['Canção ×2 3.2s']);
+    expect(timedBuffLines([{ nome: 'Canção', pilhas: 2, restaMs: 3200 }])).toEqual(['Canção ×2 3,2 s']);
     expect(timedBuffLines([])).toEqual([]);
   });
 
