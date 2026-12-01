@@ -1,5 +1,6 @@
 // Serviços globais do jogo (vivem do boot até fechar a aba) e a sessão da run atual.
 import { BUFFS, ENEMY_BUFFS, HEROES, MORALS, NARRATIVE_SCENES, PARTY_TUTORIAL, SYNERGIES, TURMA, hero } from '@/data/content';
+import { recordSeen } from './cardCollection';
 import type { HeroId } from '@/data/types';
 import { BuffSystem } from '@/systems/BuffSystem';
 import { GizMeter } from '@/systems/GizMeter';
@@ -33,6 +34,14 @@ bus.on('moral:revealed', ({ id }) => {
   if (save.data.diario.morais.includes(id)) return;
   save.data.diario.morais.push(id);
   save.save();
+});
+
+bus.on('buffs:granted', ({ ids }) => {
+  if (recordSeen(save.data.diario.buffs, ids)) save.save();
+});
+
+bus.on('enemyBuff:granted', ({ id }) => {
+  if (recordSeen(save.data.diario.vilao, [id])) save.save();
 });
 
 bus.on('party:synergy', ({ id, level }) => {
