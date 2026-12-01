@@ -14,6 +14,7 @@ export const REBINDABLE_ACTIONS = [
   'interact',
   'help',
   'guide',
+  'collection',
 ] as const satisfies readonly Action[];
 export type RebindableAction = (typeof REBINDABLE_ACTIONS)[number];
 

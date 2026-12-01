@@ -76,6 +76,8 @@ export const CONTEXT_GUIDES: Record<ControlContext, readonly GuideId[]> = {
   pause: ['salas', 'buffs'],
 };
 
+const COLLECTION_CONTEXTS: readonly ControlContext[] = ['era', 'story', 'roulette', 'cards', 'recompose', 'map', 'mapPanel', 'combat', 'boss', 'pause'];
+
 function distinctLabels(codes: readonly string[]): string[] {
   return [...new Set(codes.map(keyLabel))].slice(0, MAX_KEYS_SHOWN);
 }
@@ -125,7 +127,8 @@ function row(spec: ControlSpec, binds: Binds): ControlRow {
 export function controlRows(context: ControlContext, binds: Binds): ControlRow[] {
   const rows = CONTEXT_CONTROLS[context].map((spec) => row(spec, binds));
   const guide = CONTEXT_GUIDES[context].length > 0 ? [row({ keys: single('guide'), label: 'guia' }, binds)] : [];
-  return [...rows, ...guide, row({ keys: single('help'), label: 'ocultar' }, binds)];
+  const collection = COLLECTION_CONTEXTS.includes(context) ? [row({ keys: single('collection'), label: 'colecao' }, binds)] : [];
+  return [...rows, ...guide, ...collection, row({ keys: single('help'), label: 'ocultar' }, binds)];
 }
 
 export function hiddenPanelLabel(binds: Binds): string {

@@ -595,5 +595,9 @@
   "Ocultar": "Hide",
   "{teclas} ou clique: escolher a era": "{teclas} or click: choose the era",
   "{teclas} ou clique: escolher como a história continua": "{teclas} or click: choose how the story goes on",
-  "Derrube os estandartes: {feitos}/{total}": "Knock down the banners: {feitos}/{total}"
+  "Derrube os estandartes: {feitos}/{total}": "Knock down the banners: {feitos}/{total}",
+  "Coleção de cartas": "Card collection",
+  "Ainda não apareceu em nenhuma aula.": "Has not shown up in any class yet.",
+  "{abas}: abas · setas: escolher · {fechar}: fechar": "{abas}: tabs · arrows: choose · {fechar}: close",
+  "Vilão": "Villain"
 }

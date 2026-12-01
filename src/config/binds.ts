@@ -15,6 +15,7 @@ export const ACTIONS = [
   'pause',
   'help',
   'guide',
+  'collection',
   // Presente (sala de aula)
   'option1',
   'option2',
@@ -40,6 +41,7 @@ export const DEFAULT_BINDS: Binds = {
   pause: ['KeyP', 'Escape'],
   help: ['KeyH', 'Slash'],
   guide: ['KeyG', 'KeyI'],
+  collection: ['KeyC', 'KeyB'],
   option1: ['Digit1', 'Numpad1'],
   option2: ['Digit2', 'Numpad2'],
   option3: ['Digit3', 'Numpad3'],

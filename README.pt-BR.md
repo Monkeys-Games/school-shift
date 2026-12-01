@@ -15,6 +15,8 @@ As duas teclas Shift são o centro do jogo:
 
 Uma run tem três capítulos com mapas ramificados, salas de combate, elites, loja, eventos e um chefe no fim de cada capítulo. Quanto mais você exagera a história, mais fortes ficam as recompensas, para você e para o vilão.
 
+A **coleção de cartas** (C, menu de pausa ou menu do título) mostra todos os buffs da turma e do vilão. As cartas que você nunca viu ficam viradas, com "???", e os buffs da turma ficam separados por raridade.
+
 ### Controles
 
 | Ação | Teclas |
@@ -29,6 +31,7 @@ Uma run tem três capítulos com mapas ramificados, salas de combate, elites, lo
 | Pausa | P ou Esc |
 | Mostrar ou ocultar os controles | H |
 | Guia da tela | G |
+| Coleção de cartas | C ou B |
 
 Todas as teclas podem ser trocadas nas Opções. Também há um modo uma mão, que leva tudo para o lado esquerdo do teclado.
 

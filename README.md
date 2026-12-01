@@ -15,6 +15,8 @@ The two Shift keys are the heart of the game:
 
 A run has three chapters with branching maps, combat rooms, elites, shops, events and a boss at the end of each chapter. The more you exaggerate the story, the stronger the rewards, for you and for the villain.
 
+The **card collection** (C, the pause menu or the title menu) shows every buff for your class and for the villain. Cards you have never seen stay face down as "???", and class buffs are grouped by rarity.
+
 ### Controls
 
 | Action | Keys |
@@ -29,6 +31,7 @@ A run has three chapters with branching maps, combat rooms, elites, shops, event
 | Pause | P or Esc |
 | Show or hide controls | H |
 | Screen guide | G |
+| Card collection | C or B |
 
 Every key can be remapped in Options. There is also a one-hand mode that moves everything to the left side of the keyboard.
 

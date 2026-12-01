@@ -83,6 +83,8 @@ export type GameEvents = InputEvents & {
 
   // UI / plataforma
   'ui:hintStickyKeys': void;
+  'ui:openCollection': void;
+  'ui:collectionClosed': void;
   'ui:gameStarted': void;
   'ui:navigate': void;
   'ui:confirm': void;

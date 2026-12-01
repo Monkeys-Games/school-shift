@@ -84,6 +84,7 @@ export const ACTION_NAMES: Record<RebindableAction, string> = {
   interact: tr('Interagir'),
   help: tr('Mostrar ou ocultar controles'),
   guide: tr('Guia da tela'),
+  collection: tr('Coleção de cartas'),
 };
 
 const BIND_HINT = tr('Enter troca a tecla · ←→ escolhe principal ou alternativa · Backspace apaga');

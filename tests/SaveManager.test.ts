@@ -31,6 +31,13 @@ describe('SaveManager synergy journal migration', () => {
     expect(migrated.diario.sinergias).toEqual(['S14']);
   });
 
+  it('starts the card collection empty for an older save and keeps the cards already seen', () => {
+    expect(migrate({ version: 1, diario: { morais: [] } }).diario.vilao).toEqual([]);
+    const migrated = migrate({ version: SAVE_VERSION, diario: { buffs: ['B01', 3] as unknown as string[], vilao: ['X02'] } });
+    expect(migrated.diario.buffs).toEqual(['B01']);
+    expect(migrated.diario.vilao).toEqual(['X02']);
+  });
+
   it('starts over when the save version is unknown', () => {
     expect(migrate({ version: 99, estrelas: 500 })).toEqual(defaultSave());
   });

@@ -13,7 +13,7 @@ export interface SaveData {
   version: typeof SAVE_VERSION;
   estrelas: number;
   desbloqueios: string[];
-  diario: { morais: string[]; sinergias: string[]; buffs: string[]; inimigos: string[] };
+  diario: { morais: string[]; sinergias: string[]; buffs: string[]; inimigos: string[]; vilao: string[] };
   opcoes: {
     binds: Binds;
     reduzirFlashes: boolean;
@@ -37,7 +37,7 @@ export function defaultSave(): SaveData {
     version: SAVE_VERSION,
     estrelas: 0,
     desbloqueios: [],
-    diario: { morais: [], sinergias: [], buffs: [], inimigos: [] },
+    diario: { morais: [], sinergias: [], buffs: [], inimigos: [], vilao: [] },
     opcoes: {
       binds: defaultBinds(),
       reduzirFlashes: false,
@@ -116,7 +116,7 @@ function stringList(value: unknown): string[] {
 function migrateJournal(base: SaveData['diario'], saved: SavedJournal = {}): SaveData['diario'] {
   const { duplas, ...rest } = saved;
   const sinergias = [...new Set([...stringList(saved.sinergias), ...stringList(duplas)])];
-  return { ...base, ...rest, sinergias };
+  return { ...base, ...rest, sinergias, buffs: stringList(saved.buffs), vilao: stringList(saved.vilao) };
 }
 
 export function migrate(raw: SavedData): SaveData {

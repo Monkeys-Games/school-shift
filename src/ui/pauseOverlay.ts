@@ -7,6 +7,7 @@ import { tr } from '@/core/i18n';
 export interface PauseActions {
   resume: () => void;
   options: () => void;
+  collection: () => void;
   quit: () => void;
 }
 
@@ -14,14 +15,14 @@ const DEPTH = 99;
 const CX = GAME_WIDTH / 2;
 const DIM_ALPHA = 0.72;
 const DIM_COVER_SCALE = 4;
-const PANEL = { width: 210, height: 142, y: GAME_HEIGHT / 2 } as const;
+const PANEL = { width: 210, height: 158, y: GAME_HEIGHT / 2 } as const;
 const PANEL_TOP = PANEL.y - PANEL.height / 2;
 const TITLE_Y = PANEL_TOP + 18;
 const UNDERLINE = { width: 60, offsetY: 10 } as const;
 const INFO_Y = PANEL_TOP + 38;
 const MENU_Y = PANEL_TOP + 60;
 const MENU_SPACING = 16;
-const WARNING_Y = PANEL_TOP + 112;
+const WARNING_Y = PANEL_TOP + 128;
 const FOOTER_Y = PANEL_TOP + PANEL.height - 11;
 
 export class PauseOverlay {
@@ -51,6 +52,7 @@ export class PauseOverlay {
       [
         { label: () => tr('Continuar'), onConfirm: () => actions.resume() },
         { label: () => tr('Opções'), onConfirm: () => actions.options() },
+        { label: () => tr('Coleção de cartas'), onConfirm: () => actions.collection() },
         { label: () => (this.quitArmed ? tr('Sair mesmo?') : tr('Sair para o título')), onConfirm: () => this.confirmQuit() },
       ],
       { size: 10, spacing: MENU_SPACING, width: PANEL.width - 40, onSelect: () => this.disarmQuit() },
