@@ -35,6 +35,12 @@ export function planRecomposition(run: RunState, incoming: readonly [HeroId, Her
   return { protagonist, staying, leaving, party: [protagonist, ...staying, ...incoming] };
 }
 
+export function planEmergencyParty(run: RunState, incoming: readonly [HeroId, HeroId]): HeroId[] {
+  const desks = carteira(run);
+  const order = [...incoming, ...desks.filter((id) => !incoming.includes(id))];
+  return [...order, ...run.party].slice(0, BALANCE.party.tamanho);
+}
+
 export class PartySystem {
   private cdGlobalAte = 0;
   /** Refrão do Bardo: próximas N trocas sem CD global. */
@@ -178,9 +184,7 @@ export class PartySystem {
    */
   emergencyRecompose(dupla: [HeroId, HeroId]): Recomposition {
     const saem = [...this.run.party];
-    const naCarteira = carteira(this.run);
-    const ordem = [...dupla, ...naCarteira.filter((id) => !dupla.includes(id))];
-    const entram = [...ordem, ...saem].slice(0, BALANCE.party.tamanho);
+    const entram = planEmergencyParty(this.run, dupla);
 
     for (const id of entram) this.enterStory(id);
     this.run.party = entram;

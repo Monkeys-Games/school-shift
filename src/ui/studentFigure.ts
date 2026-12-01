@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { animKey, artScaleFor, heroAnimPrefix } from '@/core/animations';
+import { animKey, artScaleFor, heroAnimPrefix, resolveAnim } from '@/core/animations';
 import type { HeroId } from '@/data/types';
 import type { ArtEra } from '@/ui/studentThumbnail';
 
@@ -24,4 +24,16 @@ export function addStudentFigure(scene: Phaser.Scene, id: HeroId, era: ArtEra, a
   if (alive) sprite.play(idle);
   else sprite.setTint(FALLEN_TINT);
   return { view: sprite, height: sprite.displayHeight * FEET_ORIGIN_Y };
+}
+
+export function playStudentAnim(figure: StudentFigure['view'], id: HeroId, era: ArtEra, action: 'walk' | 'idle', facingX: number): void {
+  if (!(figure instanceof Phaser.GameObjects.Sprite)) {
+    figure.setFlipX(action === 'walk' && facingX < 0);
+    return;
+  }
+  const facingY = action === 'idle' ? 1 : 0;
+  const anim = resolveAnim((key) => figure.scene.anims.exists(key), heroAnimPrefix(id, era), action, facingX, facingY);
+  if (!anim) return;
+  figure.setFlipX(anim.flipX);
+  figure.play(anim.key, true);
 }
