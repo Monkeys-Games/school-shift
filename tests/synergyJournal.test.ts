@@ -19,6 +19,10 @@ describe('synergy discovery journal (GDD 8.2)', () => {
     expect(discoveryToastText([{ name: 'Gelo Quebrado', level: 'par', stars: 3 }])).toBe('Sinergia descoberta: Gelo Quebrado (+3 estrelas)');
   });
 
+  it('says star in the singular when the discovery is worth one', () => {
+    expect(discoveryToastText([{ name: 'Gelo Quebrado', level: 'par', stars: 1 }])).toBe('Sinergia descoberta: Gelo Quebrado (+1 estrela)');
+  });
+
   it('sums every discovery of the same swap into one message in the color of the highest level', () => {
     const tutorialChain = [
       { name: 'Gelo Quebrado', level: 'par', stars: 3 },

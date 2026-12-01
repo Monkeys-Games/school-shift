@@ -278,7 +278,9 @@ e capturam input. Novas cenas narrativas: basta soltar um `.json` em `src/data/s
 - **Inglês como padrão e termos traduzidos:** o jogo abre em inglês por causa da Game Off. Notas viraram "Grades", Giz "Chalk",
   Recreio "Recess" e Professor "Teacher"; os nomes dos alunos, de Aurora e de Neo-Aurora ficam iguais. As Morais (ditados
   populares) foram trocadas por ditados ingleses equivalentes, e as palavras-chave das cenas foram traduzidas junto, mantendo o
-  `__destaque__`; vale o time revisar se cada pista ainda aponta para a Moral certa em inglês.
+  `__destaque__`. Na revisão, duas foram ajustadas para a pista casar com o ditado: M02 virou "Slow and steady wins the race" com a
+  pista "__slow and steady__" na ponte (antes "firm"), e M05 virou "Hoist by his own petard" (a pista continua "swapped the goblets").
+  O vínculo entre pista e Moral é pela id, então mudar o texto não quebra o jogo.
 
 - **Lista fechada de gatilhos/efeitos (GDD 15.3) não cobre o catálogo 7.2.** Acrescentei e marquei com `(+)` em `config/constants.ts`:
   gatilhos `player:skill` (B09) e `party:heroDown` (B19); efeitos `spawnDecoy` (B14), `revive` (B19) e `selfDamage` (B23).

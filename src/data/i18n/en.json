@@ -283,7 +283,7 @@
   "Após um dash: +20% de dano por 2 s": "After a dash: +20% damage for 2 s",
   "Água mole em pedra dura…": "Constant dripping wears away the stone…",
   "Golpes seguidos no mesmo alvo: +4% de dano cada (máx. +40%)": "Consecutive hits on the same target: +4% damage each (max +40%)",
-  "O feitiço vira contra o feiticeiro": "The spell turns on the caster",
+  "O feitiço vira contra o feiticeiro": "Hoist by his own petard",
   "Projéteis refletidos causam o dobro de dano; explosões de inimigos ferem outros inimigos com o dobro de dano": "Reflected projectiles deal double damage; enemy explosions hurt other enemies for double damage",
   "Em terra de cego, quem tem um olho é rei": "In the land of the blind, the one-eyed man is king",
   "+20% de chance de crítico contra inimigos lentos, congelados ou atordoados": "+20% critical chance against slowed, frozen or stunned enemies",
@@ -362,7 +362,7 @@
   "…{a} e {b} queriam __descobrir o segredo__ por trás daquela máscara.": "…{a} and {b} wanted to __find out the secret__ behind that mask.",
   "O grupo chegou à ponte de cordas. Lá embaixo, o abismo. E do outro lado…": "The group reached the rope bridge. Below, the abyss. And on the other side…",
   "…um exército inteiro de esqueletos! Aí {a} e {b}, vocês também foram: atravessaram correndo por cima das cabeças deles, __sem pensar duas vezes__!": "…a whole army of skeletons! So {a} and {b}, you went too: you ran across on top of their heads, __without thinking twice__!",
-  "…um guarda gigante, __firme__ no meio da ponte. {a} e {b}, vocês chegaram pra conversar com ele.": "…a giant guard, standing __firm__ in the middle of the bridge. {a} and {b}, you walked up to talk to him.",
+  "…um guarda gigante, __firme__ no meio da ponte. {a} e {b}, vocês chegaram pra conversar com ele.": "…a giant guard in the middle of the bridge. {a} and {b}, you walked up to talk to him, __slow and steady__.",
   "…nada. Só neblina. {a} e {b}, vocês atravessaram com o grupo __de mãos dadas__, um passo de cada vez.": "…nothing. Just fog. {a} and {b}, you crossed with the group __hand in hand__, one step at a time.",
   "Bravura": "Bravery",
   "Engenho": "Ingenuity",
@@ -543,9 +543,11 @@
   "imune": "immune",
   "+cura": "+heal",
   "e": "and",
-  "Sinergia descoberta: {nome} (+{n} estrelas)": "Synergy discovered: {nome} (+{n} stars)",
-  "{qtd} sinergias descobertas (+{n} estrelas)": "{qtd} synergies discovered (+{n} stars)",
   "Turma: \"{fala}\"": "Class: \"{fala}\"",
   "Clique para continuar": "Click to continue",
-  "Mudar o idioma recarrega o jogo e a aula de hoje será perdida. Aperte ←→ ou clique de novo para confirmar.": "Changing the language reloads the game and today's class will be lost. Press ←→ or click again to confirm."
+  "Mudar o idioma recarrega o jogo e a aula de hoje será perdida. Aperte ←→ ou clique de novo para confirmar.": "Changing the language reloads the game and today's class will be lost. Press ←→ or click again to confirm.",
+  "Sinergia descoberta: {nome} (+{estrelas})": "Synergy discovered: {nome} (+{estrelas})",
+  "{qtd} sinergias descobertas (+{estrelas})": "{qtd} synergies discovered (+{estrelas})",
+  "estrela": "star",
+  "estrelas": "stars"
 }

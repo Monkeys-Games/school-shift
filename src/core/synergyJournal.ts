@@ -1,5 +1,6 @@
 import { BALANCE } from '@/config/balance';
 import type { SynergyLevel } from '@/data/types';
+import { countLabel } from '@/core/countLabel';
 import { tr } from '@/core/i18n';
 import { fillTemplate } from '@/core/textTemplate';
 
@@ -27,8 +28,9 @@ const LEVEL_RANK: Record<SynergyLevel, number> = { par: 0, trio: 1, quarteto: 2 
 
 export function discoveryToastText(discoveries: readonly SynergyDiscovery[]): string {
   const total = discoveries.reduce((sum, discovery) => sum + discovery.stars, 0);
-  if (discoveries.length === 1) return fillTemplate(tr('Sinergia descoberta: {nome} (+{n} estrelas)'), { nome: discoveries[0].name, n: total });
-  return fillTemplate(tr('{qtd} sinergias descobertas (+{n} estrelas)'), { qtd: discoveries.length, n: total });
+  const estrelas = countLabel(total, tr('estrela'), tr('estrelas'));
+  if (discoveries.length === 1) return fillTemplate(tr('Sinergia descoberta: {nome} (+{estrelas})'), { nome: discoveries[0].name, estrelas });
+  return fillTemplate(tr('{qtd} sinergias descobertas (+{estrelas})'), { qtd: discoveries.length, estrelas });
 }
 
 export function highestDiscoveryLevel(discoveries: readonly SynergyDiscovery[]): SynergyLevel {
