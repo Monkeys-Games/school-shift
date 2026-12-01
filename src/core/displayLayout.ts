@@ -1,5 +1,5 @@
 // Cálculo puro do tamanho da tela (sem Phaser), para poder testar.
-import { GAME_HEIGHT, GAME_WIDTH } from '@/config/constants';
+import { VIEW_HEIGHT, VIEW_WIDTH } from '@/config/constants';
 
 export type ModoEscala = 'preencher' | 'inteira';
 /** 'alta': resolução nativa da tela. 'media': metade (mais leve). 'retro': 480×270 esticado. */
@@ -19,6 +19,7 @@ export interface DisplayLayout {
 /** Limite de largura desenhada, para não pesar em telas 4K. */
 export const MAX_BACK_W = 2560;
 const MEDIUM_DOWNSCALE = 2;
+const MIN_INTEGER_ZOOM = 2;
 
 export function computeLayout(
   win: { w: number; h: number },
@@ -32,12 +33,12 @@ export function computeLayout(
 
   if (escala === 'inteira') {
     // Escala inteira em pixels do aparelho: cada pixel lógico vira n×n pixels reais.
-    const n = Math.max(1, Math.floor(Math.min((w * ratio) / GAME_WIDTH, (h * ratio) / GAME_HEIGHT)));
-    const cssW = (GAME_WIDTH * n) / ratio;
-    const cssH = (GAME_HEIGHT * n) / ratio;
-    const maxN = Math.max(1, Math.floor(MAX_BACK_W / GAME_WIDTH));
+    const n = Math.max(1, Math.floor(Math.min((w * ratio) / VIEW_WIDTH, (h * ratio) / VIEW_HEIGHT)));
+    const cssW = (VIEW_WIDTH * n) / ratio;
+    const cssH = (VIEW_HEIGHT * n) / ratio;
+    const maxN = Math.max(1, Math.floor(MAX_BACK_W / VIEW_WIDTH));
     const k = render === 'retro' ? 1 : render === 'media' ? Math.max(1, Math.floor(n / 2)) : Math.min(n, maxN);
-    return { cssW, cssH, backW: GAME_WIDTH * k, backH: GAME_HEIGHT * k, zoom: k };
+    return { cssW, cssH, backW: VIEW_WIDTH * k, backH: VIEW_HEIGHT * k, zoom: k };
   }
 
   if (render === 'retro') return retroLayout(w, h);
@@ -45,17 +46,17 @@ export function computeLayout(
 }
 
 function retroLayout(w: number, h: number): DisplayLayout {
-  const cssW = Math.min(w, (h * GAME_WIDTH) / GAME_HEIGHT);
-  const cssH = (cssW * GAME_HEIGHT) / GAME_WIDTH;
-  return { cssW, cssH, backW: GAME_WIDTH, backH: GAME_HEIGHT, zoom: 1 };
+  const cssW = Math.min(w, (h * VIEW_WIDTH) / VIEW_HEIGHT);
+  const cssH = (cssW * VIEW_HEIGHT) / VIEW_WIDTH;
+  return { cssW, cssH, backW: VIEW_WIDTH, backH: VIEW_HEIGHT, zoom: 1 };
 }
 
 function fillLayout(pixelW: number, pixelH: number, ratio: number, render: QualidadeRender): DisplayLayout {
   const downscale = render === 'media' ? MEDIUM_DOWNSCALE : Math.max(1, Math.ceil(pixelW / MAX_BACK_W));
   const backW = Math.max(1, Math.floor(pixelW / downscale));
   const backH = Math.max(1, Math.floor(pixelH / downscale));
-  const fit = Math.min(backW / GAME_WIDTH, backH / GAME_HEIGHT);
-  const zoom = fit >= 1 ? Math.floor(fit) : fit;
+  const fit = Math.min(backW / VIEW_WIDTH, backH / VIEW_HEIGHT);
+  const zoom = fit >= MIN_INTEGER_ZOOM ? Math.floor(fit) : fit;
   return { cssW: (backW * downscale) / ratio, cssH: (backH * downscale) / ratio, backW, backH, zoom };
 }
 

@@ -29,6 +29,14 @@ aleatórias com peso para combos (mais sinergias possíveis, mais chance). Nas a
 e as outras duas chamam uma dupla, que entra na hora com a regra da volta do Presente. Toda opção tem história e Moral. O Cap. 3
 abre sempre com a cena da Convergência, que não aparece antes dele.
 
+**Presente com arte (C-12):** cada opção da lousa mostra a medalha da tag, os pontos de Exagero, a palavra-chave sublinhada e, embaixo,
+quem entra e quem sai da party ("entra Jonas · sai Kenji"); com o mouse, quem entra sobe e quem sai fica apagado na fileira da turma,
+que mostra os alunos de corpo inteiro no traje da era. A roleta tem aro com luzes que andam a cada fatia e piscam ao parar, medalha
+em cada fatia e brilho da raridade nas fatias sorteadas. Na revelação, as cartas pintadas (atlas `cartas_buff`) entram de costas e
+viram uma a uma, a do vilão por último, nos grupos "A TURMA GANHOU" e "O VILÃO GANHOU"; A/D, as setas ou o mouse mostram o efeito,
+Enter pula a animação e, ao guardar, as cartas voam para os cantos. "Reduzir flashes" desliga as piscadas e os flashes. Na HUD, a
+party usa as miniaturas da era (atlas `retratos_alunos`, cinza quando o aluno cai) e o painel Turma mostra a ilustração de cada buff.
+
 **Atalho de teste (temporário):** na sala, apertar **Z + X** juntas coloca em campo o próximo dos 8 alunos da turma (ordem do
 `heroes.json`), com a mesma regra de quem entra na recomposição (pelo menos 50% de HP e habilidade pronta) e a Entrada disparada com
 o CD de 6 s, para testar o kit de todos na mesma run. Quem estava em campo vai para o banco ou troca de lugar com quem entrou. O
@@ -133,7 +141,9 @@ barris, sombra nos pés dos personagens, quem passa atrás de pilares e caixotes
 composição num terraço de prédio da cidade cyberpunk: horizonte de prédios com janelas e letreiros, outdoors holográficos da Omnis,
 parapeito com grade e postes de neon, cidade iluminada lá embaixo, chão de lajes molhadas, ar-condicionado, jardineiras, barreiras
 e torres de letreiro; a luz muda de cor a cada clima (ciano, violeta, alarme vermelho e magenta na sala da Diretora, com passarela
-iluminada). O Left Shift troca a arena inteira. O resto da
+iluminada). O Left Shift troca a arena inteira. A câmera mostra a arena inteira com moldura de pedra (Passado) ou metal (Futuro); embaixo fica a barra da
+party (retrato com os quatro estados, vida em números e barra de vida), com o Giz à esquerda e a Habilidade à direita; nas laterais ficam o
+capítulo, a Ficha do Vilão e os buffs da turma, sem cobrir a arena. O resto da
 arte e o áudio ainda são placeholders gerados em código (`PreloadScene`). Atlas do Aseprite (PNG + JSON) colocados em
 `public/assets/atlases/` entram sozinhos e substituem os placeholders de heróis, inimigos e chefes (convenção de nomes em
 `docs/WORKFLOW_EQUIPE.md`, seção 1).
@@ -175,6 +185,12 @@ src/
 │  ├─ areaFx.ts            catálogo dos sprites de ataque e área FX15–FX39: chave do atlas, tamanho do quadro e escala pelo raio
 │  ├─ areaFxRadii.json     raio desenhado de cada sprite de área, gerado pelo build_area_fx.py
 │  ├─ displayLayout.ts     contas de escala e resolução interna (zoom inteiro que preenche a janela)
+│  ├─ hudLayout.ts         enquadramento da arena com os gaps, regiões da HUD, posição e estado de cada card da party
+│  ├─ hudLists.ts          listas de buffs da turma e da Ficha do Vilão nas colunas laterais, grade de ícones dos buffs
+│  ├─ cardReveal.ts        tempo da revelação das cartas (entrar, virar, vilão por último) e posição e escala de cada carta
+│  ├─ rouletteLights.ts    quais luzes do aro da roleta estão acesas a cada fatia
+│  ├─ listLabel.ts         lista "A, B e C", cartas ganhas e quem entra ou sai da party na opção da lousa
+│  ├─ keywordLine.ts       em que linha e depois de qual trecho fica a palavra-chave da opção quebrada em linhas
 │  ├─ arenaTiles.ts        qual tile do TS01/TS02/PR01 vai em cada célula da sala e do entorno
 │  ├─ arenaMood.ts         clima da arena pela profundidade: guarda, masmorra, catacumbas e sala do trono
 │  ├─ arenaMoodDecor.ts    tochas acesas/apagadas, correntes, velas, ossos e tapete de cada clima
@@ -199,11 +215,13 @@ src/
 │                          ArenaPainter (desenha a arena de cada era: Passado com TS01, TS02, PR01, PR04 e PR05; Futuro com TS03, TS04, PR02, PR06 e PR07),
 │                          ArenaLighting (escurecimento, poças de luz das tochas, brilho e brasas),
 │                          FuturoExtras (emblema holográfico, vapor, máquinas animadas e pulsos de luz no anel de neon),
+│                          ArenaFrame (moldura de pedra ou metal em volta da arena, por era),
 │                          SynergySystem + SynergyEffects (sinergias e seus efeitos), SynergySfx (acorde em WebAudio),
 │                          AtlasLoader (atlas do Aseprite),
 │                          TimeTransitionFx (efeito da transição na câmera), ColorFilterFx (filtro de daltonismo nas cenas),
 │                          HitStop (congela física e relógio da cena), DebugHeroCycle (atalho Z + X de teste, temporário),
-│                          MusicPlayer (carrega os OGG ou sintetiza as camadas, volume e aba oculta)
+│                          MusicPlayer (carrega os OGG ou sintetiza as camadas, volume e aba oculta),
+│                          lineupPreview (quem entra e quem sai da party em cada opção da lousa)
 ├─ combat/                 Arena (dano, status, projéteis, zonas, lasers, telégrafos) · kits.ts (os 8 kits do GDD 5.2)
 │                          AreaFx (toca os sprites FX15–FX39 e cai no desenho por código quando a arte não existe)
 │                          · CombatJuice (números de dano, faíscas de impacto, pedidos de hit-stop e tremor)
@@ -220,7 +238,11 @@ src/
 │                          chalkDoodles (sino, rachadura, estrela e giz desenhados), chalkWriter (texto escrito a giz com pó),
 │                          moralBalloon (balão "MORAL DA HISTÓRIA", arte do atlas ou riscado por código),
 │                          titleBackdrop (ilustração da tela inicial), boardTransition (zoom na lousa ao entrar e sair das telas do menu),
-│                          introSequence (abertura do jogo)
+│                          introSequence (abertura do jogo), partyBar (cards da party: retrato com estado, vida em números, barra de vida, tecla e anel de recarga), bossBar (barra do chefe: placa com o nome, vida e marcadores de fase por era), hpFill (preenchimento estilizado das barras de vida),
+│                          studentThumbnail (miniatura do aluno na HUD, normal ou caído), studentFigure (aluno de corpo inteiro na sala de aula),
+│                          rouletteWheel (aro, fatias com medalha, centro e luzes da roleta), wheelGlow (brilho das fatias sorteadas e pó de giz no freio),
+│                          buffCard (carta de buff: verso, frente, virar, foco e voo), cardRevealStage (revelação das cartas: grupos, foco, pular e guardar),
+│                          buffGrid (grade de ícones dos buffs no painel Turma)
 └─ data/                   heroes, buffs, morals, enemyBuffs, enemies, bosses, synergies, credits, endings (.json) + scenes/*.json (cenas narrativas)
                            + lines (falas do Professor e da turma), map (nós, Loja, Recreio, Evento), tutorial (dicas) (.json)
                            + rooms/*.json (templates de sala 30×17 tiles: 6 de combate, arena, vazia)

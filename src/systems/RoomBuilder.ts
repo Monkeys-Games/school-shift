@@ -8,10 +8,13 @@ import { ARENA_THEMES, themeForEra, type ArenaTheme } from '@/core/arenaTheme';
 import { depthForFeet } from '@/core/depthSort';
 import { save } from '@/core/services';
 import { canPaintArena, paintArena, type PaintedArena } from '@/systems/ArenaPainter';
+import { BACK_WALL_RISE } from '@/core/arenaTiles';
+import type { ArenaBox } from '@/core/hudLayout';
 
 export const TILE = 16;
 export const ROOM_COLS = 30;
 export const ROOM_ROWS = 17;
+export const ARENA_BOX: ArenaBox = { left: 0, top: -BACK_WALL_RISE * TILE, right: ROOM_COLS * TILE, bottom: ROOM_ROWS * TILE };
 const PORTA_LINHA = 8;
 const LOW_OBSTACLE_DEPTH = -5;
 
