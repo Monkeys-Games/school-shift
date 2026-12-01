@@ -58,7 +58,7 @@ export class RunEndScene extends Phaser.Scene {
     // Pequeno atraso para o clique/tecla que matou a party não pular esta tela.
     this.time.delayedCall(600, () => {
       this.subs.add(bus.on('input:confirm', () => this.scene.isActive() && sair()));
-      this.input.once('pointerdown', sair);
+      this.input.once('pointerup', sair);
     });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.subs.dispose());
   }
