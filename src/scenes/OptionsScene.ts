@@ -223,7 +223,7 @@ export class OptionsScene extends Phaser.Scene {
   private setRow(index: number): void {
     if (index !== this.row) {
       bus.emit('ui:navigate');
-      this.languageArmed = false;
+      this.disarmLanguageChange();
     }
     this.row = index;
     this.refresh();
@@ -329,6 +329,13 @@ export class OptionsScene extends Phaser.Scene {
 
   private inRun(): boolean {
     return this.from !== SCENE_KEYS.title;
+  }
+
+  private disarmLanguageChange(): void {
+    if (!this.languageArmed) return;
+    this.languageArmed = false;
+    this.status = '';
+    this.statusTimer?.remove();
   }
 
   private armLanguageChange(): void {
