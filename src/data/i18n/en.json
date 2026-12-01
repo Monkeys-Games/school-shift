@@ -433,6 +433,8 @@
   "Tudo no lado esquerdo: Q aula, E trocar, R habilidade, F ataca com mira automática, Espaço dash.": "Everything on the left side: Q class, E swap, R skill, F attacks with auto-aim, Space dash.",
   "Dicas do tutorial": "Tutorial tips",
   "Idioma": "Language",
+  "entra": "joins",
+  "sai": "leaves",
   "Muda o idioma de todo o jogo. O jogo recarrega e a aula em andamento é perdida.": "Changes the language of the whole game. The game reloads and the class in progress is lost.",
   "Ligado": "On",
   "Entrar": "Enter",

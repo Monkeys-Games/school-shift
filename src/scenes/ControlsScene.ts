@@ -110,7 +110,9 @@ export class ControlsScene extends Phaser.Scene {
     const camera = this.cameras.main;
     const center = { x: camera.scrollX + camera.width / 2, y: camera.scrollY + camera.height / 2 };
     const view = drawGuideCard(this, center, guidePage(pages[page], binds), guideFooter(page, pages.length, binds), save.data.opcoes.reduzirFlashes);
-    view.dim.on('pointerdown', () => this.turnGuidePage());
+    let pressedOnCard = false;
+    view.dim.on('pointerdown', () => (pressedOnCard = true));
+    view.dim.on('pointerup', () => pressedOnCard && this.turnGuidePage());
     return view;
   }
 

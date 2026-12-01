@@ -4,5 +4,4 @@ dist/
 .DS_Store
 Thumbs.db
 .vite/
-.claude/
-CLAUDE.md
+*.blend1

@@ -4,7 +4,6 @@ import { COLORS, ERAS, GAME_HEIGHT, GAME_WIDTH, SCENE_KEYS, TAG_INFO, type Era }
 import { Subscriptions } from '@/core/EventBus';
 import { optionKeysLabel, type ControlContext, type ControlsSource } from '@/core/controlsPanel';
 import type { PresentMotivo } from '@/core/events';
-import { carteira } from '@/core/RunState';
 import { hintContent } from '@/core/onboardingHints';
 import { activeBinds, bus, save, session, type Session } from '@/core/services';
 import { fillTemplate } from '@/core/textTemplate';
@@ -14,13 +13,15 @@ import type { BuiltOption, BuiltScene, Lineup, OpeningKind } from '@/systems/Nar
 import { quadBrakeDurationMs, sliceCrossingSpeed, spinWheel, type WheelResult } from '@/systems/RouletteSystem';
 import { relogio } from '@/ui/clock';
 import { drawKeycapHint } from '@/ui/keycapHint';
-import { addStudentFigure } from '@/ui/studentFigure';
+import { addFigureOutline, addStudentFigure } from '@/ui/studentFigure';
 import { CardRevealStage } from '@/ui/cardRevealStage';
 import { chalkBurstAtPointers, glowPointerSlices } from '@/ui/wheelGlow';
 import { RouletteWheel } from '@/ui/rouletteWheel';
 import { joinWithAnd, lineupSummary } from '@/core/listLabel';
 import { locateKeyword } from '@/core/keywordLine';
-import { lineupChange, type LineupChange } from '@/systems/lineupPreview';
+import { lineupChange, plannedParty, type LineupChange } from '@/systems/lineupPreview';
+import { lineupSlots } from '@/core/lineupSlots';
+import { playLineupSwap, type ThumbnailView } from '@/ui/lineupSwap';
 import type { ArtEra } from '@/ui/studentThumbnail';
 import { writeInChalk, type ChalkWriting } from '@/ui/chalkWriter';
 import { chalkText, INK } from '@/ui/text';
@@ -60,8 +61,14 @@ const OPTION_MEDAL_SIZE = 18;
 const OPTION_MEDAL_SCALE = 0.5;
 const KEYWORD_UNDERLINE_LIFT = 1;
 const KEYWORD_UNDERLINE_ALPHA = 0.9;
-const ENTERING_LIFT = 4;
 const LEAVING_ALPHA = 0.35;
+const LINEUP_Y = 236;
+const MARKER_HEAD_GAP = 1;
+const MARKER_BUBBLE_GAP = 9;
+const ENTERING_OUTLINE_COLOR = 0xf2c14e;
+const CALLED_BUBBLE = '?';
+const ENTERING_MARKER = `▲ ${tr('entra')}`;
+const LEAVING_MARKER = `▼ ${tr('sai')}`;
 const CARD_ATLAS = 'atlas:cartas_buff';
 const LINEUP_SUMMARY_GAP = 1;
 
@@ -87,9 +94,11 @@ export class ClassroomScene extends Phaser.Scene implements ControlsSource {
   private wheelAngle = 0;
   private spinning = false;
   private braking = false;
-  private autoBrakeAt = 0;
+  private autoBrakeLeftMs = 0;
   private brakeHint?: Phaser.GameObjects.Container;
   private reveal?: CardRevealStage;
+  private shownParty?: HeroId[];
+  private thumbnails = new Map<HeroId, ThumbnailView>();
 
   constructor() {
     super(SCENE_KEYS.classroom);
@@ -98,6 +107,7 @@ export class ClassroomScene extends Phaser.Scene implements ControlsSource {
   init(data: { motivo?: PresentMotivo; fromBoard?: boolean }): void {
     this.motivo = data.motivo ?? 'voluntario';
     this.fromBoard = !!data.fromBoard;
+    this.shownParty = undefined;
     this.spinning = false;
     this.braking = false;
     this.built = this.chosen = this.wheel = undefined;
@@ -149,10 +159,11 @@ export class ClassroomScene extends Phaser.Scene implements ControlsSource {
     return STEP_CONTROLS[this.step];
   }
 
-  update(time: number, delta: number): void {
+  update(_time: number, delta: number): void {
     if (!this.spinning || this.braking || !this.wheelGfx) return;
     this.turnWheel(this.wheelAngle + (WHEEL_SPEED * delta) / 1000, delta);
-    if (time >= this.autoBrakeAt) this.brake();
+    this.autoBrakeLeftMs -= delta;
+    if (this.autoBrakeLeftMs <= 0) this.brake();
   }
 
   private turnWheel(angle: number, deltaMs: number): void {
@@ -214,7 +225,8 @@ export class ClassroomScene extends Phaser.Scene implements ControlsSource {
     const opcao = this.built.opcoes[i];
     if (!opcao) return;
     this.chosen = opcao;
-    this.drawTurma(); // tira as bolhas de reação do hover
+    this.drawTurma();
+    this.swapThumbnails(plannedParty(this.s.run, opcao.lineup, this.motivo === 'sinal'));
     this.s.narration.aplicarEscolha(this.s.run, this.built.id, opcao);
     bus.emit('narration:optionChosen', { index: i, moral: opcao.moral });
     this.s.time.advancePresent();
@@ -243,7 +255,7 @@ export class ClassroomScene extends Phaser.Scene implements ControlsSource {
     );
     this.spinning = true;
     this.braking = false;
-    this.autoBrakeAt = this.time.now + AUTO_BRAKE_MS;
+    this.autoBrakeLeftMs = AUTO_BRAKE_MS;
     bus.emit('roulette:spinStart');
   }
 
@@ -317,6 +329,7 @@ export class ClassroomScene extends Phaser.Scene implements ControlsSource {
     if (!this.chosen) return;
     this.setStep('RECOMPOSICAO');
     this.say(this.applyLineup(this.chosen.lineup));
+    this.shownParty = undefined;
     this.drawTurma();
     this.hint(tr('Enter / clique — voltar para a história'));
   }
@@ -461,7 +474,7 @@ export class ClassroomScene extends Phaser.Scene implements ControlsSource {
     const r = new Map<HeroId, string>();
     for (const id of this.s.run.turma) if (hero(id).tagFavorita === o.tag) r.set(id, BOLHA[id]);
     if (o.exagero >= 2) r.set('rafa', BOLHA.rafa);
-    for (const id of called(o.lineup)) if (!r.has(id)) r.set(id, '?');
+    for (const id of called(o.lineup)) if (!r.has(id)) r.set(id, CALLED_BUBBLE);
     return r;
   }
 
@@ -471,27 +484,52 @@ export class ClassroomScene extends Phaser.Scene implements ControlsSource {
 
   private drawTurma(reacoes?: Map<HeroId, string>, change?: LineupChange): void {
     this.turmaLayer.removeAll(true);
+    this.thumbnails.clear();
     const { run } = this.s;
-    const y = 236;
+    const y = LINEUP_Y;
     this.turmaLayer.add(chalkText(this, 10, y - 4, tr('Na lousa:'), { size: 7, color: INK.apagado }));
-    run.party.forEach((id, i) => this.turmaLayer.add(this.aluno(id, 62 + i * 46, y, true, reacoes?.get(id), change)));
     this.turmaLayer.add(chalkText(this, 250, y - 4, tr('Na carteira:'), { size: 7, color: INK.apagado }));
-    carteira(run).forEach((id, i) => this.turmaLayer.add(this.aluno(id, 312 + i * 42, y, false, reacoes?.get(id), change)));
+    for (const [id, slot] of lineupSlots(run.turma, this.shownParty ?? run.party)) {
+      const thumbnail = this.aluno(id, slot.x, y, slot.onBoard, reacoes?.get(id), change);
+      this.thumbnails.set(id, thumbnail);
+      this.turmaLayer.add(thumbnail.container);
+    }
   }
 
-  private aluno(id: HeroId, x: number, y: number, naLousa: boolean, bolha?: string, change?: LineupChange): Phaser.GameObjects.Container {
+  private swapThumbnails(party: HeroId[]): void {
+    const { turma } = this.s.run;
+    const before = lineupSlots(turma, this.shownParty ?? this.s.run.party);
+    const after = lineupSlots(turma, party);
+    this.shownParty = party;
+    const moves = [...this.thumbnails].flatMap(([id, view]) => {
+      const from = before.get(id);
+      const to = after.get(id);
+      return from && to ? [{ id, view, from, to }] : [];
+    });
+    playLineupSwap(this, moves, this.figureEra(), () => this.scene.isActive() && this.drawTurma());
+  }
+
+  private aluno(id: HeroId, x: number, y: number, naLousa: boolean, bolha?: string, change?: LineupChange): ThumbnailView {
     const entering = change?.entering.includes(id) ?? false;
     const leaving = change?.leaving.includes(id) ?? false;
-    const figure = addStudentFigure(this, id, this.figureEra(), this.s.run.heroes[id].hp > 0, STUDENT_FEET_Y);
+    const alive = this.s.run.heroes[id].hp > 0;
+    const figure = addStudentFigure(this, id, this.figureEra(), alive, STUDENT_FEET_Y);
     const label = chalkText(this, 0, 10, hero(id).nome.replace('Dona ', '').replace('Seu ', ''), {
       size: 7,
       color: entering ? INK.dourado : naLousa ? INK.giz : INK.apagado,
       align: 'center',
     }).setOrigin(0.5, 0);
-    const partes: Phaser.GameObjects.GameObject[] = [figure.view, label];
-    const bubbleY = STUDENT_FEET_Y - figure.height - BUBBLE_GAP;
-    if (bolha) partes.push(chalkText(this, 0, bubbleY, bolha, { size: 9, align: 'center' }).setOrigin(0.5));
-    return this.add.container(x, entering ? y - ENTERING_LIFT : y, partes).setAlpha(leaving ? LEAVING_ALPHA : 1);
+    const outline = entering ? addFigureOutline(this, figure.view, ENTERING_OUTLINE_COLOR) : [];
+    const partes: Phaser.GameObjects.GameObject[] = [...outline, figure.view, label];
+    const headY = STUDENT_FEET_Y - figure.height;
+    const marker = entering ? chalkText(this, 0, headY - MARKER_HEAD_GAP, ENTERING_MARKER, { size: 7, color: INK.dourado }) : leaving ? chalkText(this, 0, headY - MARKER_HEAD_GAP, LEAVING_MARKER, { size: 7, color: INK.perigo }) : undefined;
+    if (marker) partes.push(marker.setOrigin(0.5, 1));
+    const showBubble = bolha && !(marker && bolha === CALLED_BUBBLE);
+    const bubbleY = headY - BUBBLE_GAP - (marker ? MARKER_BUBBLE_GAP : 0);
+    if (showBubble) partes.push(chalkText(this, 0, bubbleY, bolha, { size: 9, align: 'center' }).setOrigin(0.5));
+    if (leaving) for (const part of [figure.view, label]) part.setAlpha(LEAVING_ALPHA);
+    const container = this.add.container(x, y, partes);
+    return { container, figure: figure.view, label, alive };
   }
 }
 
