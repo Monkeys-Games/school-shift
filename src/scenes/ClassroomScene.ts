@@ -1,7 +1,6 @@
 import Phaser from 'phaser';
 import { enterFromBoard } from '@/ui/boardTransition';
-import { BALANCE } from '@/config/balance';
-import { COLORS, ERAS, GAME_HEIGHT, GAME_WIDTH, RARIDADES, RARIDADE_INFO, SCENE_KEYS, TAG_INFO, type Era } from '@/config/constants';
+import { COLORS, ERAS, GAME_HEIGHT, GAME_WIDTH, SCENE_KEYS, TAG_INFO, type Era } from '@/config/constants';
 import { Subscriptions } from '@/core/EventBus';
 import type { PresentMotivo } from '@/core/events';
 import { carteira } from '@/core/RunState';
@@ -15,12 +14,10 @@ import { quadBrakeDurationMs, sliceCrossingSpeed, spinWheel, type WheelResult } 
 import { relogio } from '@/ui/clock';
 import { drawKeycapHint } from '@/ui/keycapHint';
 import { addStudentFigure } from '@/ui/studentFigure';
-import { BuffCard, type BuffCardContent } from '@/ui/buffCard';
+import { CardRevealStage } from '@/ui/cardRevealStage';
 import { chalkBurstAtPointers, glowPointerSlices } from '@/ui/wheelGlow';
 import { RouletteWheel } from '@/ui/rouletteWheel';
-import { revealLayout, revealSchedule } from '@/core/cardReveal';
-import { keysLabel } from '@/core/keyNames';
-import { joinWithAnd, wonCardsLine } from '@/core/listLabel';
+import { joinWithAnd, lineupSummary } from '@/core/listLabel';
 import { locateKeyword } from '@/core/keywordLine';
 import { lineupChange, type LineupChange } from '@/systems/lineupPreview';
 import type { ArtEra } from '@/ui/studentThumbnail';
@@ -47,11 +44,6 @@ const BRAKE_HINT = { x: GAME_WIDTH / 2 + 60, y: 182 };
 const WHEEL_CENTER = { x: GAME_WIDTH / 2, y: 118 };
 const WHEEL_RADIUS = 70;
 const REVEAL_DELAY_MS = 900;
-const CARD_TOP = 42;
-const CARD_HEIGHT = 150;
-const REVEAL_LINE_Y = 180;
-const REVEAL_FOOTER_Y = 202;
-const REVEAL_SIDE_MARGIN = 18;
 const OPTION_TOP = 66;
 const ERA_BAR_X = 18;
 const ERA_TEXT_X = 26;
@@ -66,19 +58,7 @@ const KEYWORD_UNDERLINE_ALPHA = 0.9;
 const ENTERING_LIFT = 4;
 const LEAVING_ALPHA = 0.35;
 const CARD_ATLAS = 'atlas:cartas_buff';
-const PARTY_CORNER = { x: GAME_WIDTH - 30, y: 24 };
-const VILLAIN_CORNER = { x: 30, y: 24 };
-const CARD_STORE_STAGGER_MS = 70;
-const REVEAL_GROUP_LABEL = { party: PRESENT_LINES.turmaGanhou, villain: PRESENT_LINES.vilaoGanhou } as const;
-const REVEAL_GROUP_Y = CARD_TOP - 7;
-const REVEAL_GROUP_LINE_Y = CARD_TOP - 5;
-const REVEAL_GROUP_TICK = 3;
-const CARD_GROUP_GAP = 22;
-const CARD_MAX_SCALE = 0.88;
-const REVEAL_MARGIN = 12;
-const CARD_STORE_MS = 420;
-const CARD_GAP = 6;
-const CARD_MAX_WIDTH = 104;
+const LINEUP_SUMMARY_GAP = 1;
 
 /**
  * Presente (GDD 3.1 Q2, 9.6, 14.2): narração → roleta → revelação → recomposição.
@@ -104,12 +84,7 @@ export class ClassroomScene extends Phaser.Scene {
   private braking = false;
   private autoBrakeAt = 0;
   private brakeHint?: Phaser.GameObjects.Container;
-  private revealCards: BuffCard[] = [];
-  private revealDoneAt = 0;
-  private revealFocus = -1;
-  private revealVillains: boolean[] = [];
-  private revealWonNames: string[] = [];
-  private storingCards = false;
+  private reveal?: CardRevealStage;
 
   constructor() {
     super(SCENE_KEYS.classroom);
@@ -152,8 +127,8 @@ export class ClassroomScene extends Phaser.Scene {
     this.subs.add(bus.on('input:option1', when(() => this.onOption(0))));
     this.subs.add(bus.on('input:option2', when(() => this.onOption(1))));
     this.subs.add(bus.on('input:option3', when(() => this.onOption(2))));
-    this.subs.add(bus.on('input:moveLeft', when(() => this.moveRevealFocus(-1))));
-    this.subs.add(bus.on('input:moveRight', when(() => this.moveRevealFocus(1))));
+    this.subs.add(bus.on('input:moveLeft', when(() => this.reveal?.moveFocus(-1))));
+    this.subs.add(bus.on('input:moveRight', when(() => this.reveal?.moveFocus(1))));
     this.subs.add(bus.on('input:brake', when(() => this.brake())));
     this.subs.add(bus.on('input:confirm', when(() => this.onConfirm())));
     this.subs.add(bus.on('onboarding:hint', ({ hint }) => hint === 'brake' && this.showBrakeHint()));
@@ -187,10 +162,8 @@ export class ClassroomScene extends Phaser.Scene {
     this.step = step;
     this.stepAt = performance.now();
     this.hideBrakeHint();
-    this.revealCards = [];
-    this.revealDoneAt = 0;
-    this.revealFocus = -1;
-    this.storingCards = false;
+    this.reveal?.dispose();
+    this.reveal = undefined;
     this.layer.removeAll(true);
   }
 
@@ -220,7 +193,8 @@ export class ClassroomScene extends Phaser.Scene {
 
     this.built.opcoes.forEach((o, i) => {
       const change = lineupChange(this.s.run, o.lineup, this.motivo === 'sinal');
-      this.optionButton(i, OPTION_TOP + i * OPTION_SPACING, o, () => this.chooseOption(i), () => this.drawTurma(this.reacoes(o), change));
+      const summary = lineupSummary(heroNames(change.entering), heroNames(change.leaving), PRESENT_LINES);
+      this.optionButton(i, OPTION_TOP + i * OPTION_SPACING, o, summary, () => this.chooseOption(i), () => this.drawTurma(this.reacoes(o), change));
     });
   }
 
@@ -306,104 +280,7 @@ export class ClassroomScene extends Phaser.Scene {
     const w = this.wheel;
     if (!w) return;
     this.setStep('REVELACAO');
-
-    const cartas: BuffCardContent[] = [
-      ...w.buffsJogador.map((b): BuffCardContent =>
-        b
-          ? { title: b.nome, subtitle: `${RARIDADE_INFO[b.raridade].nome} · ${TAG_INFO[b.tag].nome}`, body: b.descricao, frame: b.raridade, tag: b.tag, illustrations: [`ilustra_${b.id}`, `ilustra_tag_${b.tag}`], glowColor: RARIDADE_INFO[b.raridade].cor }
-          : { title: `+${BALANCE.roleta.notasSemBuffDisponivel} Notas`, subtitle: 'nenhum buff disponível', body: '', frame: 'comum', illustrations: [], glowColor: RARIDADE_INFO.comum.cor },
-      ),
-      ...w.vilao.map((v): BuffCardContent => ({
-        title: `Vilão: ${v.buff.nome}`,
-        subtitle: RARIDADE_INFO[v.raridade].nome,
-        body: fillTemplate(v.buff.descricao, { v: v.buff.valores[RARIDADES.indexOf(v.raridade)] }),
-        frame: 'vilao',
-        tag: v.buff.tag,
-        illustrations: [`ilustra_tag_${v.buff.tag}`],
-        glowColor: COLORS.perigo,
-      })),
-    ];
-    const cw = CARD_MAX_WIDTH;
-    const villainFlags = cartas.map((c) => c.frame === 'vilao');
-    const { scale, xs } = revealLayout(villainFlags, { cardWidth: cw, gap: CARD_GAP, groupGap: CARD_GROUP_GAP, availableWidth: GAME_WIDTH - REVEAL_MARGIN * 2, maxScale: CARD_MAX_SCALE });
-    const cardY = CARD_TOP - (CARD_HEIGHT * (1 - scale)) / 2;
-    const schedule = revealSchedule(cartas.map((c) => c.frame === 'vilao'));
-    const calm = save.data.opcoes.reduzirFlashes;
-    this.revealCards = cartas.map((c, i) => {
-      const card = new BuffCard(this, this.layer, REVEAL_MARGIN + xs[i], cardY, cw, CARD_HEIGHT, c, scale, (focused) =>
-        this.focusRevealCard(focused ? i : -1),
-      );
-      card.deal(schedule.cards[i].dealAt);
-      card.flip(schedule.cards[i].flipAt, calm, () => bus.emit('roulette:cardFlipped', { vilao: c.frame === 'vilao' }));
-      return card;
-    });
-    this.drawRevealGroups(villainFlags, xs.map((x) => REVEAL_MARGIN + x), cw * scale);
-    this.revealVillains = cartas.map((c) => c.frame === 'vilao');
-    this.revealWonNames = cartas.filter((c) => c.frame !== 'vilao').map((c) => c.title);
-    this.revealDoneAt = this.time.now + schedule.doneAt;
-    this.time.delayedCall(schedule.doneAt, () => this.showRevealLine());
-  }
-
-  private drawRevealGroups(villainFlags: readonly boolean[], lefts: readonly number[], cardWidth: number): void {
-    const groups = [
-      { villain: false, label: REVEAL_GROUP_LABEL.party, color: INK.dourado, line: COLORS.dourado },
-      { villain: true, label: REVEAL_GROUP_LABEL.villain, color: INK.perigo, line: COLORS.perigo },
-    ];
-    for (const group of groups) {
-      const indices = villainFlags.flatMap((flag, i) => (flag === group.villain ? [i] : []));
-      if (indices.length === 0) continue;
-      const left = lefts[Math.min(...indices)];
-      const right = lefts[Math.max(...indices)] + cardWidth;
-      const label = chalkText(this, (left + right) / 2, REVEAL_GROUP_Y, group.label, { size: 10, color: group.color, align: 'center' }).setOrigin(0.5, 1);
-      const bracket = this.add.graphics().lineStyle(1, group.line, 1);
-      bracket.lineBetween(left, REVEAL_GROUP_LINE_Y, right, REVEAL_GROUP_LINE_Y);
-      bracket.lineBetween(left, REVEAL_GROUP_LINE_Y, left, REVEAL_GROUP_LINE_Y + REVEAL_GROUP_TICK);
-      bracket.lineBetween(right, REVEAL_GROUP_LINE_Y, right, REVEAL_GROUP_LINE_Y + REVEAL_GROUP_TICK);
-      this.layer.add([bracket, label]);
-    }
-  }
-
-  private storeRevealCards(): void {
-    this.storingCards = true;
-    this.revealCards.forEach((card, i) => {
-      const target = this.revealVillains[i] ? VILLAIN_CORNER : PARTY_CORNER;
-      card.flyTo(target.x, target.y, i * CARD_STORE_STAGGER_MS);
-    });
-    const total = Math.max(0, this.revealCards.length - 1) * CARD_STORE_STAGGER_MS + CARD_STORE_MS;
-    this.time.delayedCall(total, () => this.showRecompose());
-  }
-
-  private skipReveal(): void {
-    this.revealCards.forEach((card) => card.revealNow());
-    this.showRevealLine();
-  }
-
-  private showRevealLine(): void {
-    if (this.step !== 'REVELACAO' || this.revealDoneAt === 0) return;
-    this.revealDoneAt = 0;
-    const won = wonCardsLine(this.revealWonNames, PRESENT_LINES.cartasGanhas);
-    const speech = this.say(`${won} ${PRESENT_LINES.revelacao}`.trim(), REVEAL_LINE_Y);
-    this.time.delayedCall(speech.durationMs, () => {
-      if (!speech.text.active) return;
-      this.layer.add(chalkText(this, REVEAL_SIDE_MARGIN, REVEAL_FOOTER_Y, PRESENT_LINES.reacaoRevelacao, { size: 8, color: INK.apagado }));
-    });
-    const binds = activeBinds();
-    const keys = `${keysLabel(binds.moveLeft, '/')} ${keysLabel(binds.moveRight, '/')}`;
-    const hint = fillTemplate(PRESENT_LINES.guardarCartas, { teclas: keys });
-    this.layer.add(chalkText(this, GAME_WIDTH - REVEAL_SIDE_MARGIN, REVEAL_FOOTER_Y, hint, { size: 8, color: INK.apagado, align: 'right' }).setOrigin(1, 0));
-  }
-
-  private moveRevealFocus(direction: -1 | 1): void {
-    const count = this.revealCards.length;
-    if (this.step !== 'REVELACAO' || this.revealDoneAt > 0 || count === 0) return;
-    const start = this.revealFocus < 0 ? (direction > 0 ? -1 : count) : this.revealFocus;
-    this.focusRevealCard((start + direction + count) % count);
-    bus.emit('ui:navigate');
-  }
-
-  private focusRevealCard(index: number): void {
-    this.revealFocus = index;
-    this.revealCards.forEach((card, i) => card.setFocused(i === index));
+    this.reveal = new CardRevealStage(this, this.layer, w, (text, y) => this.say(text, y));
   }
 
   private celebrateStop(): void {
@@ -422,7 +299,7 @@ export class ClassroomScene extends Phaser.Scene {
     this.s.run.notas += w.notasExtras;
     for (const v of w.vilao) this.s.buffs.grantEnemy(v.buff.id, v.raridade);
     this.s.time.advancePresent();
-    this.storeRevealCards();
+    this.reveal?.store(() => this.showRecompose());
   }
 
   private showRecompose(): void {
@@ -479,8 +356,8 @@ export class ClassroomScene extends Phaser.Scene {
 
   private onConfirm(): void {
     if (this.step === 'ROLETA') this.brake();
-    else if (this.step === 'REVELACAO' && this.revealDoneAt > 0) this.skipReveal();
-    else if (this.step === 'REVELACAO' && !this.storingCards) this.applyRewards();
+    else if (this.step === 'REVELACAO' && this.reveal?.animating) this.reveal.skip();
+    else if (this.step === 'REVELACAO' && this.reveal && !this.reveal.stored) this.applyRewards();
     else if (this.step === 'RECOMPOSICAO') this.finish();
   }
 
@@ -496,9 +373,10 @@ export class ClassroomScene extends Phaser.Scene {
     this.layer.add(chalkText(this, GAME_WIDTH / 2, 212, texto, { size: 8, color: INK.apagado, align: 'center' }).setOrigin(0.5));
   }
 
-  private optionButton(i: number, y: number, o: BuiltOption, onPick: () => void, onHover?: () => void): void {
+  private optionButton(i: number, y: number, o: BuiltOption, summary: string, onPick: () => void, onHover?: () => void): void {
     const t = chalkText(this, OPTION_TEXT_X, y, `${i + 1}) ${o.texto}`, { size: 8, wrap: GAME_WIDTH - OPTION_TEXT_X - OPTION_RIGHT_PAD });
-    this.pickableLine(t, y, [...this.optionBadge(o, y + t.height / 2), ...this.keywordMarks(t, o)], onPick, onHover);
+    const lineup = chalkText(this, OPTION_TEXT_X, y + t.height + LINEUP_SUMMARY_GAP, summary, { size: 7, color: INK.apagado });
+    this.pickableLine(t, y, [...this.optionBadge(o, y + t.height / 2), ...this.keywordMarks(t, o), lineup], onPick, onHover);
   }
 
   private eraButton(y: number, texto: string, cor: number, onPick: () => void): void {
@@ -604,5 +482,9 @@ function called(lineup: Lineup): HeroId[] {
 }
 
 function joinNames(ids: readonly HeroId[]): string {
-  return joinWithAnd(ids.map((id) => hero(id).nome));
+  return joinWithAnd(heroNames(ids));
+}
+
+function heroNames(ids: readonly HeroId[]): string[] {
+  return ids.map((id) => hero(id).nome);
 }

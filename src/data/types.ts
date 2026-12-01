@@ -170,6 +170,11 @@ export interface PresentLines {
   turmaGanhou: string;
   vilaoGanhou: string;
   guardarCartas: string;
+  previaEntra: string;
+  previaEntram: string;
+  previaSai: string;
+  previaSaem: string;
+  previaMesmaTurma: string;
 }
 
 export interface ActionLines {

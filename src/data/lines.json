@@ -16,7 +16,12 @@
     "cartasGanhas": "Vocês ganharam: {cartas}.",
     "turmaGanhou": "A TURMA GANHOU",
     "vilaoGanhou": "O VILÃO GANHOU",
-    "guardarCartas": "Enter / clique: guardar · {teclas} ou mouse: ver o efeito"
+    "guardarCartas": "Enter / clique: guardar · {teclas} ou mouse: ver o efeito",
+    "previaEntra": "entra {nomes}",
+    "previaEntram": "entram {nomes}",
+    "previaSai": "sai {nomes}",
+    "previaSaem": "saem {nomes}",
+    "previaMesmaTurma": "a turma continua a mesma"
   },
   "acao": {
     "mareVirou": "E a maré virou!",
