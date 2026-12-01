@@ -262,10 +262,11 @@ e capturam input. Novas cenas narrativas: basta soltar um `.json` em `src/data/s
   golpes iguais ou mais leves esperam 120 ms para congelar de novo (abate sempre passa). Tudo em `BALANCE.combatJuice`.
 - **Efeitos de combate (A-10):** o atlas `fx` não trouxe o FX04, então o anel da Troca Perfeita segue desenhado por código; os
   "2 quadros de hit-stop" da Troca Perfeita (GDD 3.3.1) viraram 33 ms (`BALANCE.partySwap.trocaPerfeitaHitStopMs`, desligável em
-  "Congelar no golpe"). A onda sonora do Rafa é um sprite que percorre o cone do golpe; o frasco da Tati, a torreta e o ricochete
-  não têm sprite no FX07 e continuam no placeholder. Projéteis com arte mantêm a caixa de colisão do placeholder. Os efeitos só
-  crescem em escala inteira, para os pixels da arte não ficarem desiguais: a explosão de raio 40 (80 px de dano) é desenhada com
-  96 px. Frames de 64 px no FX08 (B-06) deixariam o desenho mais perto da área de dano.
+  "Congelar no golpe"). A onda sonora do Rafa é um sprite que percorre o cone do golpe; o frasco da Tati e a torreta não
+  têm sprite no FX07 e continuam no placeholder; o ricochete reaproveita a arte do tiro que quicou. Projéteis com arte mantêm a
+  caixa de colisão do placeholder. Os efeitos só crescem em escala inteira, para os pixels da arte não ficarem desiguais: a
+  explosão de raio 40 (80 px de dano) é desenhada com 96 px. Frames de 64 px no FX08 (B-06) deixariam o desenho mais perto da
+  área de dano.
 - **Camadas de combate (A-13), leitura do GDD 12.2:** "sai 2 s após limpar" virou um fade de 2 s que começa no instante em que a
   sala é limpa (ou o chefe cai), e não uma espera de 2 s antes de sair. Os tempos ficam em `COMBAT_IN_MS` e `COMBAT_OUT_MS`
   (`src/systems/MusicPlayer.ts`).
