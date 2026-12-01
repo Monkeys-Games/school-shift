@@ -181,6 +181,7 @@ src/
 │  ├─ introTimeline.ts     tempo da abertura e progresso da linha de giz do carregamento
 │  ├─ bossHealth.ts        fração da barra de vida do chefe (0 quando o golpe final passa do HP)
 │  ├─ reportCard.ts        os 3 números do Boletim (Salas, Abates, Notas)
+│  ├─ shopPurchase.ts      regra da compra na Loja: cada item uma vez por visita, Notas suficientes
 │  ├─ runEnding.ts         último capítulo e qual final aparece (Fim da Aula ou derrota)
 │  ├─ countLabel.ts        número com a palavra no singular ou plural ("1 moral", "2 morais")
 │  ├─ numberFormat.ts      números em pt-BR: vírgula decimal, segundos ("1,5 s") e porcentagem
@@ -244,7 +245,7 @@ src/
 ├─ ui/                     texto "a giz", relógio da aula (GDD 9.6), menus navegáveis, opções de vídeo, synergyFeedback (anel e ícone),
 │                          keycapHint (balão de dica com a tecla desenhada), optionWidgets (barra, chave e teclas das Opções), pauseOverlay (quadro da pausa),
 │                          chalkDoodles (sino, rachadura, estrela e giz desenhados), chalkWriter (texto escrito a giz com pó),
-│                          moralBalloon (balão "MORAL DA HISTÓRIA", arte do atlas ou riscado por código),
+│                          moralBalloon (balão "MORAL DA HISTÓRIA", arte do atlas ou riscado por código), warningPlate (aviso em placa vermelha sobre painéis),
 │                          titleBackdrop (ilustração da tela inicial), boardTransition (zoom na lousa ao entrar e sair das telas do menu),
 │                          introSequence (abertura do jogo), partyBar (cards da party: retrato com estado, vida em números, barra de vida, tecla e anel de recarga), bossBar (barra do chefe: placa com o nome, vida e marcadores de fase por era), hpFill (preenchimento estilizado das barras de vida),
 │                          studentThumbnail (miniatura do aluno na HUD, normal ou caído), studentFigure (aluno de corpo inteiro na sala de aula),

@@ -196,7 +196,7 @@ export interface SceneLines {
 export interface MapTexts {
   nos: Record<NodeType, { nome: string; descricao: string }>;
   instrucao: string;
-  loja: { nome: Record<Era, string>; saldo: string; marmita: string; gizNovo: string; sair: string; semNotas: string };
+  loja: { nome: Record<Era, string>; saldo: string; marmita: string; gizNovo: string; sair: string; semNotas: string; vendido: string; esgotado: string };
   recreio: { titulo: string; texto: string; descansar: string; estudar: string; nadaParaEstudar: string };
   evento: { titulo: Record<Era, string>; texto: Record<Era, string>; aceitar: string; recusar: string };
 }

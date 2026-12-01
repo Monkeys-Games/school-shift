@@ -15,7 +15,9 @@
     "marmita": "Marmita — {preco} Notas: cura {cura} da party",
     "gizNovo": "Giz Novo — {preco} Notas: +{giz} Giz",
     "sair": "Sair",
-    "semNotas": "Notas insuficientes"
+    "semNotas": "Notas insuficientes",
+    "vendido": "{item} (vendido)",
+    "esgotado": "Você já comprou este item"
   },
   "recreio": {
     "titulo": "Recreio",

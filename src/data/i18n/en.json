@@ -265,6 +265,8 @@
   "Giz Novo — {preco} Notas: +{giz} Giz": "New Chalk — {preco} Grades: +{giz} Chalk",
   "Sair": "Exit",
   "Notas insuficientes": "Not enough Grades",
+  "{item} (vendido)": "{item} (sold)",
+  "Você já comprou este item": "You already bought this item",
   "O sinal do intervalo tocou. O que a turma faz?": "The recess bell rang. What does the class do?",
   "Descansar: cura {cura} da party": "Rest: heals the party {cura}",
   "Estudar: +1 raridade num buff aleatório": "Study: +1 rarity on a random buff",
