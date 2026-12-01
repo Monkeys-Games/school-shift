@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultBinds } from '@/core/keyBindings';
 import { autoGuides, GUIDE_RESUME, guideFooter, guidePage, guidesFor, isGuideResume, markSeen, seenKey } from '@/core/screenGuides';
+import { defaultSave, migrate } from '@/core/SaveManager';
 import { GUIDE_IDS } from '@/data/types';
 
 describe('autoGuides', () => {
@@ -11,6 +12,14 @@ describe('autoGuides', () => {
 
   it('stays quiet when tutorial tips are off', () => {
     expect(autoGuides('roulette', [], false)).toEqual([]);
+  });
+
+  it('does not open again in a later run once the player has seen it', () => {
+    const save = defaultSave();
+    markSeen(save.tutorial, autoGuides('combat', save.tutorial, true));
+    const reloaded = migrate(JSON.parse(JSON.stringify(save)));
+    expect(autoGuides('combat', reloaded.tutorial, true)).toEqual([]);
+    expect(autoGuides('boss', reloaded.tutorial, true)).toEqual(['chefe']);
   });
 
   it('never opens by itself on the pause menu or the options', () => {
