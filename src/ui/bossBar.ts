@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { COLORS, type Era } from '@/config/constants';
+import { bossBarTargetAlpha, stepAlpha } from '@/core/bossBarFade';
 import { bossHealthFraction, phaseMarkers } from '@/core/bossHealth';
+import type { Rect } from '@/core/hudLayout';
 import { drawHpFill, type FillTones } from '@/ui/hpFill';
 import { chalkText, INK } from '@/ui/text';
 
@@ -16,6 +18,7 @@ const NAME_GAP = 2;
 const GEM_SIZE = 5;
 const PASSED_ALPHA = 0.35;
 const DEPTH = 60;
+const OBJECTIVE_GAP = 2;
 const BOSS_TONES: FillTones = { base: COLORS.perigo, light: 0xff9a8a, dark: 0x8a2a24 };
 const SHIELD_TONES: FillTones = { base: 0x808080, light: 0xb8b8b8, dark: 0x4a4a4a };
 
@@ -25,6 +28,8 @@ export class BossBar {
   private readonly name: Phaser.GameObjects.Text;
   private readonly fill: Phaser.GameObjects.Graphics;
   private readonly gems: Phaser.GameObjects.Image[];
+  private readonly objective: Phaser.GameObjects.Text;
+  private readonly objectivePlate: Phaser.GameObjects.NineSlice;
   private readonly container: Phaser.GameObjects.Container;
 
   constructor(
@@ -48,16 +53,39 @@ export class BossBar {
     this.gems = phaseMarkers(marks, 1).map((m) =>
       scene.add.image(Math.round(x0 + FILL_INSET.x + innerWidth * m.fraction - GEM_SIZE / 2), Math.round(barY + (BAR_HEIGHT - GEM_SIZE) / 2), HUD_ATLAS, 'hud_gem_passado').setOrigin(0, 0),
     );
-    this.container = scene.add.container(0, 0, [this.plate, this.bar, this.fill, ...this.gems, this.name]).setDepth(DEPTH);
+    this.objective = chalkText(scene, centerX, barY + BAR_HEIGHT + OBJECTIVE_GAP + PLATE_PADDING.y, '', { size: 7, align: 'center', color: INK.dourado }).setOrigin(0.5, 0);
+    this.objectivePlate = scene.add
+      .nineslice(0, barY + BAR_HEIGHT + OBJECTIVE_GAP, HUD_ATLAS, 'hud_panel_passado', PANEL_CORNER * 2, PANEL_CORNER * 2, PANEL_CORNER, PANEL_CORNER, PANEL_CORNER, PANEL_CORNER)
+      .setOrigin(0, 0)
+      .setVisible(false);
+    this.container = scene.add.container(0, 0, [this.plate, this.bar, this.fill, ...this.gems, this.name, this.objectivePlate, this.objective]).setDepth(DEPTH);
   }
 
-  update(hp: number, hpMax: number, shielded: boolean, era: Era): void {
+  update(hp: number, hpMax: number, shielded: boolean, era: Era, objective = ''): void {
+    if (this.objective.text !== objective) this.showObjective(objective);
     const eraKey = era === 'FUTURO' ? 'futuro' : 'passado';
     this.bar.setFrame(`hud_bar_${eraKey}`);
     this.plate.setFrame(`hud_panel_${eraKey}`);
+    this.objectivePlate.setFrame(`hud_panel_${eraKey}`);
     const ratio = bossHealthFraction(hp, hpMax);
     drawHpFill(this.fill, BAR_WIDTH - FILL_INSET.x * 2, BAR_HEIGHT - FILL_INSET.y * 2, ratio, shielded ? SHIELD_TONES : BOSS_TONES, SEGMENT_EVERY);
     phaseMarkers(this.marks, ratio).forEach((m, i) => this.gems[i]?.setFrame(`hud_gem_${eraKey}`).setAlpha(m.passed ? PASSED_ALPHA : 1));
+  }
+
+  private showObjective(text: string): void {
+    this.objective.setText(text);
+    this.objectivePlate.setVisible(text !== '');
+    if (text === '') return;
+    const width = Math.ceil(this.objective.width + PLATE_PADDING.x * 2);
+    const height = Math.ceil(this.objective.height + PLATE_PADDING.y * 2);
+    this.objectivePlate.setSize(width, height).setX(Math.round(this.objective.x - width / 2));
+  }
+
+  fadeUnder(occupants: readonly Rect[], deltaMs: number): void {
+    const bounds = Phaser.Geom.Rectangle.Union(this.plate.getBounds(), this.bar.getBounds());
+    if (this.objectivePlate.visible) Phaser.Geom.Rectangle.Union(bounds, this.objectivePlate.getBounds(), bounds);
+    const target = bossBarTargetAlpha(bounds, occupants);
+    this.container.setAlpha(stepAlpha(this.container.alpha, target, deltaMs));
   }
 
   destroy(): void {

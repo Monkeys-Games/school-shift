@@ -52,7 +52,7 @@ import { tr } from '@/core/i18n';
 const ENXAME_TAMANHO = 6;
 const HIT_IFRAMES_MS = 250;
 const AMBUSH_SMOKE_RADIUS = 24;
-const BOSS_BAR_Y = 30;
+const BOSS_BAR_Y = -TILE;
 const AMBUSH_SMOKE_DEPTH = 9;
 const BOUNDS = new Phaser.Geom.Rectangle(TILE, TILE, GAME_WIDTH - TILE * 2, ROOM_ROWS * TILE - TILE * 2);
 
@@ -201,6 +201,7 @@ export class WorldScene extends Phaser.Scene implements ControlsSource {
     this.updateCarga(time);
     this.arena.update(time, delta);
     this.updateBossBar();
+    this.fadeBossBar(delta);
 
     // Saída: porta aberta + aluno encostou → mapa.
     if (this.room?.portasAbertas && !this.saindo && this.physics.overlap(this.hero, this.room.saida)) this.openMap();
@@ -699,9 +700,15 @@ export class WorldScene extends Phaser.Scene implements ControlsSource {
     this.hitStop.request(ms);
   }
 
+  private fadeBossBar(deltaMs: number): void {
+    if (!this.bossBar) return;
+    const occupants = [this.hero, ...this.arena.ativos()].map((sprite) => sprite.getBounds());
+    this.bossBar.fadeUnder(occupants, deltaMs);
+  }
+
   private updateBossBar(): void {
     if (!this.boss || !this.bossBar) return;
-    this.bossBar.update(this.boss.hp, this.boss.hpMax, this.boss.invulneravel, this.era);
+    this.bossBar.update(this.boss.hp, this.boss.hpMax, this.boss.invulneravel, this.era, this.boss.behavior.objective?.());
   }
 
   // ------------------------------------------------------------------ party (Right Shift)

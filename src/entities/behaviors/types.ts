@@ -14,4 +14,5 @@ export interface EnemyBehavior {
   onDestroy?(e: Enemy): void;
   /** Marcadores de fase na barra de vida (chefes). */
   marcas?: number[];
+  objective?(): string | undefined;
 }
