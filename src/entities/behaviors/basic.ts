@@ -7,6 +7,9 @@ import { Combo, Investida, dist, fugirDe, olharPara } from './common';
 import { InterruptionWatch } from '@/core/interruption';
 import type { EnemyBehavior } from './types';
 
+const CAST_ACTION = 'cast';
+const FUSE_ACTION = 'fuse';
+
 /** E01 Perseguidor — anda até o aluno; golpe frontal com 0,4 s de telégrafo (brilho na arma). */
 export class Perseguidor implements EnemyBehavior {
   private combo = new Combo({ golpes: 1, windupMs: 400, alcance: 24, meiaAberturaRad: Math.PI / 3 });
@@ -147,6 +150,7 @@ export class Suporte implements EnemyBehavior {
 
     if (now < this.proximoEscudo) return;
     this.proximoEscudo = now + 5000;
+    e.playAction(CAST_ACTION);
     for (const aliado of a.enemiesInRadius(e.x, e.y, 80)) {
       if (aliado === e || aliado.def.comportamento === 'static') continue;
       aliado.escudo = Math.max(aliado.escudo, 15);
@@ -183,6 +187,7 @@ export class Bombardeiro implements EnemyBehavior {
     }
     if (dist(e, alvo) < 26) {
       this.pavioAte = now + 1000;
+      e.holdAction = FUSE_ACTION;
       a.telegraphCircle(e.x, e.y, 40, 1000);
     } else e.moverPara(alvo.x, alvo.y, e.velocidade, now);
   }

@@ -23,6 +23,11 @@ describe('animation keys', () => {
     expect(animKey('aluno_cida_passado', 'death')).toBe('aluno_cida_passado_death');
   });
 
+  it('points an enemy in another form to its own atlas', () => {
+    expect(enemyAnimPrefix('EL2', 'PASSADO', 'fera')).toBe('inimigo_el2_passado_fera');
+    expect(enemyAnimPrefix('EL2', 'PASSADO', undefined)).toBe('inimigo_el2_passado');
+  });
+
   it('builds boss prefixes per phase following chefe_<id>_<phase>', () => {
     expect(bossAnimPrefix('B1', 0)).toBe('chefe_b1_f1');
     expect(bossAnimPrefix('B3', 3)).toBe('chefe_b3_f4');
@@ -66,6 +71,15 @@ describe('baseActionOrder', () => {
 
   it('never uses stunned or skill_hold as the resting animation', () => {
     expect(baseActionOrder(new Set(['stunned', 'skill_hold', 'attack']), false)).toEqual([]);
+  });
+
+  it('keeps the fuse and spin holds out of the resting animation', () => {
+    expect(baseActionOrder(new Set(['idle', 'fuse', 'spin']), false)).toEqual(['idle']);
+  });
+
+  it('loops the fuse and spin holds while they last', () => {
+    expect(isLoopingAnimKey('inimigo_e06_passado_fuse_down')).toBe(true);
+    expect(isLoopingAnimKey('inimigo_el1_futuro_spin_side')).toBe(true);
   });
 });
 

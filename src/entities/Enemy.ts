@@ -84,6 +84,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements SynergyTarget
   private animator: SpriteAnimator;
   private era: Era = 'PASSADO';
   private bossPhase = 0;
+  private form: string | undefined;
   private readonly marks = new Map<EnemyMark, number>();
   private stunnedUntil = 0;
 
@@ -145,8 +146,17 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements SynergyTarget
     this.animator.setSource(this.animPrefix(), this.placeholderKey(this.era));
   }
 
+  setForm(form: string | undefined): void {
+    this.form = form;
+    this.animator.setSource(this.animPrefix(), this.placeholderKey(this.era));
+  }
+
+  hasArt(): boolean {
+    return this.animator.hasArt();
+  }
+
   private animPrefix(): string {
-    return this.isBoss ? bossAnimPrefix(this.def.id, this.bossPhase) : enemyAnimPrefix(this.def.id, this.era);
+    return this.isBoss ? bossAnimPrefix(this.def.id, this.bossPhase) : enemyAnimPrefix(this.def.id, this.era, this.form);
   }
 
   setPlaceholderScale(scale: number): void {
