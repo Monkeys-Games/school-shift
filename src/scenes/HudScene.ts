@@ -47,6 +47,7 @@ const GIZ_BAR_WIDTH = 52;
 const GIZ_BAR_HEIGHT = 6;
 const PANEL_PADDING = 3;
 const STRIP_INSET = 1;
+const STRIP_KEY_SEPARATOR = '/';
 const PANEL_CORNER = 6;
 const LIST_GAP = 10;
 const LIST_ROW_GAP = 2;
@@ -251,8 +252,8 @@ export class HudScene extends Phaser.Scene {
 
   private refreshKeyLabels(): void {
     const binds = activeBinds();
-    this.timeKeysLabel.setText(`${keysLabel(binds.timeShift)} · ${tr('aula')}`.toUpperCase());
-    this.swapKeysLabel.setText(`${keysLabel(binds.partySwap)} · ${tr('trocar')}`.toUpperCase());
+    this.timeKeysLabel.setText(`${keysLabel(binds.timeShift, STRIP_KEY_SEPARATOR)} · ${tr('aula')}`.toUpperCase());
+    this.swapKeysLabel.setText(`${keysLabel(binds.partySwap, STRIP_KEY_SEPARATOR)} · ${tr('trocar')}`.toUpperCase());
     this.skillKeys = keysLabel(binds.skill);
   }
 
