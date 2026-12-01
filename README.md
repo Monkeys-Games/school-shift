@@ -89,7 +89,11 @@ com efeitos temporários e acumuláveis, cura, escudo, explosão, reflexo, torre
 ocultas e se revelam na 1ª vez que agem (FX14: balão de giz "MORAL DA HISTÓRIA" na HUD, 160×32, contorno riscado em
 5 passos e o nome escrito a giz, seguido do "Ahhh!" da turma; usa a chave `fx14_balao_moral` do atlas `fx` quando a arte
 existir, em qualquer densidade); no Presente aparecem a pista, o ✓ das já descobertas
-(Diário), a reação dos alunos no hover e o rabisco do ícone na lousa; o Boletim revela as que não dispararam. Os **buffs do
+(Diário), a reação dos alunos no hover e o rabisco do ícone na lousa; o Boletim revela as que não dispararam. A **Coleção de
+cartas** (tecla C ou B, menu de pausa e título; abre também no mapa e na sala de aula) mostra os 25 buffs da turma e os 10 do
+vilão: os da turma ficam em seções por raridade (Comum, Raro, Épico e Lendário), cada uma mais decorada que a anterior; os
+que ainda não apareceram ficam com o verso e "???", e os que já saíram mostram a carta com raridade, tag e descrição (os do
+vilão com os 4 valores de raridade). O que foi visto fica salvo entre aulas. Os **buffs do
 vilão** valem no mundo: dano, HP de elite, Blindagem (barra cinza), projéteis, velocidade, Emboscada, Regeneração, Juramento,
 Explosivos e Maldição do Giz, com aura (FX10): contorno de 1 px na silhueta do inimigo na cor da tag (alterna entre as
 tags ativas) e a forma de cada tag sobre a cabeça (▲ Bravura, ■ Engenho, ◆ Astúcia, ● Coração, x Caos), para não depender
@@ -230,6 +234,7 @@ src/
 │  ├─ onboarding.ts        quando cada dica do tutorial aparece e some
 │  ├─ onboardingHints.ts   texto, tecla e posição de cada dica
 │  ├─ controlsPanel.ts     controles de cada tela (contexto), teclas atuais por ação e lugar da janela de controles
+│  ├─ cardCollection.ts    cartas da Coleção: "???" das não vistas, descrição, contagem, grade e foco
 │  ├─ screenGuides.ts      guias de cada tela: quais abrem sozinhos, páginas com as teclas atuais, legenda do mapa e guias vistos
 │  ├─ locale.ts            idiomas (inglês padrão), tradução pelo dicionário, campos dos JSONs que não se traduzem, idioma do save
 │  ├─ i18n.ts              idioma atual lido do save, `tr()` para os textos do código e `localized()` para os JSONs
@@ -256,14 +261,14 @@ src/
 │                          GroundShadow (sombra nos pés de heróis e inimigos), HeroOverlays (escudo, carga e bolha sobre o aluno)
 │  └─ behaviors/           um comportamento por inimigo: basic (E01–E06), elites (EL1, EL2), bosses (B1–B3)
 ├─ scenes/                 Boot, Preload, Title, Classroom (Presente), World (ação), Hud, Map, Boletim, RunEnd, Options, Credits (logo da Monkeys animada e equipe),
-│                          Controls (por cima de tudo: janela de controles e cartões de guia)
+│                          Controls (por cima de tudo: janela de controles e cartões de guia), Collection (Coleção de cartas)
 ├─ shaders/                pipelines de WebGL (aberração cromática da transição, ColorFilterPipeline do daltonismo)
 ├─ ui/                     texto "a giz", relógio da aula (GDD 9.6), menus navegáveis, opções de vídeo, synergyFeedback (anel e ícone),
 │                          keycapHint (balão de dica com a tecla desenhada), optionWidgets (barra, chave e teclas das Opções), pauseOverlay (quadro da pausa),
 │                          chalkDoodles (sino, rachadura, estrela e giz desenhados), chalkWriter (texto escrito a giz com pó),
 │                          moralBalloon (balão "MORAL DA HISTÓRIA", arte do atlas ou riscado por código), warningPlate (aviso em placa vermelha sobre painéis),
 │                          titleBackdrop (ilustração da tela inicial), boardTransition (zoom na lousa ao entrar e sair das telas do menu),
-│                          introSequence (abertura do jogo), partyBar (cards da party: retrato com estado, vida em números, barra de vida, tecla e anel de recarga), bossBar (barra do chefe: placa com o nome, vida e marcadores de fase por era), hpFill (preenchimento estilizado das barras de vida),
+│                          introSequence (abertura do jogo), partyBar (cards da party: retrato com estado, vida em números, barra de vida, tecla e anel de recarga), bossBar (barra do chefe: placa com o nome, vida e marcadores de fase por era), hpFill (preenchimento estilizado das barras de vida), raritySection (seções por raridade da Coleção),
 │                          studentThumbnail (miniatura do aluno na HUD, normal ou caído), studentFigure (aluno de corpo inteiro na sala de aula),
 │                          rouletteWheel (aro, fatias com medalha, centro e luzes da roleta), wheelGlow (brilho das fatias sorteadas e pó de giz no freio),
 │                          buffCard (carta de buff: verso, frente, virar, foco e voo), cardRevealStage (revelação das cartas: grupos, foco, pular e guardar),
