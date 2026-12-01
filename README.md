@@ -30,7 +30,9 @@ e as outras duas chamam uma dupla, que entra na hora com a regra da volta do Pre
 abre sempre com a cena da Convergência, que não aparece antes dele.
 
 **Presente com arte (C-12):** cada opção da lousa mostra a medalha da tag, os pontos de Exagero, a palavra-chave sublinhada e, embaixo,
-quem entra e quem sai da party ("entra Jonas · sai Kenji"); com o mouse, quem entra sobe e quem sai fica apagado na fileira da turma,
+quem entra e quem sai da party ("entra Jonas · sai Kenji"); com o mouse, quem entra sobe com "▲ entra" em dourado na cabeça e quem sai
+fica apagado com "▼ sai" em vermelho; ao escolher, as miniaturas andam até o novo lugar (lousa e carteira), quem sai primeiro, na ordem final,
+na fileira da turma,
 que mostra os alunos de corpo inteiro no traje da era. A roleta tem aro com luzes que andam a cada fatia e piscam ao parar, medalha
 em cada fatia e brilho da raridade nas fatias sorteadas. Na revelação, as cartas pintadas (atlas `cartas_buff`) entram de costas e
 viram uma a uma, a do vilão por último, nos grupos "A TURMA GANHOU" e "O VILÃO GANHOU"; A/D, as setas ou o mouse mostram o efeito,
@@ -208,6 +210,7 @@ src/
 │  ├─ cardReveal.ts        tempo da revelação das cartas (entrar, virar, vilão por último) e posição e escala de cada carta
 │  ├─ rouletteLights.ts    quais luzes do aro da roleta estão acesas a cada fatia
 │  ├─ listLabel.ts         lista "A, B e C", cartas ganhas e quem entra ou sai da party na opção da lousa
+│  ├─ lineupSlots.ts       lugar de cada miniatura na fileira da turma (lousa e carteira) e o tempo de cada uma andar na troca
 │  ├─ keywordLine.ts       em que linha e depois de qual trecho fica a palavra-chave da opção quebrada em linhas
 │  ├─ arenaTiles.ts        qual tile do TS01/TS02/PR01 vai em cada célula da sala e do entorno
 │  ├─ arenaMood.ts         clima da arena pela profundidade: guarda, masmorra, catacumbas e sala do trono
@@ -242,7 +245,7 @@ src/
 │                          TimeTransitionFx (efeito da transição na câmera), ColorFilterFx (filtro de daltonismo nas cenas),
 │                          HitStop (congela física e relógio da cena),
 │                          MusicPlayer (carrega os OGG ou sintetiza as camadas, volume e aba oculta),
-│                          lineupPreview (quem entra e quem sai da party em cada opção da lousa)
+│                          lineupPreview (quem entra e quem sai da party em cada opção da lousa e a ordem final da lousa)
 ├─ combat/                 Arena (dano, status, projéteis, zonas, lasers, telégrafos) · kits.ts (os 8 kits do GDD 5.2)
 │                          AreaFx (toca os sprites FX15–FX39 e cai no desenho por código quando a arte não existe)
 │                          · CombatJuice (números de dano, faíscas de impacto, pedidos de hit-stop e tremor)
@@ -265,7 +268,7 @@ src/
 │                          rouletteWheel (aro, fatias com medalha, centro e luzes da roleta), wheelGlow (brilho das fatias sorteadas e pó de giz no freio),
 │                          buffCard (carta de buff: verso, frente, virar, foco e voo), cardRevealStage (revelação das cartas: grupos, foco, pular e guardar),
 │                          buffGrid (grade de ícones dos buffs no painel Turma),
-│                          controlsWindow (janela de controles e aba "H · Controles"), guideCard (cartão a giz dos guias)
+│                          controlsWindow (janela de controles e aba "H · Controles"), lineupSwap (miniaturas da turma andando até o novo lugar), guideCard (cartão a giz dos guias)
 └─ data/                   heroes, buffs, morals, enemyBuffs, enemies, bosses, synergies, credits, endings (.json) + scenes/*.json (cenas narrativas)
                            + lines (falas do Professor e da turma), map (nós, Loja, Recreio, Evento), tutorial (dicas, controles e guias) (.json)
                            + rooms/*.json (templates de sala 30×17 tiles: 6 de combate, arena, vazia)
