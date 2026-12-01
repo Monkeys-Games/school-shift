@@ -48,6 +48,8 @@ const GIZ_BAR_HEIGHT = 6;
 const PANEL_PADDING = 3;
 const STRIP_INSET = 1;
 const STRIP_KEY_SEPARATOR = '/';
+const GIZ_ICON_X = REGIONS.timeBlock.x + PANEL_PADDING;
+const GIZ_ICON_SHAKE = 2;
 const PANEL_CORNER = 6;
 const LIST_GAP = 10;
 const LIST_ROW_GAP = 2;
@@ -108,7 +110,7 @@ export class HudScene extends Phaser.Scene {
     this.buffGrid = new BuffGrid(this);
     this.partyBuffs = chalkText(this, right.x, right.y, '', { size: 7, color: INK.dourado }).setWordWrapWidth(right.width);
 
-    this.gizIcon = chalkText(this, time.x + PANEL_PADDING, time.y + STRIP_INSET, '◷', { size: 8 });
+    this.gizIcon = chalkText(this, GIZ_ICON_X, time.y + STRIP_INSET, '◷', { size: 8 });
     this.timeKeysLabel = chalkText(this, time.x + 14, time.y + STRIP_INSET + 1, '', { size: 6, color: INK.apagado });
     const barY = time.y + time.height - GIZ_BAR_HEIGHT - STRIP_INSET;
     this.add.rectangle(time.x + PANEL_PADDING, barY, GIZ_BAR_WIDTH + 2, GIZ_BAR_HEIGHT + 2, 0x000000, 0.6).setOrigin(0, 0.5).setStrokeStyle(1, COLORS.giz);
@@ -247,7 +249,14 @@ export class HudScene extends Phaser.Scene {
     if (now - this.lastDenyAt < BALANCE.timeShift.feedbackBloqueioIntervaloMs) return;
     this.lastDenyAt = now;
     this.showToast(texto, INK.perigo);
-    this.tweens.add({ targets: this.gizIcon, x: { from: 6, to: 10 }, duration: 40, yoyo: true, repeat: 3, onComplete: () => this.gizIcon.setX(8) });
+    this.tweens.add({
+      targets: this.gizIcon,
+      x: { from: GIZ_ICON_X - GIZ_ICON_SHAKE, to: GIZ_ICON_X + GIZ_ICON_SHAKE },
+      duration: 40,
+      yoyo: true,
+      repeat: 3,
+      onComplete: () => this.gizIcon.active && this.gizIcon.setX(GIZ_ICON_X),
+    });
   }
 
   private refreshKeyLabels(): void {
