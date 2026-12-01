@@ -13,7 +13,7 @@ import type { BuiltOption, BuiltScene, Lineup, OpeningKind } from '@/systems/Nar
 import { quadBrakeDurationMs, sliceCrossingSpeed, spinWheel, type WheelResult } from '@/systems/RouletteSystem';
 import { relogio } from '@/ui/clock';
 import { drawKeycapHint } from '@/ui/keycapHint';
-import { addStudentFigure } from '@/ui/studentFigure';
+import { addFigureOutline, addStudentFigure } from '@/ui/studentFigure';
 import { CardRevealStage } from '@/ui/cardRevealStage';
 import { chalkBurstAtPointers, glowPointerSlices } from '@/ui/wheelGlow';
 import { RouletteWheel } from '@/ui/rouletteWheel';
@@ -61,11 +61,11 @@ const OPTION_MEDAL_SIZE = 18;
 const OPTION_MEDAL_SCALE = 0.5;
 const KEYWORD_UNDERLINE_LIFT = 1;
 const KEYWORD_UNDERLINE_ALPHA = 0.9;
-const ENTERING_LIFT = 4;
 const LEAVING_ALPHA = 0.35;
 const LINEUP_Y = 236;
-const MARKER_HEAD_GAP = 10;
-const MARKER_BUBBLE_GAP = 16;
+const MARKER_HEAD_GAP = 1;
+const MARKER_BUBBLE_GAP = 9;
+const ENTERING_OUTLINE_COLOR = 0xf2c14e;
 const CALLED_BUBBLE = '?';
 const ENTERING_MARKER = `▲ ${tr('entra')}`;
 const LEAVING_MARKER = `▼ ${tr('sai')}`;
@@ -519,7 +519,8 @@ export class ClassroomScene extends Phaser.Scene implements ControlsSource {
       color: entering ? INK.dourado : naLousa ? INK.giz : INK.apagado,
       align: 'center',
     }).setOrigin(0.5, 0);
-    const partes: Phaser.GameObjects.GameObject[] = [figure.view, label];
+    const outline = entering ? addFigureOutline(this, figure.view, ENTERING_OUTLINE_COLOR) : [];
+    const partes: Phaser.GameObjects.GameObject[] = [...outline, figure.view, label];
     const headY = STUDENT_FEET_Y - figure.height;
     const marker = entering ? chalkText(this, 0, headY - MARKER_HEAD_GAP, ENTERING_MARKER, { size: 7, color: INK.dourado }) : leaving ? chalkText(this, 0, headY - MARKER_HEAD_GAP, LEAVING_MARKER, { size: 7, color: INK.perigo }) : undefined;
     if (marker) partes.push(marker.setOrigin(0.5, 1));
@@ -527,7 +528,7 @@ export class ClassroomScene extends Phaser.Scene implements ControlsSource {
     const bubbleY = headY - BUBBLE_GAP - (marker ? MARKER_BUBBLE_GAP : 0);
     if (showBubble) partes.push(chalkText(this, 0, bubbleY, bolha, { size: 9, align: 'center' }).setOrigin(0.5));
     if (leaving) for (const part of [figure.view, label]) part.setAlpha(LEAVING_ALPHA);
-    const container = this.add.container(x, entering ? y - ENTERING_LIFT : y, partes);
+    const container = this.add.container(x, y, partes);
     return { container, figure: figure.view, label, alive };
   }
 }
