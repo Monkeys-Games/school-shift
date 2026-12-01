@@ -14,9 +14,11 @@ export const LOOPING_ACTIONS: ReadonlySet<string> = new Set([
   'espectro',
   'superaquecer',
   'vulneravel',
+  'fuse',
+  'spin',
 ]);
 
-const NON_BASE_LOOPS: ReadonlySet<string> = new Set(['stunned', 'skill_hold']);
+const NON_BASE_LOOPS: ReadonlySet<string> = new Set(['stunned', 'skill_hold', 'fuse', 'spin']);
 
 export const DEFAULT_FRAME_RATE = 10;
 
@@ -56,8 +58,9 @@ export function artScaleFor(prefix: string): number {
   return CHARACTER_PREFIXES.some((p) => prefix.startsWith(p)) ? 1 / CHARACTER_ART_DENSITY : 1;
 }
 
-export function enemyAnimPrefix(enemyId: string, era: string): string {
-  return `${ENEMY_PREFIX}${enemyId}_${era}`.toLowerCase();
+export function enemyAnimPrefix(enemyId: string, era: string, form?: string): string {
+  const base = `${ENEMY_PREFIX}${enemyId}_${era}`;
+  return (form ? `${base}_${form}` : base).toLowerCase();
 }
 
 export function bossAnimPrefix(bossId: string, phaseIndex: number): string {
