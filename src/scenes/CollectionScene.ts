@@ -73,6 +73,7 @@ export class CollectionScene extends Phaser.Scene {
   }
 
   private canOpen(): boolean {
+    if (this.scene.isPaused()) return false;
     const active = this.scene.manager.getScenes(true).map((s) => s.scene.key);
     return active.length > 0 && !active.some((key) => BLOCKED_SCENES.includes(key));
   }
