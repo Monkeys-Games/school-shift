@@ -419,15 +419,19 @@ export class ClassroomScene extends Phaser.Scene {
   private keywordMarks(text: Phaser.GameObjects.Text, o: BuiltOption): Phaser.GameObjects.GameObject[] {
     if (!o.pista) return [];
     const lines = text.getWrappedText();
-    const spot = locateKeyword(lines, o.pista);
-    if (!spot) return [];
-    const probe = chalkText(this, 0, 0, spot.before, { size: 8 });
-    const left = text.x + probe.width;
-    const width = probe.setText(o.pista).width;
-    probe.destroy();
+    const spots = locateKeyword(lines, o.pista);
+    if (spots.length === 0) return [];
+    const probe = chalkText(this, 0, 0, '', { size: 8 });
     const lineHeight = text.height / lines.length;
-    const underlineY = text.y + (spot.line + 1) * lineHeight - KEYWORD_UNDERLINE_LIFT;
-    return [this.add.graphics().lineStyle(1, COLORS.giz, KEYWORD_UNDERLINE_ALPHA).lineBetween(left, underlineY, left + width, underlineY)];
+    const underline = this.add.graphics().lineStyle(1, COLORS.giz, KEYWORD_UNDERLINE_ALPHA);
+    for (const spot of spots) {
+      const left = text.x + probe.setText(spot.before).width;
+      const width = probe.setText(spot.text).width;
+      const underlineY = text.y + (spot.line + 1) * lineHeight - KEYWORD_UNDERLINE_LIFT;
+      underline.lineBetween(left, underlineY, left + width, underlineY);
+    }
+    probe.destroy();
+    return [underline];
   }
 
   private drawWheel(w: WheelResult, cx: number, cy: number, r: number): void {

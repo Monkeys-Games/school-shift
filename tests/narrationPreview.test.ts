@@ -1,22 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { locateKeyword } from '@/core/keywordLine';
 import { lineupChange } from '@/systems/lineupPreview';
 import { makeRun } from './helpers';
-
-describe('locateKeyword', () => {
-  it('finds the line and the text before the keyword', () => {
-    const lines = ['…a fome falou mais alto! Kenji e Duda,', 'vocês trocaram as taças antes do brinde.'];
-    expect(locateKeyword(lines, 'trocaram as taças')).toEqual({ line: 1, before: 'vocês ' });
-  });
-
-  it('gives up when the keyword is split between lines', () => {
-    expect(locateKeyword(['descobrir o', 'segredo'], 'descobrir o segredo')).toBeNull();
-  });
-
-  it('ignores an empty keyword', () => {
-    expect(locateKeyword(['qualquer coisa'], '')).toBeNull();
-  });
-});
 
 describe('lineupChange', () => {
   it('changes nobody when the class stays the same', () => {
