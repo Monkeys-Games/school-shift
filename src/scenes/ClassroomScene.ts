@@ -23,6 +23,7 @@ import { lineupChange, type LineupChange } from '@/systems/lineupPreview';
 import type { ArtEra } from '@/ui/studentThumbnail';
 import { writeInChalk, type ChalkWriting } from '@/ui/chalkWriter';
 import { chalkText, INK } from '@/ui/text';
+import { tr } from '@/core/i18n';
 
 type Step = 'ERA' | 'NARRACAO' | 'ROLETA' | 'REVELACAO' | 'RECOMPOSICAO';
 
@@ -34,7 +35,7 @@ const BUBBLE_GAP = 6;
 const BOLHA: Record<HeroId, string> = { cida: '❤', kenji: '💡', livia: '👀', duda: '❗', bene: '🔧', rafa: '😂', tati: '😱', jonas: '💪' };
 
 /** GDD 3.1 Q3, camada 3 — ícone de categoria da Moral rabiscado na lousa. */
-const RABISCO: Record<MoralDef['icone'], string> = { espada: '⚔ espada', escudo: '🛡 escudo', coracao: '♥ coração', moeda: '¤ moeda', relogio: '◷ relógio' };
+const RABISCO: Record<MoralDef['icone'], string> = { espada: tr('⚔ espada'), escudo: tr('🛡 escudo'), coracao: tr('♥ coração'), moeda: tr('¤ moeda'), relogio: tr('◷ relógio') };
 const ERA_OPTION_COLOR: Record<Era, number> = { PASSADO: 0xc98a3f, FUTURO: 0x1fb5c9 };
 const PRESENT_LINES = LINES.presente;
 const WHEEL_SPEED = 600; // graus/s enquanto gira livre
@@ -108,12 +109,12 @@ export class ClassroomScene extends Phaser.Scene {
 
     const titulo =
       this.motivo === 'abertura'
-        ? `Cap. ${run.capitulo} · Aula de Abertura`
+        ? fillTemplate(tr('Cap. {n} · Aula de Abertura'), { n: run.capitulo })
         : this.motivo === 'sinal'
-          ? 'SALVO PELO SINAL!'
+          ? tr('SALVO PELO SINAL!')
           : this.motivo === 'salaDeAula'
-            ? `Cap. ${run.capitulo} · Sala de Aula (visita livre)`
-            : `Cap. ${run.capitulo} · De volta à aula`;
+            ? fillTemplate(tr('Cap. {n} · Sala de Aula (visita livre)'), { n: run.capitulo })
+            : fillTemplate(tr('Cap. {n} · De volta à aula'), { n: run.capitulo });
     chalkText(this, 14, 10, titulo, { size: 9, color: this.motivo === 'sinal' ? INK.perigo : INK.dourado });
     chalkText(this, GAME_WIDTH - 14, 10, `◷ ${relogio(run.capitulo, run.camada)}   seed ${run.seed}`, { size: 7, color: INK.apagado }).setOrigin(1, 0);
 
@@ -226,7 +227,7 @@ export class ClassroomScene extends Phaser.Scene {
     });
     this.drawWheel(this.wheel, WHEEL_CENTER.x, WHEEL_CENTER.y, WHEEL_RADIUS);
     const m = moral(this.chosen.moral);
-    if (m) this.layer.add(chalkText(this, 18, 30, `Rabisco na lousa:\n${RABISCO[m.icone]}`, { size: 8, color: INK.apagado }));
+    if (m) this.layer.add(chalkText(this, 18, 30, `${tr('Rabisco na lousa:')}\n${RABISCO[m.icone]}`, { size: 8, color: INK.apagado }));
     this.layer.add(
       chalkText(this, GAME_WIDTH / 2, 212, PRESENT_LINES.freioRoleta, { size: 8, align: 'center' }).setOrigin(0.5),
     );
@@ -307,7 +308,7 @@ export class ClassroomScene extends Phaser.Scene {
     this.setStep('RECOMPOSICAO');
     this.say(this.applyLineup(this.chosen.lineup));
     this.drawTurma();
-    this.hint('Enter / clique — voltar para a história');
+    this.hint(tr('Enter / clique — voltar para a história'));
   }
 
   private openingKind(): OpeningKind | null {
@@ -364,7 +365,7 @@ export class ClassroomScene extends Phaser.Scene {
   // ---------------------------------------------------------------- desenho
 
   private say(texto: string, y = 30): ChalkWriting {
-    const writing = writeInChalk(this, 18, y, `Professor: "${texto}"`, { size: 8, wrap: GAME_WIDTH - 36 });
+    const writing = writeInChalk(this, 18, y, fillTemplate(tr('Professor: "{fala}"'), { fala: texto }), { size: 8, wrap: GAME_WIDTH - 36 });
     this.layer.add(writing.text);
     return writing;
   }
@@ -453,9 +454,9 @@ export class ClassroomScene extends Phaser.Scene {
     this.turmaLayer.removeAll(true);
     const { run } = this.s;
     const y = 236;
-    this.turmaLayer.add(chalkText(this, 10, y - 4, 'Na lousa:', { size: 7, color: INK.apagado }));
+    this.turmaLayer.add(chalkText(this, 10, y - 4, tr('Na lousa:'), { size: 7, color: INK.apagado }));
     run.party.forEach((id, i) => this.turmaLayer.add(this.aluno(id, 62 + i * 46, y, true, reacoes?.get(id), change)));
-    this.turmaLayer.add(chalkText(this, 250, y - 4, 'Na carteira:', { size: 7, color: INK.apagado }));
+    this.turmaLayer.add(chalkText(this, 250, y - 4, tr('Na carteira:'), { size: 7, color: INK.apagado }));
     carteira(run).forEach((id, i) => this.turmaLayer.add(this.aluno(id, 312 + i * 42, y, false, reacoes?.get(id), change)));
   }
 

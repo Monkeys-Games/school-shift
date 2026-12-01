@@ -3,9 +3,11 @@ import { COLORS, GAME_HEIGHT, GAME_WIDTH, SCENE_KEYS } from '@/config/constants'
 import { ACTION_NAMES, OPTION_TABS, bindHint, bindSlots, optionValueLabel, optionsOf, sliderFraction, sliderPercent, stepOption, type BindOption, type OptionDef, type OptionTab } from '@/config/options';
 import type { Action } from '@/config/binds';
 import { Subscriptions } from '@/core/EventBus';
+import { tr } from '@/core/i18n';
 import { assignKey, clearKey, defaultBinds, isOneHandLocked, type BindSlot, type RebindFailure, type RebindResult } from '@/core/keyBindings';
 import { keyLabel, loadKeyboardLayout } from '@/core/keyNames';
 import { applyBinds, bus, input, save } from '@/core/services';
+import { fillTemplate } from '@/core/textTemplate';
 import { applyAudio, applyColorFilters, applyDisplay, applyFps, isFullscreen, toggleFullscreen } from '@/ui/display';
 import { drawKeySlots, drawSliderBar, drawToggle } from '@/ui/optionWidgets';
 import { chalkText, INK } from '@/ui/text';
@@ -42,15 +44,16 @@ const HINT_BOX = { y: PANEL.y + PANEL.h - 37, height: 24, alpha: 0.35 } as const
 const FOOTER_Y = PANEL.y + PANEL.h - 11;
 const TABS_ROW = -1;
 const STATUS_MS = 2500;
+const LANGUAGE_WARNING_MS = 5000;
 const ACTIVATE_CODES = ['Enter', 'NumpadEnter', 'Space'];
 const CLEAR_CODES = ['Backspace', 'Delete'];
 const CANCEL_CODE = 'Escape';
 
 const FAILURE_TEXT: Record<RebindFailure, (key: string) => string> = {
-  reserved: (key) => `${key} é reservada pelo jogo.`,
-  lastKey: () => 'Cada ação precisa de pelo menos uma tecla.',
-  oneHandLocked: () => 'Desligue o modo uma mão para mudar esta tecla.',
-  oneHandKey: (key) => `${key} é usada pelo modo uma mão.`,
+  reserved: (key) => fillTemplate(tr('{tecla} é reservada pelo jogo.'), { tecla: key }),
+  lastKey: () => tr('Cada ação precisa de pelo menos uma tecla.'),
+  oneHandLocked: () => tr('Desligue o modo uma mão para mudar esta tecla.'),
+  oneHandKey: (key) => fillTemplate(tr('{tecla} é usada pelo modo uma mão.'), { tecla: key }),
 };
 
 export function openOptions(scene: Phaser.Scene): void {
@@ -59,7 +62,7 @@ export function openOptions(scene: Phaser.Scene): void {
 }
 
 function actionName(action: Action): string {
-  return action === 'pause' ? 'Pausa' : (ACTION_NAMES[action as keyof typeof ACTION_NAMES] ?? action);
+  return action === 'pause' ? tr('Pausa') : (ACTION_NAMES[action as keyof typeof ACTION_NAMES] ?? action);
 }
 
 export class OptionsScene extends Phaser.Scene {
@@ -71,6 +74,7 @@ export class OptionsScene extends Phaser.Scene {
   private bindSlot: BindSlot = 0;
   private capturing = false;
   private status = '';
+  private languageArmed = false;
   private statusTimer?: Phaser.Time.TimerEvent;
   private tabs: TabView[] = [];
   private highlight!: Phaser.GameObjects.Rectangle;
@@ -99,7 +103,7 @@ export class OptionsScene extends Phaser.Scene {
 
     this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, COLORS.noite, 0.7).setInteractive();
     this.add.rectangle(PANEL.x + PANEL.w / 2, PANEL.y + PANEL.h / 2, PANEL.w, PANEL.h, COLORS.lousa).setStrokeStyle(4, COLORS.lousaBorda);
-    chalkText(this, GAME_WIDTH / 2, TITLE_Y, 'Opções', { size: 16, align: 'center', color: INK.dourado }).setOrigin(0.5);
+    chalkText(this, GAME_WIDTH / 2, TITLE_Y, tr('Opções'), { size: 16, align: 'center', color: INK.dourado }).setOrigin(0.5);
     this.add.rectangle(GAME_WIDTH / 2, TITLE_Y + TITLE_UNDERLINE.offsetY, TITLE_UNDERLINE.width, 1, COLORS.giz, 0.5);
     this.createTabs();
 
@@ -109,7 +113,7 @@ export class OptionsScene extends Phaser.Scene {
     this.moreBelow = chalkText(this, PANEL.x + PANEL.w - 16, ROW_Y0 + (VISIBLE_ROWS - 1) * ROW_H + 7, '▼', { size: 7, color: INK.apagado }).setOrigin(0.5);
     this.hintBox = this.add.rectangle(GAME_WIDTH / 2, HINT_BOX.y, HIGHLIGHT.width, HINT_BOX.height, COLORS.noite, HINT_BOX.alpha);
     this.hint = chalkText(this, GAME_WIDTH / 2, HINT_BOX.y, '', { size: 8, color: INK.apagado, align: 'center', wrap: HIGHLIGHT.width - 16 }).setOrigin(0.5);
-    chalkText(this, GAME_WIDTH / 2, FOOTER_Y, '↑↓ escolher · ←→ mudar · Enter confirmar · Esc voltar', {
+    chalkText(this, GAME_WIDTH / 2, FOOTER_Y, tr('↑↓ escolher · ←→ mudar · Enter confirmar · Esc voltar'), {
       size: 7,
       color: INK.apagado,
       align: 'center',
@@ -170,6 +174,7 @@ export class OptionsScene extends Phaser.Scene {
   private openTab(tab: OptionTab, row: number): void {
     this.cancelCapture();
     this.status = '';
+    this.languageArmed = false;
     this.tab = tab;
     this.row = row;
     this.scrollTop = 0;
@@ -216,7 +221,10 @@ export class OptionsScene extends Phaser.Scene {
   }
 
   private setRow(index: number): void {
-    if (index !== this.row) bus.emit('ui:navigate');
+    if (index !== this.row) {
+      bus.emit('ui:navigate');
+      this.languageArmed = false;
+    }
     this.row = index;
     this.refresh();
   }
@@ -238,6 +246,7 @@ export class OptionsScene extends Phaser.Scene {
     const def = this.current();
     if (!def) return;
     if (def.kind === 'bind') return this.pickBindSlot(dir < 0 ? 0 : 1);
+    if (def.efeito === 'idioma' && this.inRun() && !this.languageArmed) return this.armLanguageChange();
     if (stepOption(def, save.data.opcoes, dir)) {
       bus.emit('ui:navigate');
       save.save();
@@ -307,7 +316,7 @@ export class OptionsScene extends Phaser.Scene {
     save.data.opcoes.binds = result.binds;
     save.save();
     applyBinds();
-    if (result.displaced) this.showStatus(`${key} saiu de ${actionName(result.displaced)}.`);
+    if (result.displaced) this.showStatus(fillTemplate(tr('{tecla} saiu de {acao}.'), { tecla: key, acao: actionName(result.displaced) }));
     else this.refresh();
   }
 
@@ -315,14 +324,25 @@ export class OptionsScene extends Phaser.Scene {
     save.data.opcoes.binds = defaultBinds();
     save.save();
     applyBinds();
-    this.showStatus('Teclas restauradas.');
+    this.showStatus(tr('Teclas restauradas.'));
   }
 
-  private showStatus(text: string): void {
+  private inRun(): boolean {
+    return this.from !== SCENE_KEYS.title;
+  }
+
+  private armLanguageChange(): void {
+    this.languageArmed = true;
+    bus.emit('ui:navigate');
+    this.showStatus(tr('Mudar o idioma recarrega o jogo e a aula de hoje será perdida. Aperte ←→ ou clique de novo para confirmar.'), LANGUAGE_WARNING_MS);
+  }
+
+  private showStatus(text: string, durationMs = STATUS_MS): void {
     this.status = text;
     this.statusTimer?.remove();
-    this.statusTimer = this.time.delayedCall(STATUS_MS, () => {
+    this.statusTimer = this.time.delayedCall(durationMs, () => {
       this.status = '';
+      this.languageArmed = false;
       if (this.scene.isActive()) this.refresh();
     });
     this.refresh();
@@ -334,6 +354,7 @@ export class OptionsScene extends Phaser.Scene {
     else if (def.efeito === 'fps') applyFps();
     else if (def.efeito === 'binds') applyBinds();
     else if (def.efeito === 'colorFilter') applyColorFilters();
+    else if (def.efeito === 'idioma') globalThis.location.reload();
   }
 
   private keepRowVisible(): void {
@@ -351,7 +372,7 @@ export class OptionsScene extends Phaser.Scene {
     this.refreshCursor();
     this.refreshHighlight();
     const hint = this.hintText();
-    this.hint.setText(hint);
+    this.hint.setText(hint).setColor(this.languageArmed ? INK.perigo : INK.apagado);
     this.hintBox.setVisible(hint !== '');
   }
 
@@ -414,7 +435,7 @@ export class OptionsScene extends Phaser.Scene {
   }
 
   private hintText(): string {
-    if (this.capturing) return 'Aperte a nova tecla · Esc cancela · Backspace apaga';
+    if (this.capturing) return tr('Aperte a nova tecla · Esc cancela · Backspace apaga');
     if (this.status) return this.status;
     const def = this.current();
     if (def?.kind === 'bind') return bindHint(def, save.data.opcoes);

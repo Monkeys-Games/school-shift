@@ -3,6 +3,7 @@ import { COLORS, GAME_HEIGHT, GAME_WIDTH } from '@/config/constants';
 import { INTRO_TIMING, chalkLineProgress, introStage, isIntroFinished } from '@/core/introTimeline';
 import { logoOffsetY, logoShadowScale } from '@/core/logoMotion';
 import { chalkText, INK } from '@/ui/text';
+import { tr } from '@/core/i18n';
 
 export interface IntroOptions {
   logoKey: string;
@@ -43,7 +44,7 @@ export class IntroSequence {
     this.logo = scene.add.image(CX, LOGO_Y, options.logoKey).setVisible(false);
     this.studioTexts = [
       chalkText(scene, CX, STUDIO_Y, 'Monkeys Games', { size: 13, align: 'center', color: INK.dourado }).setOrigin(0.5),
-      chalkText(scene, CX, PRESENTS_Y, 'apresenta', { size: 8, align: 'center', color: INK.apagado }).setOrigin(0.5),
+      chalkText(scene, CX, PRESENTS_Y, tr('apresenta'), { size: 8, align: 'center', color: INK.apagado }).setOrigin(0.5),
     ];
     for (const t of this.studioTexts) t.setAlpha(0);
     this.line = scene.add.graphics();
@@ -71,11 +72,11 @@ export class IntroSequence {
     const children: Phaser.GameObjects.GameObject[] = [
       this.scene.add.rectangle(CX, GAME_HEIGHT / 2, GAME_WIDTH - 24, GAME_HEIGHT - 24, COLORS.lousa).setStrokeStyle(4, COLORS.lousaBorda),
       this.line,
-      chalkText(this.scene, CX, BOARD_TEXT_Y, 'Preparando a aula…', { size: 10, align: 'center' }).setOrigin(0.5),
+      chalkText(this.scene, CX, BOARD_TEXT_Y, tr('Preparando a aula…'), { size: 10, align: 'center' }).setOrigin(0.5),
     ];
     if (this.options.saveWarning) {
       children.push(
-        chalkText(this.scene, CX, WARNING_Y, 'Aviso: o progresso não será salvo neste navegador.', { size: 8, align: 'center', color: INK.perigo }).setOrigin(0.5),
+        chalkText(this.scene, CX, WARNING_Y, tr('Aviso: o progresso não será salvo neste navegador.'), { size: 8, align: 'center', color: INK.perigo }).setOrigin(0.5),
       );
     }
     return this.scene.add.container(0, 0, children).setAlpha(0).setVisible(false);

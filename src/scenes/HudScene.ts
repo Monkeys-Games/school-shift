@@ -23,6 +23,7 @@ import { drawKeycapHint } from '@/ui/keycapHint';
 import { showMoralBalloon } from '@/ui/moralBalloon';
 import { SYNERGY_LEVEL_STYLE } from '@/ui/synergyFeedback';
 import { chalkText, INK } from '@/ui/text';
+import { tr } from '@/core/i18n';
 
 const SYNERGY_LINK_LIFT_Y = 18;
 const SYNERGY_LINK_HOLD_MS = 500;
@@ -37,8 +38,8 @@ const HINT_POSITION: Record<HintAnchor, { x: number; y: number }> = {
 };
 
 const DENY_TEXT: Partial<Record<ShiftDenyReason, string>> = {
-  gizInsuficiente: 'Giz insuficiente',
-  arenaChefe: 'Não dá pra sair da arena do chefe!',
+  gizInsuficiente: tr('Giz insuficiente'),
+  arenaChefe: tr('Não dá pra sair da arena do chefe!'),
 };
 
 const REGIONS = hudRegions(ARENA_BOX);
@@ -148,7 +149,7 @@ export class HudScene extends Phaser.Scene {
     this.gizBar.width = GIZ_BAR_WIDTH * pct;
     const cheio = giz.cheio;
     this.gizBar.setFillStyle(cheio ? COLORS.dourado : COLORS.giz);
-    this.gizLabel.setText(cheio ? 'PRONTO!' : `${run.giz}`);
+    this.gizLabel.setText(cheio ? tr('PRONTO!') : `${run.giz}`);
     this.gizLabel.setColor(cheio ? INK.dourado : INK.giz);
     this.gizLabel.setAlpha(cheio ? 0.6 + 0.4 * Math.sin(time / 120) : 1);
 
@@ -156,7 +157,7 @@ export class HudScene extends Phaser.Scene {
     const resto = run.heroes[ativoId].habilidadeProntaEm - time;
     const nome = hero(ativoId).habilidade.nome;
     const livres = party.trocasLivres > 0 ? ` · ${fillTemplate(ACTION_LINES.refraoCurto, { trocas: party.trocasLivres })}` : '';
-    this.habilidade.setText(`${this.skillKeys} · ${nome}\n${resto > 0 ? formatSeconds(resto) : 'pronta ✓'}${livres}`);
+    this.habilidade.setText(`${this.skillKeys} · ${nome}\n${resto > 0 ? formatSeconds(resto) : tr('pronta ✓')}${livres}`);
     this.habilidade.setColor(resto > 0 ? INK.apagado : INK.azul);
 
     const cd = party.cooldownRestante(time);
@@ -169,8 +170,8 @@ export class HudScene extends Phaser.Scene {
     this.party.update(views, era, REGIONS.partyStrip);
 
     const eraName = era === 'FUTURO' ? 'Neo-Aurora' : 'Aurora';
-    const camada = run.camada >= 6 ? 'chefe' : `camada ${run.camada}/5`;
-    this.info.setText([`Cap. ${run.capitulo}`, eraName, camada, `◷ ${relogio(run.capitulo, run.camada)}`, `notas ${run.notas}`].join('\n'));
+    const camada = run.camada >= 6 ? tr('chefe') : fillTemplate(tr('camada {n}/5'), { n: run.camada });
+    this.info.setText([fillTemplate(tr('Cap. {n}'), { n: run.capitulo }), eraName, camada, `◷ ${relogio(run.capitulo, run.camada)}`, fillTemplate(tr('notas {n}'), { n: run.notas })].join('\n'));
 
     const villain = run.enemyBuffs.map((b) => ENEMY_BUFFS.find((e) => e.id === b.id)?.nome ?? b.id);
     this.vilao.setText(villainLines(villain).join('\n'));
@@ -247,8 +248,8 @@ export class HudScene extends Phaser.Scene {
 
   private refreshKeyLabels(): void {
     const binds = activeBinds();
-    this.timeKeysLabel.setText(`${keysLabel(binds.timeShift)} · aula`.toUpperCase());
-    this.swapKeysLabel.setText(`${keysLabel(binds.partySwap)} · trocar`.toUpperCase());
+    this.timeKeysLabel.setText(`${keysLabel(binds.timeShift)} · ${tr('aula')}`.toUpperCase());
+    this.swapKeysLabel.setText(`${keysLabel(binds.partySwap)} · ${tr('trocar')}`.toUpperCase());
     this.skillKeys = keysLabel(binds.skill);
   }
 

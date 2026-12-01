@@ -13,6 +13,7 @@ import linesJson from './lines.json';
 import mapJson from './map.json';
 import tutorialJson from './tutorial.json';
 import type { Era } from '@/config/constants';
+import { localized } from '@/core/i18n';
 import type {
   BuffDef,
   CreditDef,
@@ -31,21 +32,21 @@ import type {
   TutorialTexts,
 } from './types';
 
-export const HEROES = heroesJson as HeroDef[];
-export const BUFFS = buffsJson as BuffDef[];
-export const MORALS = moralsJson as MoralDef[];
-export const ENEMY_BUFFS = enemyBuffsJson as EnemyBuffDef[];
-export const ENEMIES = enemiesJson as EnemyDef[];
-export const BOSSES = bossesJson as EnemyDef[];
-export const SYNERGIES = synergiesJson as SynergyDef[];
-export const CREDITS = creditsJson as CreditDef[];
-export const ENDINGS = endingsJson as EndingDef[];
-export const LINES = linesJson as SceneLines;
-export const MAP_TEXTS = mapJson as MapTexts;
-export const TUTORIAL_TEXTS = tutorialJson as TutorialTexts;
+export const HEROES = localized(heroesJson) as HeroDef[];
+export const BUFFS = localized(buffsJson) as BuffDef[];
+export const MORALS = localized(moralsJson) as MoralDef[];
+export const ENEMY_BUFFS = localized(enemyBuffsJson) as EnemyBuffDef[];
+export const ENEMIES = localized(enemiesJson) as EnemyDef[];
+export const BOSSES = localized(bossesJson) as EnemyDef[];
+export const SYNERGIES = localized(synergiesJson) as SynergyDef[];
+export const CREDITS = localized(creditsJson) as CreditDef[];
+export const ENDINGS = localized(endingsJson) as EndingDef[];
+export const LINES = localized(linesJson) as SceneLines;
+export const MAP_TEXTS = localized(mapJson) as MapTexts;
+export const TUTORIAL_TEXTS = localized(tutorialJson) as TutorialTexts;
 
 const sceneModules = import.meta.glob<NarrativeScene>('./scenes/*.json', { eager: true, import: 'default' });
-export const NARRATIVE_SCENES: NarrativeScene[] = Object.values(sceneModules);
+export const NARRATIVE_SCENES: NarrativeScene[] = Object.values(sceneModules).map((scene) => localized(scene));
 
 const roomModules = import.meta.glob<RoomTemplate>('./rooms/*.json', { eager: true, import: 'default' });
 export const ROOMS: RoomTemplate[] = Object.values(roomModules);

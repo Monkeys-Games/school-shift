@@ -37,12 +37,6 @@ viram uma a uma, a do vilão por último, nos grupos "A TURMA GANHOU" e "O VILÃ
 Enter pula a animação e, ao guardar, as cartas voam para os cantos. "Reduzir flashes" desliga as piscadas e os flashes. Na HUD, a
 party usa as miniaturas da era (atlas `retratos_alunos`, cinza quando o aluno cai) e o painel Turma mostra a ilustração de cada buff.
 
-**Atalho de teste (temporário):** na sala, apertar **Z + X** juntas coloca em campo o próximo dos 8 alunos da turma (ordem do
-`heroes.json`), com a mesma regra de quem entra na recomposição (pelo menos 50% de HP e habilidade pronta) e a Entrada disparada com
-o CD de 6 s, para testar o kit de todos na mesma run. Quem estava em campo vai para o banco ou troca de lugar com quem entrou. O
-atalho ignora o CD global e a invulnerabilidade da troca, e as sinergias descobertas com ele ficam no save. Sai do jogo depois dos
-testes.
-
 **Run completa em 3 capítulos:** cada capítulo tem um **mapa ramificado** (5 camadas + chefe, regras da GDD 9.3) gerado pela seed. Salas de
 **Combate/Elite** são montadas a partir de templates (obstáculos baixos/altos, spawns, portas) com ondas do **SpawnDirector** (orçamento da
 tabela 8.3, pool do 6.4, Enxame = 1 abate, "A Virada" na 3ª onda). Limpar a sala abre a porta → mapa. **Loja**, **Recreio** e **Evento**
@@ -52,6 +46,15 @@ retorno do Presente) → vitória com o **Fim da Aula** (Final A, desenhado a gi
 **Abertura:** a logo da Monkeys Games cai quicando ("Monkeys Games apresenta"), depois a lousa mostra uma linha de giz que
 acompanha o carregamento ("Preparando a aula…") e a câmera se afasta da lousa até o menu.
 O som do navegador é liberado no primeiro clique ou tecla do jogador.
+
+**Idiomas (inglês e português):** o jogo começa em inglês. A primeira linha da aba Vídeo das Opções, "Language / Idioma", troca
+para português e de volta; a escolha fica no save e o jogo recarrega na hora. No menu inicial a troca é direta; durante uma run
+(Opções pela pausa), o primeiro toque só mostra em vermelho que a aula de hoje será perdida, e a troca acontece se o jogador
+apertar de novo (o aviso some depois de 5 s ou ao mudar de linha). O conteúdo continua
+escrito em português nos JSONs de `src/data` e no código; o inglês vem do dicionário `src/data/i18n/en.json`, aplicado nos JSONs
+ao carregar (`localized`) e nos textos do código com `tr('...')`. Texto novo que o jogador vê precisa de entrada no dicionário: o
+teste `tests/i18n.test.ts` falha se faltar tradução de algum texto dos JSONs ou de algum `tr('...')`, ou se os `{marcadores}` e
+os `__destaques__` não baterem.
 
 **Tela inicial:** ilustração da sala (Passado à esquerda, Futuro à direita) com "School Shift" escrito na lousa e o menu no
 corredor: Começar a aula, Opções e Créditos (os controles ficam na aba Controles das Opções). Escolher qualquer item dá zoom na lousa e entra na tela; ao voltar, a
@@ -202,13 +205,14 @@ src/
 │  ├─ depthSort.ts         ordem de desenho pela altura dos pés (quem está mais embaixo fica na frente)
 │  ├─ bodyAnchors.ts       corpo de dano a partir dos pés, ponto de saída dos ataques e altura de voo dos tiros
 │  ├─ teamDraw.ts          sorteio ponderado das equipes da Aula de Abertura
-│  ├─ debugHeroCycle.ts    atalho de teste Z + X: próximo aluno da turma em campo (temporário)
 │  ├─ keyBindings.ts       troca de teclas, modo uma mão e saneamento das teclas do save
 │  ├─ interruption.ts     quando um controle (atordoar, congelar, pausa) cancela o preparo do ataque do inimigo
 │  ├─ keyNames.ts          nome de cada tecla na tela (segue o layout do teclado)
 │  ├─ colorFilters.ts      matrizes de cor dos filtros de daltonismo
 │  ├─ onboarding.ts        quando cada dica do tutorial aparece e some
 │  ├─ onboardingHints.ts   texto, tecla e posição de cada dica
+│  ├─ locale.ts            idiomas (inglês padrão), tradução pelo dicionário, campos dos JSONs que não se traduzem, idioma do save
+│  ├─ i18n.ts              idioma atual lido do save, `tr()` para os textos do código e `localized()` para os JSONs
 │  └─ services.ts          serviços globais + sessão da run
 ├─ systems/                PartySystem, GizMeter, RouletteSystem, NarrationSystem, BuffSystem (interpretador), EnemyBuffs,
 │                          MapGenerator (grafo 9.3), SpawnDirector (8.3/8.4), RoomBuilder (Phaser: monta a sala do template),
@@ -219,7 +223,7 @@ src/
 │                          SynergySystem + SynergyEffects (sinergias e seus efeitos), SynergySfx (acorde em WebAudio),
 │                          AtlasLoader (atlas do Aseprite),
 │                          TimeTransitionFx (efeito da transição na câmera), ColorFilterFx (filtro de daltonismo nas cenas),
-│                          HitStop (congela física e relógio da cena), DebugHeroCycle (atalho Z + X de teste, temporário),
+│                          HitStop (congela física e relógio da cena),
 │                          MusicPlayer (carrega os OGG ou sintetiza as camadas, volume e aba oculta),
 │                          lineupPreview (quem entra e quem sai da party em cada opção da lousa)
 ├─ combat/                 Arena (dano, status, projéteis, zonas, lasers, telégrafos) · kits.ts (os 8 kits do GDD 5.2)
@@ -246,7 +250,8 @@ src/
 └─ data/                   heroes, buffs, morals, enemyBuffs, enemies, bosses, synergies, credits, endings (.json) + scenes/*.json (cenas narrativas)
                            + lines (falas do Professor e da turma), map (nós, Loja, Recreio, Evento), tutorial (dicas) (.json)
                            + rooms/*.json (templates de sala 30×17 tiles: 6 de combate, arena, vazia)
-tests/                     Vitest
+                           + i18n/en.json (dicionário português → inglês de todos os textos do jogo)
+tests/                     Vitest (setup/portugueseLocale.ts roda os testes em português; i18n.test.ts confere o inglês)
 tools/validate-data.ts     roda no build
 public/assets/             atlases/ (lidos automaticamente no build), tilemaps/, audio/, fonts/ (ainda vazios)
 ```
@@ -269,6 +274,11 @@ e capturam input. Novas cenas narrativas: basta soltar um `.json` em `src/data/s
 | Feedback | traço de giz da transição (FX02), VFX das sinergias (A-12), faixas M01–M05 em OGG (C-03), SFX | 3.2.3, 12, 13 |
 
 ## Pontos para o time decidir
+
+- **Inglês como padrão e termos traduzidos:** o jogo abre em inglês por causa da Game Off. Notas viraram "Grades", Giz "Chalk",
+  Recreio "Recess" e Professor "Teacher"; os nomes dos alunos, de Aurora e de Neo-Aurora ficam iguais. As Morais (ditados
+  populares) foram trocadas por ditados ingleses equivalentes, e as palavras-chave das cenas foram traduzidas junto, mantendo o
+  `__destaque__`; vale o time revisar se cada pista ainda aponta para a Moral certa em inglês.
 
 - **Lista fechada de gatilhos/efeitos (GDD 15.3) não cobre o catálogo 7.2.** Acrescentei e marquei com `(+)` em `config/constants.ts`:
   gatilhos `player:skill` (B09) e `party:heroDown` (B19); efeitos `spawnDecoy` (B14), `revive` (B19) e `selfDamage` (B23).

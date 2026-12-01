@@ -16,6 +16,10 @@ import { initMusic } from '@/systems/MusicPlayer';
 import { initSfx } from '@/systems/SfxPlayer';
 import { telemetry } from '@/core/services';
 import { TELEMETRY_DUMP_CODE } from '@/core/Telemetry';
+import { currentLocale, tr } from '@/core/i18n';
+import type { Locale } from '@/core/locale';
+
+const HTML_LANG: Record<Locale, string> = { en: 'en', pt: 'pt-BR' };
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -38,6 +42,8 @@ game.events.once(Phaser.Core.Events.READY, () => {
   initMusic(game);
   const canvas = game.canvas;
   const overlay = document.getElementById('focus-overlay');
+  document.documentElement.lang = HTML_LANG[currentLocale()];
+  if (overlay) overlay.textContent = tr('Clique para continuar');
   canvas.tabIndex = 0;
   canvas.addEventListener('mousedown', (e) => {
     if (e.shiftKey) e.preventDefault(); // evita seleção de texto / abrir link em nova janela

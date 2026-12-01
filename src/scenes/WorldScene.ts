@@ -42,10 +42,10 @@ import { CombatJuice } from '@/combat/CombatJuice';
 import { shakeIntensity } from '@/core/combatJuice';
 import { HitStop } from '@/systems/HitStop';
 import { BossBar } from '@/ui/bossBar';
-import { DebugHeroCycle } from '@/systems/DebugHeroCycle';
 import { PauseOverlay } from '@/ui/pauseOverlay';
 import { returnToTitle } from '@/ui/boardTransition';
 import { relogio } from '@/ui/clock';
+import { tr } from '@/core/i18n';
 
 const ENXAME_TAMANHO = 6;
 const HIT_IFRAMES_MS = 250;
@@ -63,7 +63,6 @@ interface TempMod {
 const ASSEMBLY_LINE_DELAY_MS = 120;
 const SHATTER_COLOR = 0x9fdcff;
 const ASSEMBLY_LINE_COLOR = 0x9ad94f;
-const DEBUG_LABEL_GAP = 10;
 
 /**
  * Mundo de ação (GDD 4.1). Cuida do FLUXO: mapa → sala → ondas → porta → mapa; Left/Right Shift;
@@ -251,7 +250,7 @@ export class WorldScene extends Phaser.Scene {
     const now = this.time.now;
     if (this.emTransicao || now < this.invulUntil) return false;
     if (this.hero.bloqueia(origem, now)) {
-      this.arena.floatText(this.hero.x, this.hero.y - 14, 'bloqueado', INK.azul);
+      this.arena.floatText(this.hero.x, this.hero.y - 14, tr('bloqueado'), INK.azul);
       bus.emit('player:blocked', { reflected: false });
       return false;
     }
@@ -377,9 +376,9 @@ export class WorldScene extends Phaser.Scene {
     if (plan.virada && i === total - 1) {
       this.virada = true;
       bus.emit('room:tideTurn');
-      this.say(`Professor: "${LINES.acao.mareVirou}"`, INK.dourado);
+      this.say(fillTemplate(tr('Professor: "{fala}"'), { fala: LINES.acao.mareVirou }), INK.dourado);
     } else if (total > 1) {
-      this.say(`Onda ${i + 1}/${total}`);
+      this.say(fillTemplate(tr('Onda {n}/{total}'), { n: i + 1, total }));
     }
 
     if (i === 0) this.emboscada(plan.mult);
@@ -437,7 +436,7 @@ export class WorldScene extends Phaser.Scene {
     run.notas += BALANCE.recompensas.notas.salaLimpa;
     time.setActionSub('EXPLORANDO');
     bus.emit('room:cleared', { sala: run.sala, semDano: !this.salaComDano });
-    this.say(this.salaComDano ? 'Sala limpa! A porta abriu →' : 'Sala limpa sem dano! A porta abriu →', INK.dourado);
+    this.say(this.salaComDano ? tr('Sala limpa! A porta abriu →') : tr('Sala limpa sem dano! A porta abriu →'), INK.dourado);
     this.room?.setPortas(true);
   }
 
@@ -482,7 +481,7 @@ export class WorldScene extends Phaser.Scene {
     this.moldura.fillRect(BOUNDS.x, nb.y, nb.x - BOUNDS.x, nb.height);
     this.moldura.fillRect(nb.right, nb.y, BOUNDS.right - nb.right, nb.height);
     this.hero.setPosition(Phaser.Math.Clamp(this.hero.x, nb.x + 6, nb.right - 6), Phaser.Math.Clamp(this.hero.y, nb.y + 6, nb.bottom - 6));
-    this.say('A lousa está sendo apagada!', INK.perigo);
+    this.say(tr('A lousa está sendo apagada!'), INK.perigo);
   }
 
   // ------------------------------------------------------------------ input
@@ -505,7 +504,6 @@ export class WorldScene extends Phaser.Scene {
     this.subs.add(bus.on('party:entryFired', (e) => this.onEntry(e.perfect)));
     this.subs.add(bus.on('party:synergy', (e) => this.onSynergy(e.id, e.level)));
     this.subs.add(bus.on('party:wiped', () => this.onWipe()));
-    this.bindDebugHeroCycle();
 
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       if (!this.scene.isActive() || this.pausado || this.emTransicao) return;
@@ -513,15 +511,6 @@ export class WorldScene extends Phaser.Scene {
       if (p.rightButtonDown()) this.skill(ponto);
       else this.attack(ponto);
     });
-  }
-
-  private bindDebugHeroCycle(): void {
-    const cycle = new DebugHeroCycle(this.s.run, this.s.party, bus, {
-      now: () => this.time.now,
-      canCycle: () => this.scene.isActive() && !this.pausado && !this.emTransicao,
-      onCycle: ({ entering }) => this.arena.floatText(this.hero.x, this.hero.y - HERO_CALLOUT_OFFSET_Y - DEBUG_LABEL_GAP, `[Z+X] ${hero(entering).nome}`, INK.azul, 8),
-    });
-    this.subs.add(() => cycle.dispose());
   }
 
   private updateMovement(now: number): void {
@@ -853,7 +842,7 @@ export class WorldScene extends Phaser.Scene {
     return {
       shield: (pontos) => {
         this.hero.escudo += pontos;
-        this.arena.floatText(this.hero.x, this.hero.y - HERO_CALLOUT_OFFSET_Y, `+${pontos} escudo`, INK.azul);
+        this.arena.floatText(this.hero.x, this.hero.y - HERO_CALLOUT_OFFSET_Y, fillTemplate(tr('+{n} escudo'), { n: pontos }), INK.azul);
       },
       regenActive: (fracao, ms) => {
         const tiques = Math.max(1, Math.round(ms / 500));
@@ -874,7 +863,7 @@ export class WorldScene extends Phaser.Scene {
           const h = run.heroes[heroId];
           if (h.hp > 0 || !run.party.includes(heroId)) return;
           h.hp = Math.max(1, Math.round(h.hpMax * fracao));
-          this.say(`Segunda Chance: ${hero(heroId).nome} voltou!`, INK.dourado);
+          this.say(fillTemplate(tr('Segunda Chance: {nome} voltou!'), { nome: hero(heroId).nome }), INK.dourado);
         });
       },
       rewind: (segundos) => this.rewind(segundos),
@@ -917,7 +906,7 @@ export class WorldScene extends Phaser.Scene {
     this.historico = [];
     this.flashHero(0x9fdcff, 250);
     this.flashScreen(200, 120, 160, 255);
-    this.say('Déjà Vu! (3 segundos atrás…)', INK.azul);
+    this.say(tr('Déjà Vu! (3 segundos atrás…)'), INK.azul);
     return true;
   }
 
@@ -936,7 +925,7 @@ export class WorldScene extends Phaser.Scene {
       }
       this.arena.spawnEnemy(enemy('E01'), x, y, mult).atordoar(400, this.time.now);
     }
-    this.say('Emboscada!', INK.perigo);
+    this.say(tr('Emboscada!'), INK.perigo);
   }
 
   // ------------------------------------------------------------------ util
@@ -976,7 +965,7 @@ export class WorldScene extends Phaser.Scene {
   private pauseInfo(): string {
     const { run } = this.s;
     const era = run.era === 'FUTURO' ? 'Neo-Aurora' : 'Aurora';
-    return `Cap. ${run.capitulo} · ${era} · ◷ ${relogio(run.capitulo, run.camada)}`;
+    return fillTemplate(tr('Cap. {n} · {era} · ◷ {hora}'), { n: run.capitulo, era, hora: relogio(run.capitulo, run.camada) });
   }
 
   private voltarAoTitulo(): void {

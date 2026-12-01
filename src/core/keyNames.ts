@@ -1,7 +1,8 @@
+import { tr } from '@/core/i18n';
 const FIXED_NAMES: Record<string, string> = {
   ShiftLeft: 'L-Shift',
   ShiftRight: 'R-Shift',
-  Space: 'Espaço',
+  Space: tr('Espaço'),
   Escape: 'Esc',
   Enter: 'Enter',
   NumpadEnter: 'Enter',

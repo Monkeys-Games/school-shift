@@ -1,7 +1,8 @@
 import { formatSeconds } from '@/core/numberFormat';
+import { tr } from '@/core/i18n';
 
-export const PARTY_BUFFS_TITLE = 'Turma';
-export const VILLAIN_TITLE = 'Ficha do Vilão';
+export const PARTY_BUFFS_TITLE = tr('Turma');
+export const VILLAIN_TITLE = tr('Ficha do Vilão');
 export const MAX_LIST_LINES = 10;
 export const MAX_BUFF_TILES = 15;
 export const BUFF_TILE = { width: 20, height: 26, gap: 2 } as const;

@@ -20,6 +20,7 @@ import { behaviorFor } from '@/entities/behaviors';
 import type { EnemyBuffMods } from '@/systems/EnemyBuffs';
 import { NO_AREA_BONUS, type AreaBonus } from '@/systems/SynergyEffects';
 import { chalkText, INK } from '@/ui/text';
+import { tr } from '@/core/i18n';
 
 export interface ArenaHooks {
   /** Golpe, projétil ou área inimiga no aluno em campo. Retorna true se causou dano. */
@@ -334,14 +335,14 @@ export class Arena {
     if (!e.active) return;
     const now = this.now;
     if (e.invulneravel) {
-      if (opts.doJogador) this.floatText(e.x, e.y - 10, 'imune', INK.apagado);
+      if (opts.doJogador) this.floatText(e.x, e.y - 10, tr('imune'), INK.apagado);
       return;
     }
     let d = e.behavior.modDano?.(e, dano, opts.origem, now) ?? dano;
     if (now < e.vulneravelAte) d *= e.vulneravelMult;
     d = Math.max(0, Math.round(d));
     if (d === 0) {
-      if (opts.doJogador) this.floatText(e.x, e.y - 10, 'imune', INK.apagado);
+      if (opts.doJogador) this.floatText(e.x, e.y - 10, tr('imune'), INK.apagado);
       return;
     }
     if (opts.doJogador && !opts.semGatilho) this.hooks.onPlayerHit(e, !!opts.crit, d);

@@ -5,6 +5,7 @@ import { revealLayout, revealSchedule } from '@/core/cardReveal';
 import { keysLabel } from '@/core/keyNames';
 import { wonCardsLine } from '@/core/listLabel';
 import { activeBinds, bus, save } from '@/core/services';
+import { tr } from '@/core/i18n';
 import { fillTemplate } from '@/core/textTemplate';
 import { LINES } from '@/data/content';
 import type { WheelResult } from '@/systems/RouletteSystem';
@@ -37,12 +38,12 @@ function revealContents(w: WheelResult): BuffCardContent[] {
   return [
     ...w.buffsJogador.map((b): BuffCardContent =>
       b
-        ? { title: b.nome, subtitle: `${RARIDADE_INFO[b.raridade].nome} · ${TAG_INFO[b.tag].nome}`, body: b.descricao, frame: b.raridade, tag: b.tag, illustrations: [`ilustra_${b.id}`, `ilustra_tag_${b.tag}`], glowColor: RARIDADE_INFO[b.raridade].cor }
-        : { title: `+${BALANCE.roleta.notasSemBuffDisponivel} Notas`, subtitle: 'nenhum buff disponível', body: '', frame: 'comum', illustrations: [], glowColor: RARIDADE_INFO.comum.cor },
+        ? { title: b.nome, subtitle: `${tr(RARIDADE_INFO[b.raridade].nome)} · ${tr(TAG_INFO[b.tag].nome)}`, body: b.descricao, frame: b.raridade, tag: b.tag, illustrations: [`ilustra_${b.id}`, `ilustra_tag_${b.tag}`], glowColor: RARIDADE_INFO[b.raridade].cor }
+        : { title: fillTemplate(tr('+{notas} Notas'), { notas: BALANCE.roleta.notasSemBuffDisponivel }), subtitle: tr('nenhum buff disponível'), body: '', frame: 'comum', illustrations: [], glowColor: RARIDADE_INFO.comum.cor },
     ),
     ...w.vilao.map((v): BuffCardContent => ({
-      title: `Vilão: ${v.buff.nome}`,
-      subtitle: RARIDADE_INFO[v.raridade].nome,
+      title: fillTemplate(tr('Vilão: {nome}'), { nome: v.buff.nome }),
+      subtitle: tr(RARIDADE_INFO[v.raridade].nome),
       body: fillTemplate(v.buff.descricao, { v: v.buff.valores[RARIDADES.indexOf(v.raridade)] }),
       frame: 'vilao',
       tag: v.buff.tag,

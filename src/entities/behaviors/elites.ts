@@ -6,6 +6,7 @@ import type { Enemy } from '../Enemy';
 import { Combo, Investida, dist, fugirDe, olharPara } from './common';
 import { InterruptionWatch } from '@/core/interruption';
 import type { EnemyBehavior } from './types';
+import { tr } from '@/core/i18n';
 
 /**
  * EL1 Brutamontes — combo de 3 golpes; golpe giratório (raio 56 px) a cada 8 s com 0,8 s de telégrafo;
@@ -91,7 +92,7 @@ export class Metamorfo implements EnemyBehavior {
       e.vulneravelMult = 1.5;
       e.setBaseTint(this.forma === 'B' ? 0xff7a7a : null);
       e.setPlaceholderScale(this.forma === 'B' ? 2.1 : 1.8);
-      a.floatText(e.x, e.y - 18, 'vulnerável!', INK.dourado);
+      a.floatText(e.x, e.y - 18, tr('vulnerável!'), INK.dourado);
       this.inv.cancelar(e);
       this.mirandoAte = 0;
     }

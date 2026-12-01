@@ -5,19 +5,21 @@ import { COLOR_FILTERS, type ColorFilter } from '@/core/colorFilters';
 import { REBINDABLE_ACTIONS, effectiveBinds, isOneHandLocked, type BindSlot, type RebindableAction } from '@/core/keyBindings';
 import { keyLabel } from '@/core/keyNames';
 import type { SaveData } from '@/core/SaveManager';
+import { tr } from '@/core/i18n';
+import { isLocale, LOCALE_NAMES, LOCALES } from '@/core/locale';
 
 export type Opcoes = SaveData['opcoes'];
 
 export const OPTION_TABS = [
-  { id: 'video', label: 'Vídeo' },
-  { id: 'audio', label: 'Áudio' },
-  { id: 'controles', label: 'Controles' },
-  { id: 'acessibilidade', label: 'Acessib.' },
+  { id: 'video', label: tr('Vídeo') },
+  { id: 'audio', label: tr('Áudio') },
+  { id: 'controles', label: tr('Controles') },
+  { id: 'acessibilidade', label: tr('Acessib.') },
 ] as const;
 export type OptionTab = (typeof OPTION_TABS)[number]['id'];
 
 /** Efeito colateral que a cena aplica depois de mudar a opção. */
-export type OptionEffect = 'display' | 'audio' | 'fps' | 'binds' | 'colorFilter' | 'nenhum';
+export type OptionEffect = 'display' | 'audio' | 'fps' | 'binds' | 'colorFilter' | 'idioma' | 'nenhum';
 
 interface Base {
   id: string;
@@ -70,26 +72,26 @@ export interface InfoOption extends Base {
 export type OptionDef = ChoiceOption | ToggleOption | SliderOption | ActionOption | InfoOption | BindOption;
 
 export const ACTION_NAMES: Record<RebindableAction, string> = {
-  moveUp: 'Mover para cima',
-  moveDown: 'Mover para baixo',
-  moveLeft: 'Mover para a esquerda',
-  moveRight: 'Mover para a direita',
-  attack: 'Atacar',
-  skill: 'Habilidade',
-  dash: 'Dash',
-  timeShift: 'Ir para a aula',
-  partySwap: 'Trocar aluno',
-  interact: 'Interagir',
+  moveUp: tr('Mover para cima'),
+  moveDown: tr('Mover para baixo'),
+  moveLeft: tr('Mover para a esquerda'),
+  moveRight: tr('Mover para a direita'),
+  attack: tr('Atacar'),
+  skill: tr('Habilidade'),
+  dash: tr('Dash'),
+  timeShift: tr('Ir para a aula'),
+  partySwap: tr('Trocar aluno'),
+  interact: tr('Interagir'),
 };
 
-const BIND_HINT = 'Enter troca a tecla · ←→ escolhe principal ou alternativa · Backspace apaga';
-const ONE_HAND_HINT = 'Definida pelo modo uma mão (aba Acessibilidade).';
+const BIND_HINT = tr('Enter troca a tecla · ←→ escolhe principal ou alternativa · Backspace apaga');
+const ONE_HAND_HINT = tr('Definida pelo modo uma mão (aba Acessibilidade).');
 
 const COLOR_FILTER_LABELS: Record<ColorFilter, string> = {
-  nenhum: 'Desligado',
-  protanopia: 'Protanopia',
-  deuteranopia: 'Deuteranopia',
-  tritanopia: 'Tritanopia',
+  nenhum: tr('Desligado'),
+  protanopia: tr('Protanopia'),
+  deuteranopia: tr('Deuteranopia'),
+  tritanopia: tr('Tritanopia'),
 };
 
 const bindRows: BindOption[] = REBINDABLE_ACTIONS.map((action) => ({
@@ -105,7 +107,7 @@ const bindRows: BindOption[] = REBINDABLE_ACTIONS.map((action) => ({
 const pauseRow: InfoOption = {
   id: 'bind.pause',
   tab: 'controles',
-  label: 'Pausa',
+  label: tr('Pausa'),
   kind: 'info',
   efeito: 'nenhum',
   value: (o) => o.binds.pause.map(keyLabel).join(' / '),
@@ -148,17 +150,32 @@ export function sliderFraction(def: SliderOption, o: Opcoes): number {
   return Math.min(1, Math.max(0, (def.get(o) - def.min) / (def.max - def.min)));
 }
 
+const LANGUAGE_LABEL = 'Language / Idioma';
+
 export const OPTIONS: OptionDef[] = [
+  {
+    id: 'geral.idioma',
+    tab: 'video',
+    label: LANGUAGE_LABEL,
+    kind: 'choice',
+    efeito: 'idioma',
+    dica: tr('Muda o idioma de todo o jogo. O jogo recarrega e a aula em andamento é perdida.'),
+    choices: LOCALES.map((value) => ({ value, label: LOCALE_NAMES[value] })),
+    get: (o) => o.idioma,
+    set: (o, v) => {
+      if (isLocale(v)) o.idioma = v;
+    },
+  },
   {
     id: 'video.escala',
     tab: 'video',
-    label: 'Modo de tela',
+    label: tr('Modo de tela'),
     kind: 'choice',
     efeito: 'display',
-    dica: 'Preencher ocupa a janela toda e mostra o entorno da sala; Escala inteira mostra só a sala, com bordas.',
+    dica: tr('Preencher ocupa a janela toda e mostra o entorno da sala; Escala inteira mostra só a sala, com bordas.'),
     choices: [
-      { value: 'preencher', label: 'Preencher' },
-      { value: 'inteira', label: 'Escala inteira' },
+      { value: 'preencher', label: tr('Preencher') },
+      { value: 'inteira', label: tr('Escala inteira') },
     ],
     get: (o) => o.video.escala,
     set: (o, v) => (o.video.escala = v as Opcoes['video']['escala']),
@@ -166,79 +183,79 @@ export const OPTIONS: OptionDef[] = [
   {
     id: 'video.render',
     tab: 'video',
-    label: 'Resolução',
+    label: tr('Resolução'),
     kind: 'choice',
     efeito: 'display',
-    dica: 'Alta = resolução nativa do monitor (em tela cheia, ocupa o monitor inteiro). Média é mais leve. Retro = 480×270.',
+    dica: tr('Alta = resolução nativa do monitor (em tela cheia, ocupa o monitor inteiro). Média é mais leve. Retro = 480×270.'),
     choices: [
-      { value: 'alta', label: 'Alta (nativa)' },
-      { value: 'media', label: 'Média' },
-      { value: 'retro', label: 'Retro 480×270' },
+      { value: 'alta', label: tr('Alta (nativa)') },
+      { value: 'media', label: tr('Média') },
+      { value: 'retro', label: tr('Retro 480×270') },
     ],
     get: (o) => o.video.render,
     set: (o, v) => (o.video.render = v as Opcoes['video']['render']),
   },
-  { id: 'video.telaCheia', tab: 'video', label: 'Tela cheia', kind: 'action', action: 'telaCheia', efeito: 'display', dica: 'Também funciona com F11.' },
+  { id: 'video.telaCheia', tab: 'video', label: tr('Tela cheia'), kind: 'action', action: 'telaCheia', efeito: 'display', dica: tr('Também funciona com F11.') },
   {
     id: 'video.fps',
     tab: 'video',
-    label: 'Mostrar FPS',
+    label: tr('Mostrar FPS'),
     kind: 'toggle',
     efeito: 'fps',
     get: (o) => o.video.mostrarFps,
     set: (o, v) => (o.video.mostrarFps = v),
   },
-  volume('audio.geral', 'Volume geral', 'geral'),
-  volume('audio.musica', 'Música', 'musica'),
-  volume('audio.sfx', 'Efeitos sonoros', 'sfx'),
+  volume('audio.geral', tr('Volume geral'), 'geral'),
+  volume('audio.musica', tr('Música'), 'musica'),
+  volume('audio.sfx', tr('Efeitos sonoros'), 'sfx'),
   ...bindRows,
   pauseRow,
   {
     id: 'bind.restaurar',
     tab: 'controles',
-    label: 'Restaurar padrão',
+    label: tr('Restaurar padrão'),
     kind: 'action',
     action: 'restaurarTeclas',
     efeito: 'binds',
-    dica: 'Volta todas as teclas para o padrão do jogo.',
+    dica: tr('Volta todas as teclas para o padrão do jogo.'),
   },
   {
     id: 'acess.flashes',
     tab: 'acessibilidade',
-    label: 'Reduzir flashes',
+    label: tr('Reduzir flashes'),
     kind: 'toggle',
     efeito: 'nenhum',
-    dica: 'Transições de tempo mais curtas e sem zoom.',
+    dica: tr('Transições de tempo mais curtas e sem zoom.'),
     get: (o) => o.reduzirFlashes,
     set: (o, v) => (o.reduzirFlashes = v),
   },
   {
     id: 'acess.tremor',
     tab: 'acessibilidade',
-    label: 'Tremor de tela',
+    label: tr('Tremor de tela'),
     kind: 'toggle',
     efeito: 'nenhum',
-    dica: 'Tremor da câmera em golpes, dano e explosões.',
+    dica: tr('Tremor da câmera em golpes, dano e explosões.'),
     get: (o) => o.tremorTela,
     set: (o, v) => (o.tremorTela = v),
   },
   {
     id: 'acess.hitStop',
     tab: 'acessibilidade',
-    label: 'Congelar no golpe',
+    label: tr('Congelar no golpe'),
     kind: 'toggle',
     efeito: 'nenhum',
-    dica: 'A ação para por um instante a cada golpe e quando o aluno toma dano.',
+    dica: tr('A ação para por um instante a cada golpe e quando o aluno toma dano.'),
     get: (o) => o.hitStop,
     set: (o, v) => (o.hitStop = v),
   },
   {
     id: 'acess.daltonismo',
     tab: 'acessibilidade',
-    label: 'Filtro de daltonismo',
+    label: tr('Filtro de daltonismo'),
     kind: 'choice',
     efeito: 'colorFilter',
-    dica: 'Ajusta as cores da tela inteira para separar melhor vermelho, verde e azul.',
+    dica: tr('Ajusta as cores da tela inteira para separar melhor vermelho, verde e azul.'),
     choices: COLOR_FILTERS.map((value) => ({ value, label: COLOR_FILTER_LABELS[value] })),
     get: (o) => o.daltonismo,
     set: (o, v) => (o.daltonismo = v as ColorFilter),
@@ -246,20 +263,20 @@ export const OPTIONS: OptionDef[] = [
   {
     id: 'acess.umaMao',
     tab: 'acessibilidade',
-    label: 'Modo uma mão',
+    label: tr('Modo uma mão'),
     kind: 'toggle',
     efeito: 'binds',
-    dica: 'Tudo no lado esquerdo: Q aula, E trocar, R habilidade, F ataca com mira automática, Espaço dash.',
+    dica: tr('Tudo no lado esquerdo: Q aula, E trocar, R habilidade, F ataca com mira automática, Espaço dash.'),
     get: (o) => o.umaMao,
     set: (o, v) => (o.umaMao = v),
   },
   {
     id: 'acess.dicas',
     tab: 'acessibilidade',
-    label: 'Dicas do tutorial',
+    label: tr('Dicas do tutorial'),
     kind: 'toggle',
     efeito: 'nenhum',
-    dica: 'Balões que ensinam o Shift da esquerda (tempo) e o da direita (turma).',
+    dica: tr('Balões que ensinam o Shift da esquerda (tempo) e o da direita (turma).'),
     get: (o) => o.dicasTutorial,
     set: (o, v) => (o.dicasTutorial = v),
   },
@@ -318,14 +335,14 @@ export function optionValueLabel(def: OptionDef, o: Opcoes, extra: { telaCheia?:
       return def.id === 'video.render' && extra.resolucao ? `${label.split(' (')[0]} (${extra.resolucao})` : label;
     }
     case 'toggle':
-      return def.get(o) ? 'Ligado' : 'Desligado';
+      return def.get(o) ? tr('Ligado') : tr('Desligado');
     case 'slider': {
       const cheios = Math.round(sliderFraction(def, o) * 10);
       return `${'■'.repeat(cheios)}${'□'.repeat(10 - cheios)} ${sliderPercent(def, o)}`;
     }
     case 'action':
       if (def.action === 'restaurarTeclas') return 'Enter';
-      return extra.telaCheia ? 'Sair' : 'Entrar';
+      return extra.telaCheia ? tr('Sair') : tr('Entrar');
     case 'info':
       return def.value(o);
     case 'bind':

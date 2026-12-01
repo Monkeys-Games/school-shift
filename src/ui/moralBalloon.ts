@@ -18,12 +18,14 @@ import {
 import { LINES } from '@/data/content';
 import { writeInChalk } from './chalkWriter';
 import { chalkText, INK } from './text';
+import { tr } from '@/core/i18n';
+import { fillTemplate } from '@/core/textTemplate';
 
 const BOARD_COLOR = 0x16241d;
 const BOARD_ALPHA = 0.92;
 const TEXT_SIZE = 7;
 const TEXT_PADDING_X = 10;
-const CLASS_REACTION = `Turma: "${LINES.acao.reacaoMoral}"`;
+const CLASS_REACTION = fillTemplate(tr('Turma: "{fala}"'), { fala: LINES.acao.reacaoMoral });
 const CLASS_REACTION_GAP = 6;
 const POP_START_SCALE = 0.6;
 const POP_MS = 200;

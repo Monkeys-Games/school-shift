@@ -1,4 +1,5 @@
 import { fillTemplate } from '@/core/textTemplate';
+import { tr } from '@/core/i18n';
 
 export interface LineupSummaryTexts {
   previaEntra: string;
@@ -12,7 +13,7 @@ const SUMMARY_SEPARATOR = ' · ';
 
 export function joinWithAnd(items: readonly string[]): string {
   if (items.length < 2) return items.join('');
-  return `${items.slice(0, -1).join(', ')} e ${items[items.length - 1]}`;
+  return `${items.slice(0, -1).join(', ')} ${tr('e')} ${items[items.length - 1]}`;
 }
 
 export function wonCardsLine(names: readonly string[], template: string): string {
