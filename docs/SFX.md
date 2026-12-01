@@ -49,6 +49,7 @@ Ordem dos parâmetros (a mesma do Designer): volume, randomness, frequency, atta
 | `party:entryFired` | Entrada do aluno na era (ex.: Rajada = 5 cordas seguidas; Coquetel = 3 vidros quebrando) |
 | `enemy:killed` | `enemyDeathPast` / `enemyDeathFuture` |
 | `roulette:tick` (uma por fatia) / `roulette:brake` / `roulette:stopped` | `rouletteClick` + `rouletteTick` / `rouletteBrake` (atrito) / `rouletteStop` |
+| `roulette:cardFlipped` (uma por carta da revelação) | `cardFlip` (papel virando); na carta do vilão, `villainCard` (acorde grave) |
 | `buffs:granted` | `buffGranted` |
 | `moral:revealed` | `moralRevealed` |
 | `ui:navigate` / `ui:confirm` / `narration:optionChosen` | `uiMove` / `uiConfirm`. Emitidos pelo `MenuList`, pelas Opções (linha, aba, valor e ativar), pelo mapa (passar o mouse num caminho, escolher o nó e as opções de loja, recreio e evento) e pela escolha de era da Aula |

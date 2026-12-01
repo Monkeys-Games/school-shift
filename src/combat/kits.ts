@@ -24,6 +24,7 @@ import {
 } from '@/systems/SynergyEffects';
 import { INK } from '@/ui/text';
 import type { Arena } from './Arena';
+import { tr } from '@/core/i18n';
 
 export interface AbilityCtx {
   arena: Arena;
@@ -319,7 +320,7 @@ export const KITS: Record<HeroId, Kit> = {
     entrada: (c, mult) => {
       // Bênção: cura 12% HP máx dos 4 alunos da party.
       c.s.party.healParty(0.12 * mult);
-      c.arena.floatText(c.hero.x, c.hero.y - HERO_CALLOUT_OFFSET_Y, '+cura', INK.dourado, 8);
+      c.arena.floatText(c.hero.x, c.hero.y - HERO_CALLOUT_OFFSET_Y, tr('+cura'), INK.dourado, 8);
     },
   },
 
@@ -330,7 +331,7 @@ export const KITS: Record<HeroId, Kit> = {
       // Canção de Marcha: +20% dano e +15% velocidade para a party por 6 s (persiste após a troca).
       c.addTempMod('dano', 0.2, 6000);
       c.addTempMod('velocidade', 0.15, 6000);
-      c.arena.floatText(c.hero.x, c.hero.y - HERO_CALLOUT_OFFSET_Y, '♪ Canção de Marcha', INK.dourado, 8);
+      c.arena.floatText(c.hero.x, c.hero.y - HERO_CALLOUT_OFFSET_Y, tr('♪ Canção de Marcha'), INK.dourado, 8);
       return true;
     },
     entrada: (c, mult) => {

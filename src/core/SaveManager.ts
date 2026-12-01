@@ -3,6 +3,7 @@
 import type { Binds } from '@/config/binds';
 import { SAVE_KEY } from '@/config/constants';
 import { isColorFilter, type ColorFilter } from './colorFilters';
+import { DEFAULT_LOCALE, isLocale, type Locale } from './locale';
 import { defaultBinds, sanitizeBinds } from './keyBindings';
 import type { ModoEscala, QualidadeRender } from './displayLayout';
 
@@ -22,6 +23,7 @@ export interface SaveData {
     daltonismo: ColorFilter;
     umaMao: boolean;
     dicasTutorial: boolean;
+    idioma: Locale;
     video: { escala: ModoEscala; render: QualidadeRender; mostrarFps: boolean };
     volume: { geral: number; musica: number; sfx: number };
   };
@@ -43,6 +45,7 @@ export function defaultSave(): SaveData {
       daltonismo: 'nenhum',
       umaMao: false,
       dicasTutorial: true,
+      idioma: DEFAULT_LOCALE,
       video: { escala: 'preencher', render: 'alta', mostrarFps: false },
       volume: { geral: 1, musica: 0.8, sfx: 1 },
     },
@@ -127,6 +130,7 @@ export function migrate(raw: SavedData): SaveData {
       ...raw.opcoes,
       hitStop: typeof raw.opcoes?.hitStop === 'boolean' ? raw.opcoes.hitStop : base.opcoes.hitStop,
       daltonismo: isColorFilter(raw.opcoes?.daltonismo) ? raw.opcoes.daltonismo : base.opcoes.daltonismo,
+      idioma: isLocale(raw.opcoes?.idioma) ? raw.opcoes.idioma : base.opcoes.idioma,
       binds: sanitizeBinds(raw.opcoes?.binds),
       video: { ...base.opcoes.video, ...raw.opcoes?.video },
       volume: { ...base.opcoes.volume, ...raw.opcoes?.volume },

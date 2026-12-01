@@ -166,6 +166,15 @@ export interface PresentLines {
   salvoPeloSinal: string;
   dupla: string;
   freioRoleta: string;
+  cartasGanhas: string;
+  turmaGanhou: string;
+  vilaoGanhou: string;
+  guardarCartas: string;
+  previaEntra: string;
+  previaEntram: string;
+  previaSai: string;
+  previaSaem: string;
+  previaMesmaTurma: string;
 }
 
 export interface ActionLines {
@@ -176,6 +185,7 @@ export interface ActionLines {
   refrao: string;
   trocaLivre: string;
   trocasLivres: string;
+  refraoCurto: string;
 }
 
 export interface SceneLines {

@@ -8,6 +8,7 @@ import { ending } from '@/data/content';
 import { returnToTitle } from '@/ui/boardTransition';
 import { drawChalkBell, drawChalkStick, drawGlowingCrack } from '@/ui/chalkDoodles';
 import { chalkText, INK } from '@/ui/text';
+import { tr } from '@/core/i18n';
 
 const TITLE_Y = 50;
 const BELL_OFFSET_X = 82;
@@ -39,10 +40,10 @@ export class RunEndScene extends Phaser.Scene {
     if (vitoria) this.drawVictoryDoodles(cx);
     const storyY = vitoria ? STORY_Y : STORY_Y_WITHOUT_DOODLES;
     chalkText(this, cx, storyY, (final?.linhas ?? []).join('\n'), { size: 10, align: 'center', wrap: GAME_WIDTH - 80 }).setOrigin(0.5);
-    const resumo = [countLabel(run.abates, 'abate', 'abates'), countLabel(run.notas, 'nota', 'notas'), countLabel(run.morais.length, 'moral', 'morais')].join(' · ');
+    const resumo = [countLabel(run.abates, tr('abate'), tr('abates')), countLabel(run.notas, tr('nota'), tr('notas')), countLabel(run.morais.length, tr('moral'), tr('morais'))].join(' · ');
     chalkText(this, cx, vitoria ? SUMMARY_Y : SUMMARY_Y_WITHOUT_DOODLES, resumo, { size: 8, align: 'center', color: INK.apagado }).setOrigin(0.5);
     drawChalkStick(this, GAME_WIDTH - CHALK_STICK_MARGIN_X, PROMPT_Y);
-    chalkText(this, cx, PROMPT_Y, 'Enter / clique — menu', { size: 9, align: 'center' }).setOrigin(0.5);
+    chalkText(this, cx, PROMPT_Y, tr('Enter / clique — menu'), { size: 9, align: 'center' }).setOrigin(0.5);
 
     if (data.vitoria) save.data.stats.vitorias++;
     save.save();

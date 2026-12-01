@@ -9,6 +9,8 @@ import { isFinalChapter } from '@/core/runEnding';
 import { drawChalkCheck, drawChalkStar, drawChalkUnderline } from '@/ui/chalkDoodles';
 import { relogio } from '@/ui/clock';
 import { chalkText, INK } from '@/ui/text';
+import { tr } from '@/core/i18n';
+import { fillTemplate } from '@/core/textTemplate';
 
 const TITLE_Y = 30;
 const CLOCK_Y = 53;
@@ -32,7 +34,7 @@ export class BoletimScene extends Phaser.Scene {
     const { run } = s;
     const cx = GAME_WIDTH / 2;
     this.add.rectangle(cx, GAME_HEIGHT / 2, GAME_WIDTH - 16, GAME_HEIGHT - 16, COLORS.lousa).setStrokeStyle(4, COLORS.lousaBorda);
-    chalkText(this, cx, TITLE_Y, `Boletim — Capítulo ${run.capitulo}`, { size: 14, align: 'center', color: INK.dourado }).setOrigin(0.5);
+    chalkText(this, cx, TITLE_Y, fillTemplate(tr('Boletim — Capítulo {n}'), { n: run.capitulo }), { size: 14, align: 'center', color: INK.dourado }).setOrigin(0.5);
     drawChalkUnderline(this, cx, TITLE_Y + 10, 150);
     chalkText(this, cx, CLOCK_Y, `◷ ${relogio(run.capitulo, 6)}`, { size: 8, align: 'center', color: INK.apagado }).setOrigin(0.5);
 
@@ -47,10 +49,10 @@ export class BoletimScene extends Phaser.Scene {
     for (const id of novas) s.buffs.revelar(id);
     this.drawMorals(novas);
 
-    chalkText(this, cx, FOOTER_NOTE_Y, 'Ficha do Vilão apagada.', { size: 8, align: 'center', color: INK.apagado }).setOrigin(0.5);
+    chalkText(this, cx, FOOTER_NOTE_Y, tr('Ficha do Vilão apagada.'), { size: 8, align: 'center', color: INK.apagado }).setOrigin(0.5);
 
     const ultimo = isFinalChapter(run.capitulo);
-    chalkText(this, cx, PROMPT_Y, ultimo ? 'Enter / clique — fim da aula' : 'Enter / clique — próximo capítulo', {
+    chalkText(this, cx, PROMPT_Y, ultimo ? tr('Enter / clique — fim da aula') : tr('Enter / clique — próximo capítulo'), {
       size: 9,
       align: 'center',
     }).setOrigin(0.5);

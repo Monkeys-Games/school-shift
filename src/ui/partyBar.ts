@@ -4,6 +4,7 @@ import { heroAnimPrefix } from '@/core/animations';
 import { CARD_HEIGHT, CARD_WIDTH, cardOrigin, hpLabel, slotState, type Rect, type SlotState } from '@/core/hudLayout';
 import type { HeroId } from '@/data/types';
 import { drawHpFill } from '@/ui/hpFill';
+import { showStudentThumbnail, type ArtEra } from '@/ui/studentThumbnail';
 import { chalkText, INK } from '@/ui/text';
 
 const HUD_ATLAS = 'atlas:hud';
@@ -69,7 +70,7 @@ export class PartyBar {
   }
 
   update(views: readonly SlotView[], era: Era, strip: Rect): void {
-    const eraKey = era === 'FUTURO' ? 'futuro' : 'passado';
+    const eraKey: ArtEra = era === 'FUTURO' ? 'futuro' : 'passado';
     this.cards.forEach((card, i) => {
       const view = views[i];
       this.setVisible(card, !!view);
@@ -121,15 +122,17 @@ export class PartyBar {
     card.ring.setPosition(x + SLOT_SIZE.width / 2, slotY + SLOT_SIZE.height / 2);
   }
 
-  private paint(card: Card, view: SlotView, era: string, state: SlotState): void {
+  private paint(card: Card, view: SlotView, era: ArtEra, state: SlotState): void {
     const alive = view.hp > 0;
     card.panel.setFrame(view.active ? `hud_card_${era}` : `hud_panel_${era}`);
     card.slot.setFrame(`hud_slot_${era}_${state}`);
     card.bar.setFrame(`hud_bar_${era}`);
     card.key.setFrame(`hud_key_${era}`);
     card.gem.setFrame(`hud_gem_${era}`);
-    this.applyPortrait(card, view.id, era);
-    card.portrait.setAlpha(alive ? 1 : FALLEN_ALPHA);
+    const hasThumbnail = showStudentThumbnail(card.portrait, view.id, era, alive);
+    if (hasThumbnail) card.heroId = undefined;
+    else this.applyPortrait(card, view.id, era);
+    card.portrait.setAlpha(alive || hasThumbnail ? 1 : FALLEN_ALPHA);
     card.hpText.setText(hpLabel(view.hp, view.hpMax)).setColor(view.active ? INK.dourado : alive ? INK.giz : INK.apagado);
     this.drawFill(card, Math.max(0, Math.min(1, view.hp / view.hpMax)));
     card.key.setVisible(!view.active);

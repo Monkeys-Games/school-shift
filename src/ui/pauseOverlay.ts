@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH } from '@/config/constants';
 import { MenuList } from './menu';
 import { chalkText, INK } from './text';
+import { tr } from '@/core/i18n';
 
 export interface PauseActions {
   resume: () => void;
@@ -35,11 +36,11 @@ export class PauseOverlay {
       .rectangle(CX, GAME_HEIGHT / 2, GAME_WIDTH * DIM_COVER_SCALE, GAME_HEIGHT * DIM_COVER_SCALE, COLORS.noite, DIM_ALPHA)
       .setInteractive();
     const panel = scene.add.rectangle(CX, PANEL.y, PANEL.width, PANEL.height, COLORS.lousa).setStrokeStyle(3, COLORS.lousaBorda);
-    const title = chalkText(scene, CX, TITLE_Y, 'Pausa', { size: 14, align: 'center', color: INK.dourado }).setOrigin(0.5);
+    const title = chalkText(scene, CX, TITLE_Y, tr('Pausa'), { size: 14, align: 'center', color: INK.dourado }).setOrigin(0.5);
     const underline = scene.add.rectangle(CX, TITLE_Y + UNDERLINE.offsetY, UNDERLINE.width, 1, COLORS.giz, 0.5);
     this.info = chalkText(scene, CX, INFO_Y, '', { size: 8, align: 'center', color: INK.apagado }).setOrigin(0.5);
     this.warning = chalkText(scene, CX, WARNING_Y, '', { size: 7, align: 'center', color: INK.perigo, wrap: PANEL.width - 24 }).setOrigin(0.5);
-    const footer = chalkText(scene, CX, FOOTER_Y, 'Esc continua', { size: 7, align: 'center', color: INK.apagado }).setOrigin(0.5);
+    const footer = chalkText(scene, CX, FOOTER_Y, tr('Esc continua'), { size: 7, align: 'center', color: INK.apagado }).setOrigin(0.5);
     this.parts = [dim, panel, title, underline, this.info, this.warning, footer];
     for (const part of this.parts) part.setDepth(DEPTH);
 
@@ -48,9 +49,9 @@ export class PauseOverlay {
       CX,
       MENU_Y,
       [
-        { label: () => 'Continuar', onConfirm: () => actions.resume() },
-        { label: () => 'Opções', onConfirm: () => actions.options() },
-        { label: () => (this.quitArmed ? 'Sair mesmo?' : 'Sair para o título'), onConfirm: () => this.confirmQuit() },
+        { label: () => tr('Continuar'), onConfirm: () => actions.resume() },
+        { label: () => tr('Opções'), onConfirm: () => actions.options() },
+        { label: () => (this.quitArmed ? tr('Sair mesmo?') : tr('Sair para o título')), onConfirm: () => this.confirmQuit() },
       ],
       { size: 10, spacing: MENU_SPACING, width: PANEL.width - 40, onSelect: () => this.disarmQuit() },
     ).setDepth(DEPTH + 1);
@@ -75,7 +76,7 @@ export class PauseOverlay {
   private confirmQuit(): void {
     if (this.quitArmed) return this.actions.quit();
     this.quitArmed = true;
-    this.warning.setText('A aula de hoje será perdida. Enter de novo para sair.');
+    this.warning.setText(tr('A aula de hoje será perdida. Enter de novo para sair.'));
   }
 
   private disarmQuit(): void {

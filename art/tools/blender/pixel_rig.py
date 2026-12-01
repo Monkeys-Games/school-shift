@@ -7,7 +7,8 @@ from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Vector
 
 LAYERS = ['corpo', 'arma', 'mao', 'secundario']
-CANVAS = 64
+UNIT_VIEW = 64
+CANVAS = UNIT_VIEW
 CENTER_Z = 29
 CAMERA_DISTANCE = 100
 VIEWS = {
@@ -189,7 +190,7 @@ def aim(cam, sun, view):
 
 
 def scaled_views(views, body_scale):
-    lift = (CANVAS / body_scale - CANVAS) / 2
+    lift = (CANVAS / body_scale - UNIT_VIEW) / 2
     return {name: {**view, 'location': (view['location'][0], view['location'][1], view['location'][2] + lift)} for name, view in views.items()}
 
 

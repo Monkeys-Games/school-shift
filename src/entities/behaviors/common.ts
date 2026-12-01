@@ -60,7 +60,18 @@ export class Combo {
     this.ate = now + this.o.windupMs;
     e.setTint(TINT_PREPARO);
     a.telegraphCone(e.x, e.y, e.facing, this.o.alcance, this.o.meiaAberturaRad, this.o.windupMs);
-    e.playAction('telegraph');
+    this.playTelegraphAfterStrike(e);
+  }
+
+  private playTelegraphAfterStrike(e: Enemy): void {
+    if (!e.isPlayingOneShot()) {
+      e.playAction('telegraph');
+      return;
+    }
+    const windupEnd = this.ate;
+    e.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
+      if (this.ativo && e.active && this.ate === windupEnd) e.playAction('telegraph');
+    });
   }
 
   cancelar(e: Enemy): void {
