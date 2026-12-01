@@ -1,0 +1,18 @@
+{
+  "cida_passado": { "rosto": [350, 0, 300] },
+  "cida_futuro": { "rosto": [720, 0, 520] },
+  "kenji_passado": { "rosto": [760, 50, 520] },
+  "kenji_futuro": { "rosto": [760, 50, 520] },
+  "livia_passado": { "rosto": [740, 50, 520] },
+  "livia_futuro": { "rosto": [750, 50, 520] },
+  "duda_passado": { "rosto": [770, 60, 520] },
+  "duda_futuro": { "rosto": [770, 60, 520] },
+  "bene_passado": { "rosto": [760, 40, 520] },
+  "bene_futuro": { "rosto": [760, 40, 520] },
+  "rafa_passado": { "rosto": [760, 70, 520] },
+  "rafa_futuro": { "rosto": [780, 60, 520] },
+  "tati_passado": { "rosto": [770, 20, 520] },
+  "tati_futuro": { "rosto": [760, 40, 520] },
+  "jonas_passado": { "rosto": [770, 30, 520] },
+  "jonas_futuro": { "rosto": [770, 40, 520] }
+}
