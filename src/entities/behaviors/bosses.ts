@@ -11,9 +11,12 @@ import { INK } from '@/ui/text';
 import type { Enemy } from '../Enemy';
 import { Combo, Investida, dist, fugirDe, olharPara } from './common';
 import { InterruptionWatch } from '@/core/interruption';
+import { enemyArtId } from '@/core/animations';
 import type { EnemyBehavior } from './types';
 import { tr } from '@/core/i18n';
 import { fillTemplate } from '@/core/textTemplate';
+import { bannersObjective } from '@/core/bossObjective';
+import { markAsTarget } from '@/ui/targetMarker';
 
 const OVERHEAT_ACTION = 'stunned';
 
@@ -78,7 +81,7 @@ abstract class Chefe implements EnemyBehavior {
 }
 
 function variante(base: EnemyDef, id: string, nome: string, hp: number, extra: Partial<EnemyDef> = {}): EnemyDef {
-  return { ...base, id, arquetipo: nome, hp, ...extra };
+  return { ...base, id, artId: enemyArtId(base), arquetipo: nome, hp, ...extra };
 }
 
 const ESTANDARTE: EnemyDef = {
@@ -129,7 +132,10 @@ export class ReiSemRosto extends Chefe {
         a.spawnEnemy(ESTANDARTE, b.x + 30, b.y + 34),
         a.spawnEnemy(ESTANDARTE, b.right - 30, b.y + 34),
       ];
-      for (const s of this.estandartes) s.recompensa = false;
+      for (const s of this.estandartes) {
+        s.recompensa = false;
+        markAsTarget(s);
+      }
       for (const ang of [0, 90, 180, 270]) a.addLaser({ cx: b.centerX, cy: b.centerY, angulo: ang + 45, velGraus: 22, comprimento: 150, dano: 10, cor: 0xc0c0c0, visual: 'chain' });
       this.proximaInvocacao = now + 1500;
     }
@@ -138,6 +144,11 @@ export class ReiSemRosto extends Chefe {
       this.combo.setWindup(400); // golpes 30% mais rápidos (respeitando o telégrafo mínimo de 0,4 s)
       this.proximoTeleporte = now + 2000;
     }
+  }
+
+  objective(): string | undefined {
+    if (this.fase !== 1) return undefined;
+    return bannersObjective(this.estandartes.filter((s) => s.active).length, this.estandartes.length);
   }
 
   protected override sairFase(e: Enemy): void {
