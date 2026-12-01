@@ -1,5 +1,7 @@
 // Tipos dos JSONs de conteúdo (data-driven, GDD 15.3). tools/validate-data.ts valida os arquivos.
 import type { BuffEffectType, BuffTrigger, Era, FINAL_SCENE_ERA, Raridade, Stat, Tag } from '@/config/constants';
+import type { OnboardingHint } from '@/core/onboarding';
+import type { NodeType } from '@/systems/MapGenerator';
 
 export type HeroId = 'cida' | 'kenji' | 'livia' | 'duda' | 'bene' | 'rafa' | 'tati' | 'jonas';
 
@@ -121,6 +123,7 @@ export interface EnemyDef {
   velocidade: number;
   custo: number;
   comportamento: string;
+  derrota?: string;
 }
 
 export interface NarrativeOption {
@@ -150,4 +153,58 @@ export interface RoomTemplate {
   obstaculos: { x: number; y: number; w: number; h: number; tipo: 'baixo' | 'alto' }[];
   /** Pontos de spawn em tiles [x, y]. */
   spawns: [number, number][];
+}
+
+export interface PresentLines {
+  boasVindas: string;
+  eras: Record<Era, string>;
+  revelacao: string;
+  reacaoRevelacao: string;
+  equipeNova: string;
+  voluntarios: string;
+  mesmaTurma: string;
+  salvoPeloSinal: string;
+  dupla: string;
+  freioRoleta: string;
+  cartasGanhas: string;
+  turmaGanhou: string;
+  vilaoGanhou: string;
+  guardarCartas: string;
+}
+
+export interface ActionLines {
+  mareVirou: string;
+  reacaoMoral: string;
+  gizEsfarelou: string;
+  recarga: string;
+  refrao: string;
+  trocaLivre: string;
+  trocasLivres: string;
+  refraoCurto: string;
+}
+
+export interface SceneLines {
+  presente: PresentLines;
+  acao: ActionLines;
+}
+
+export interface MapTexts {
+  nos: Record<NodeType, { nome: string; descricao: string }>;
+  instrucao: string;
+  loja: { nome: Record<Era, string>; saldo: string; marmita: string; gizNovo: string; sair: string; semNotas: string };
+  recreio: { titulo: string; texto: string; descansar: string; estudar: string; nadaParaEstudar: string };
+  evento: { titulo: Record<Era, string>; texto: Record<Era, string>; aceitar: string; recusar: string };
+}
+
+export interface TutorialTexts {
+  dicas: Record<OnboardingHint, string>;
+  teclasDeAderencia: {
+    abertura: string;
+    usar: string;
+    usarTroca: string;
+    usarAula: string;
+    semTecla: string;
+    acaoTroca: string;
+    acaoAula: string;
+  };
 }

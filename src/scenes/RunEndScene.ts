@@ -33,6 +33,7 @@ export class RunEndScene extends Phaser.Scene {
     this.add.rectangle(cx, GAME_HEIGHT / 2, GAME_WIDTH - 24, GAME_HEIGHT - 24, COLORS.lousa).setStrokeStyle(4, COLORS.lousaBorda);
 
     const vitoria = !!data.vitoria;
+    bus.emit('run:end', { victory: vitoria, chapter: run.capitulo, layer: run.camada, rooms: run.sala });
     const final = ending(endingFor(vitoria));
     chalkText(this, cx, TITLE_Y, final?.titulo ?? '', { size: 16, align: 'center', color: vitoria ? INK.dourado : INK.giz }).setOrigin(0.5);
     if (vitoria) this.drawVictoryDoodles(cx);

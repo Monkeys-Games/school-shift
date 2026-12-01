@@ -3,8 +3,8 @@
     "id": "cida", "nome": "Dona Cida", "arquetipo": "Guardiã", "papel": "tank", "tagFavorita": "coracao",
     "hp": 160, "velocidade": 80, "cor": "#e07ab8",
     "ataque": { "tipo": "melee", "dano": 14, "cadencia": 0.6, "alcance": 22 },
-    "habilidade": { "nome": "Bloqueio", "cdS": 6, "descricao": "Escudo frontal 2 s, reflete projéteis" },
-    "entrada": { "nome": "Investida", "descricao": "Onda de choque raio 48 px, 10 dano, empurra, provoca 3 s" },
+    "habilidade": { "nome": "Bloqueio", "cdS": 6, "descricao": "Escudo frontal por 2 s que reflete projéteis" },
+    "entrada": { "nome": "Investida", "descricao": "Onda de choque (raio 48 px, 10 de dano) que empurra e provoca por 3 s" },
     "figurino": { "PASSADO": "Dama Cida, cavaleira de escudo-torre", "FUTURO": "CDA-1 \"Muralha\", ciborgue de segurança" },
     "falas": { "chamado": "Com esse joelho, Teo? Tá bom, eu vou.", "positiva": "Ai, que bonito, Teo.", "negativa": "Coitadinhos…" }
   },
@@ -12,8 +12,8 @@
     "id": "kenji", "nome": "Kenji", "arquetipo": "Atirador", "papel": "dano à distância", "tagFavorita": "engenho",
     "hp": 90, "velocidade": 95, "cor": "#3f7fd9",
     "ataque": { "tipo": "projetil", "dano": 9, "cadencia": 0.35, "alcance": 180 },
-    "habilidade": { "nome": "Tiro Perfurante", "cdS": 5, "descricao": "Carrega até 1 s, 30–60 dano, atravessa" },
-    "entrada": { "nome": "Rajada", "descricao": "5 projéteis em leque 60°, 8 dano cada" },
+    "habilidade": { "nome": "Tiro Perfurante", "cdS": 5, "descricao": "Carrega até 1 s: 30–60 de dano e atravessa inimigos" },
+    "entrada": { "nome": "Rajada", "descricao": "5 projéteis em leque de 60°, 8 de dano cada" },
     "figurino": { "PASSADO": "Kenji Flecha-Certa, caçador", "FUTURO": "Kenji.exe, atirador de smartgun" },
     "falas": { "chamado": "Posso ter mira laser?", "positiva": "Isso é física pura.", "negativa": "Isso não faz sentido nenhum…" }
   },
@@ -21,7 +21,7 @@
     "id": "livia", "nome": "Lívia", "arquetipo": "Feiticeira", "papel": "controle / área", "tagFavorita": "astucia",
     "hp": 85, "velocidade": 90, "cor": "#4fb06d",
     "ataque": { "tipo": "projetil", "dano": 12, "cadencia": 0.7, "alcance": 140 },
-    "habilidade": { "nome": "Círculo Rúnico", "cdS": 8, "descricao": "Área raio 64 px, 3 s, Lento 50%, 6 dano a cada 0,5 s" },
+    "habilidade": { "nome": "Círculo Rúnico", "cdS": 8, "descricao": "Área de raio 64 px por 3 s: Lento 50% e 6 de dano a cada 0,5 s" },
     "entrada": { "nome": "Congelar", "descricao": "Congela inimigos em raio 48 px por 1,2 s" },
     "figurino": { "PASSADO": "Lívia das Runas", "FUTURO": "L1V14, netrunner" },
     "falas": { "chamado": "Finalmente uma personagem esperta.", "positiva": "Eu sabia! Plot twist!", "negativa": "Previsível." }
@@ -30,8 +30,8 @@
     "id": "duda", "nome": "Duda", "arquetipo": "Ladino", "papel": "corpo a corpo / crítico", "tagFavorita": "bravura",
     "hp": 100, "velocidade": 110, "cor": "#d9473f",
     "ataque": { "tipo": "melee", "dano": 7, "cadencia": 0.25, "alcance": 18 },
-    "habilidade": { "nome": "Investida Sombria", "cdS": 4, "descricao": "Dash 96 px que atravessa, 20 dano + Sangramento" },
-    "entrada": { "nome": "Emboscada", "descricao": "Invisível 1 s; próximo ataque é crítico garantido" },
+    "habilidade": { "nome": "Investida Sombria", "cdS": 4, "descricao": "Dash de 96 px que atravessa inimigos: 20 de dano + Sangramento" },
+    "entrada": { "nome": "Emboscada", "descricao": "Invisível por 1 s; o próximo ataque é crítico garantido" },
     "figurino": { "PASSADO": "Duda Mão-Leve, batedor de carteiras", "FUTURO": "Duda//Ghost, corredor com lâmina térmica" },
     "falas": { "chamado": "Partiu, entrega expressa!", "positiva": "Aí sim, professor!", "negativa": "Muito blá-blá-blá." }
   },
@@ -39,8 +39,8 @@
     "id": "bene", "nome": "Seu Bené", "arquetipo": "Clérigo", "papel": "suporte / cura", "tagFavorita": "engenho",
     "hp": 120, "velocidade": 85, "cor": "#c9b458",
     "ataque": { "tipo": "melee", "dano": 10, "cadencia": 0.5, "alcance": 20 },
-    "habilidade": { "nome": "Santuário", "cdS": 10, "descricao": "Zona raio 56 px, cura 4% HP máx/s por 4 s" },
-    "entrada": { "nome": "Bênção", "descricao": "Cura 12% HP máx dos 4 alunos da party" },
+    "habilidade": { "nome": "Santuário", "cdS": 10, "descricao": "Zona de raio 56 px que cura 4% do HP máximo por segundo durante 4 s" },
+    "entrada": { "nome": "Bênção", "descricao": "Cura 12% do HP máximo dos 4 alunos da party" },
     "figurino": { "PASSADO": "Frei Benedito", "FUTURO": "Dr. Bené, médico de rua" },
     "falas": { "chamado": "Deixa que eu conserto.", "positiva": "No meu tempo era assim mesmo.", "negativa": "Isso aí não para em pé." }
   },
@@ -49,7 +49,7 @@
     "hp": 95, "velocidade": 95, "cor": "#8a5cd6",
     "ataque": { "tipo": "melee", "dano": 8, "cadencia": 0.45, "alcance": 34 },
     "habilidade": { "nome": "Canção de Marcha", "cdS": 12, "descricao": "+20% dano e +15% velocidade para a party por 6 s" },
-    "entrada": { "nome": "Refrão", "descricao": "As próximas 2 trocas não têm CD global" },
+    "entrada": { "nome": "Refrão", "descricao": "As próximas 2 trocas não têm recarga" },
     "figurino": { "PASSADO": "Rafa, o Menestrel", "FUTURO": "DJ R4FA, rádio pirata" },
     "falas": { "chamado": "Eu? Herói? Já gostei.", "positiva": "KKKKK mentira!", "negativa": "Zzz…" }
   },
@@ -57,8 +57,8 @@
     "id": "tati", "nome": "Tati", "arquetipo": "Alquimista", "papel": "área / dano contínuo", "tagFavorita": "caos",
     "hp": 90, "velocidade": 95, "cor": "#d98a3f",
     "ataque": { "tipo": "projetil", "dano": 10, "cadencia": 0.6, "alcance": 96 },
-    "habilidade": { "nome": "Caldeirão", "cdS": 9, "descricao": "Nuvem tóxica raio 56 px por 4 s" },
-    "entrada": { "nome": "Coquetel", "descricao": "3 frascos em área à frente, 12 dano cada + Lento 30% 2 s" },
+    "habilidade": { "nome": "Caldeirão", "cdS": 9, "descricao": "Nuvem tóxica de raio 56 px por 4 s" },
+    "entrada": { "nome": "Coquetel", "descricao": "3 frascos em área à frente: 12 de dano cada + Lento 30% por 2 s" },
     "figurino": { "PASSADO": "Tati, a Boticária", "FUTURO": "T4T1, química de rua" },
     "falas": { "chamado": "Espera que eu vou fazer a unha antes.", "positiva": "Gente, que babado!", "negativa": "Sem barraco? Fraco." }
   },
@@ -66,8 +66,8 @@
     "id": "jonas", "nome": "Jonas", "arquetipo": "Lutador", "papel": "agarrão / controle", "tagFavorita": "bravura",
     "hp": 130, "velocidade": 95, "cor": "#8fd94f",
     "ataque": { "tipo": "melee", "dano": 9, "cadencia": 0.3, "alcance": 16 },
-    "habilidade": { "nome": "Agarrão", "cdS": 6, "descricao": "Agarra e arremessa 80 px (25 dano + 15 em quem for atingido)" },
-    "entrada": { "nome": "Queda", "descricao": "Salto com impacto raio 40 px, 15 dano, atordoa 0,8 s" },
+    "habilidade": { "nome": "Agarrão", "cdS": 6, "descricao": "Agarra e arremessa a 80 px (25 de dano + 15 em quem for atingido)" },
+    "entrada": { "nome": "Queda", "descricao": "Salto com impacto de raio 40 px: 15 de dano e atordoa por 0,8 s" },
     "figurino": { "PASSADO": "Irmão Jonas, monge lutador", "FUTURO": "J0NAS, lutador de ringue com braço biônico" },
     "falas": { "chamado": "Bora, professor!", "positiva": "Finaliza ele!", "negativa": "Cadê a luta?" }
   }

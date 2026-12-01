@@ -17,10 +17,10 @@ describe('joinWithAnd', () => {
 
 describe('wonCardsLine', () => {
   it('tells the class every card it won', () => {
-    expect(wonCardsLine(['Pés Leves', '+20 Notas'])).toBe('Vocês ganharam: Pés Leves e +20 Notas.');
+    expect(wonCardsLine(['Pés Leves', '+20 Notas'], 'Vocês ganharam: {cartas}.')).toBe('Vocês ganharam: Pés Leves e +20 Notas.');
   });
 
   it('says nothing when no card was won', () => {
-    expect(wonCardsLine([])).toBe('');
+    expect(wonCardsLine([], 'Vocês ganharam: {cartas}.')).toBe('');
   });
 });

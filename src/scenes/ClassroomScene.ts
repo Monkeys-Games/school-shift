@@ -1,12 +1,14 @@
 import Phaser from 'phaser';
 import { enterFromBoard } from '@/ui/boardTransition';
-import { COLORS, GAME_HEIGHT, GAME_WIDTH, RARIDADES, RARIDADE_INFO, SCENE_KEYS, TAG_INFO, type Era } from '@/config/constants';
+import { BALANCE } from '@/config/balance';
+import { COLORS, ERAS, GAME_HEIGHT, GAME_WIDTH, RARIDADES, RARIDADE_INFO, SCENE_KEYS, TAG_INFO, type Era } from '@/config/constants';
 import { Subscriptions } from '@/core/EventBus';
 import type { PresentMotivo } from '@/core/events';
 import { carteira } from '@/core/RunState';
 import { hintContent } from '@/core/onboardingHints';
 import { activeBinds, bus, save, session, type Session } from '@/core/services';
-import { BUFFS, ENEMY_BUFFS, hero, moral } from '@/data/content';
+import { fillTemplate } from '@/core/textTemplate';
+import { BUFFS, ENEMY_BUFFS, hero, LINES, moral } from '@/data/content';
 import type { HeroId, MoralDef } from '@/data/types';
 import type { BuiltOption, BuiltScene, Lineup, OpeningKind } from '@/systems/NarrationSystem';
 import { quadBrakeDurationMs, sliceCrossingSpeed, spinWheel, type WheelResult } from '@/systems/RouletteSystem';
@@ -22,6 +24,7 @@ import { joinWithAnd, wonCardsLine } from '@/core/listLabel';
 import { locateKeyword } from '@/core/keywordLine';
 import { lineupChange, type LineupChange } from '@/systems/lineupPreview';
 import type { ArtEra } from '@/ui/studentThumbnail';
+import { writeInChalk, type ChalkWriting } from '@/ui/chalkWriter';
 import { chalkText, INK } from '@/ui/text';
 
 type Step = 'ERA' | 'NARRACAO' | 'ROLETA' | 'REVELACAO' | 'RECOMPOSICAO';
@@ -34,7 +37,9 @@ const BUBBLE_GAP = 6;
 const BOLHA: Record<HeroId, string> = { cida: '❤', kenji: '💡', livia: '👀', duda: '❗', bene: '🔧', rafa: '😂', tati: '😱', jonas: '💪' };
 
 /** GDD 3.1 Q3, camada 3 — ícone de categoria da Moral rabiscado na lousa. */
-const RABISCO: Record<MoralDef['icone'], string> = { espada: '⚔ espada', escudo: '🛡 escudo', coracao: '♥ coração', moeda: '¤ moeda', relogio: '◷ relógio' }; // evita que o mesmo clique/tecla avance duas etapas
+const RABISCO: Record<MoralDef['icone'], string> = { espada: '⚔ espada', escudo: '🛡 escudo', coracao: '♥ coração', moeda: '¤ moeda', relogio: '◷ relógio' };
+const ERA_OPTION_COLOR: Record<Era, number> = { PASSADO: 0xc98a3f, FUTURO: 0x1fb5c9 };
+const PRESENT_LINES = LINES.presente;
 const WHEEL_SPEED = 600; // graus/s enquanto gira livre
 const AUTO_BRAKE_MS = 3500;
 const BRAKE_EXTRA_TURN_DEG = 360;
@@ -44,7 +49,9 @@ const WHEEL_RADIUS = 70;
 const REVEAL_DELAY_MS = 900;
 const CARD_TOP = 42;
 const CARD_HEIGHT = 150;
-const REVEAL_LINE_Y = 184;
+const REVEAL_LINE_Y = 180;
+const REVEAL_FOOTER_Y = 202;
+const REVEAL_SIDE_MARGIN = 18;
 const OPTION_TOP = 66;
 const ERA_BAR_X = 18;
 const ERA_TEXT_X = 26;
@@ -62,7 +69,7 @@ const CARD_ATLAS = 'atlas:cartas_buff';
 const PARTY_CORNER = { x: GAME_WIDTH - 30, y: 24 };
 const VILLAIN_CORNER = { x: 30, y: 24 };
 const CARD_STORE_STAGGER_MS = 70;
-const REVEAL_GROUP_LABEL = { party: 'A TURMA GANHOU', villain: 'O VILÃO GANHOU' } as const;
+const REVEAL_GROUP_LABEL = { party: PRESENT_LINES.turmaGanhou, villain: PRESENT_LINES.vilaoGanhou } as const;
 const REVEAL_GROUP_Y = CARD_TOP - 7;
 const REVEAL_GROUP_LINE_Y = CARD_TOP - 5;
 const REVEAL_GROUP_TICK = 3;
@@ -189,13 +196,9 @@ export class ClassroomScene extends Phaser.Scene {
 
   private showEra(): void {
     this.setStep('ERA');
-    this.say('Boa noite, pessoal. Acorda aí, Rafa. Última aula do semestre… Hoje a nossa história começa…');
-    const eras: [Era, string][] = [
-      ['PASSADO', '…num reino antigo chamado Aurora, onde um rei sem rosto roubou a memória do povo.'],
-      ['FUTURO', '…numa cidade do futuro chamada Neo-Aurora, onde uma corporação apaga o passado de todo mundo.'],
-    ];
-    eras.forEach(([era, texto], i) => {
-      this.eraButton(70 + i * 44, `${i + 1}) ${texto}`, era === 'PASSADO' ? 0xc98a3f : 0x1fb5c9, () => this.chooseEra(era));
+    this.say(PRESENT_LINES.boasVindas);
+    ERAS.forEach((era, i) => {
+      this.eraButton(70 + i * 44, `${i + 1}) ${PRESENT_LINES.eras[era]}`, ERA_OPTION_COLOR[era], () => this.chooseEra(era));
     });
   }
 
@@ -251,7 +254,7 @@ export class ClassroomScene extends Phaser.Scene {
     const m = moral(this.chosen.moral);
     if (m) this.layer.add(chalkText(this, 18, 30, `Rabisco na lousa:\n${RABISCO[m.icone]}`, { size: 8, color: INK.apagado }));
     this.layer.add(
-      chalkText(this, GAME_WIDTH / 2, 212, 'SHIFT (ou Espaço / clique) para frear', { size: 8, align: 'center' }).setOrigin(0.5),
+      chalkText(this, GAME_WIDTH / 2, 212, PRESENT_LINES.freioRoleta, { size: 8, align: 'center' }).setOrigin(0.5),
     );
     this.spinning = true;
     this.braking = false;
@@ -308,12 +311,12 @@ export class ClassroomScene extends Phaser.Scene {
       ...w.buffsJogador.map((b): BuffCardContent =>
         b
           ? { title: b.nome, subtitle: `${RARIDADE_INFO[b.raridade].nome} · ${TAG_INFO[b.tag].nome}`, body: b.descricao, frame: b.raridade, tag: b.tag, illustrations: [`ilustra_${b.id}`, `ilustra_tag_${b.tag}`], glowColor: RARIDADE_INFO[b.raridade].cor }
-          : { title: '+20 Notas', subtitle: 'nenhum buff disponível', body: '', frame: 'comum', illustrations: [], glowColor: RARIDADE_INFO.comum.cor },
+          : { title: `+${BALANCE.roleta.notasSemBuffDisponivel} Notas`, subtitle: 'nenhum buff disponível', body: '', frame: 'comum', illustrations: [], glowColor: RARIDADE_INFO.comum.cor },
       ),
       ...w.vilao.map((v): BuffCardContent => ({
         title: `Vilão: ${v.buff.nome}`,
         subtitle: RARIDADE_INFO[v.raridade].nome,
-        body: v.buff.descricao.replace('{v}', String(v.buff.valores[RARIDADES.indexOf(v.raridade)])),
+        body: fillTemplate(v.buff.descricao, { v: v.buff.valores[RARIDADES.indexOf(v.raridade)] }),
         frame: 'vilao',
         tag: v.buff.tag,
         illustrations: [`ilustra_tag_${v.buff.tag}`],
@@ -378,9 +381,16 @@ export class ClassroomScene extends Phaser.Scene {
   private showRevealLine(): void {
     if (this.step !== 'REVELACAO' || this.revealDoneAt === 0) return;
     this.revealDoneAt = 0;
-    this.say(`${wonCardsLine(this.revealWonNames)} …mas os inimigos também ouviram a história.   Rafa: "Xiii."`, REVEAL_LINE_Y);
+    const won = wonCardsLine(this.revealWonNames, PRESENT_LINES.cartasGanhas);
+    const speech = this.say(`${won} ${PRESENT_LINES.revelacao}`.trim(), REVEAL_LINE_Y);
+    this.time.delayedCall(speech.durationMs, () => {
+      if (!speech.text.active) return;
+      this.layer.add(chalkText(this, REVEAL_SIDE_MARGIN, REVEAL_FOOTER_Y, PRESENT_LINES.reacaoRevelacao, { size: 8, color: INK.apagado }));
+    });
     const binds = activeBinds();
-    this.hint(`Enter / clique — guardar as cartas · ${keysLabel(binds.moveLeft, '/')} ${keysLabel(binds.moveRight, '/')} ou mouse: ver o efeito`);
+    const keys = `${keysLabel(binds.moveLeft, '/')} ${keysLabel(binds.moveRight, '/')}`;
+    const hint = fillTemplate(PRESENT_LINES.guardarCartas, { teclas: keys });
+    this.layer.add(chalkText(this, GAME_WIDTH - REVEAL_SIDE_MARGIN, REVEAL_FOOTER_Y, hint, { size: 8, color: INK.apagado, align: 'right' }).setOrigin(1, 0));
   }
 
   private moveRevealFocus(direction: -1 | 1): void {
@@ -433,21 +443,21 @@ export class ClassroomScene extends Phaser.Scene {
     if (lineup.kind === 'keep') return this.keepPartyLine(joinNames(run.party));
     if (lineup.kind === 'team') {
       party.replaceParty(lineup.team);
-      return `E com esses quatro — ${joinNames(lineup.team)} — a história começa!`;
+      return fillTemplate(PRESENT_LINES.equipeNova, { nomes: joinNames(lineup.team) });
     }
     if (this.motivo === 'sinal') {
       party.emergencyRecompose(lineup.pair);
-      return 'Pessoal, acorda! A história precisa de vocês!';
+      return PRESENT_LINES.salvoPeloSinal;
     }
     const r = party.recompose(lineup.pair);
     const [a, b] = r.entram.map((id) => hero(id).nome);
     const [x, y] = r.saem.map((id) => hero(id).nome);
-    return `Agora… ${a} e ${b}, vocês também foram!\n\nValeu, ${x}. Senta aí, ${y}.`;
+    return fillTemplate(PRESENT_LINES.dupla, { a, b, x, y });
   }
 
   private keepPartyLine(names: string): string {
-    if (this.s.run.capitulo === 1) return `E com esses quatro voluntários — ${names} — a história começa!`;
-    return `A turma continua a mesma — ${names}. Vamos lá!`;
+    const line = this.s.run.capitulo === 1 ? PRESENT_LINES.voluntarios : PRESENT_LINES.mesmaTurma;
+    return fillTemplate(line, { nomes: names });
   }
 
   private finish(): void {
@@ -476,8 +486,10 @@ export class ClassroomScene extends Phaser.Scene {
 
   // ---------------------------------------------------------------- desenho
 
-  private say(texto: string, y = 30): void {
-    this.layer.add(chalkText(this, 18, y, `Professor: "${texto}"`, { size: 8, wrap: GAME_WIDTH - 36 }));
+  private say(texto: string, y = 30): ChalkWriting {
+    const writing = writeInChalk(this, 18, y, `Professor: "${texto}"`, { size: 8, wrap: GAME_WIDTH - 36 });
+    this.layer.add(writing.text);
+    return writing;
   }
 
   private hint(texto: string): void {
