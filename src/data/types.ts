@@ -170,6 +170,8 @@ export interface PresentLines {
   turmaGanhou: string;
   vilaoGanhou: string;
   guardarCartas: string;
+  escolherEra: string;
+  escolherHistoria: string;
   previaEntra: string;
   previaEntram: string;
   previaSai: string;
@@ -202,6 +204,8 @@ export interface MapTexts {
 }
 
 export interface TutorialTexts {
+  controles: ControlTexts;
+  guias: GuideTexts;
   dicas: Record<OnboardingHint, string>;
   teclasDeAderencia: {
     abertura: string;
@@ -213,3 +217,34 @@ export interface TutorialTexts {
     acaoAula: string;
   };
 }
+
+export type ControlLabel =
+  | 'escolher'
+  | 'confirmar'
+  | 'mover'
+  | 'atacar'
+  | 'habilidade'
+  | 'dash'
+  | 'trocar'
+  | 'aula'
+  | 'pausa'
+  | 'ocultar'
+  | 'guia';
+
+export interface ControlTexts {
+  titulo: string;
+  mostrar: string;
+  clique: string;
+  cliqueDireito: string;
+  acoes: Record<ControlLabel, string>;
+}
+
+export const GUIDE_IDS = ['aula', 'roleta', 'cartas', 'mapa', 'salas', 'buffs', 'chefe'] as const;
+export type GuideId = (typeof GUIDE_IDS)[number];
+
+export interface GuideText {
+  titulo: string;
+  linhas: string[];
+}
+
+export type GuideTexts = { rodape: string; rodapeProxima: string } & Record<GuideId, GuideText>;

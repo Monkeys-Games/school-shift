@@ -11,6 +11,11 @@ describe('keyLabel', () => {
     expect(keyLabel('Numpad2')).toBe('Num 2');
   });
 
+  it('names punctuation keys by the US layout when the browser gives no layout', () => {
+    expect(keyLabel('Slash')).toBe('/');
+    expect(keyLabel('Backslash')).toBe('\\');
+  });
+
   it('uses the player keyboard layout when the browser provides one', async () => {
     await loadKeyboardLayout(async () => new Map([['KeyQ', 'a'], ['Semicolon', 'ç']]));
     expect(keyLabel('KeyQ')).toBe('A');

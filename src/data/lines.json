@@ -17,6 +17,8 @@
     "turmaGanhou": "A TURMA GANHOU",
     "vilaoGanhou": "O VILÃO GANHOU",
     "guardarCartas": "Enter / clique: guardar · {teclas} ou mouse: ver o efeito",
+    "escolherEra": "{teclas} ou clique: escolher a era",
+    "escolherHistoria": "{teclas} ou clique: escolher como a história continua",
     "previaEntra": "entra {nomes}",
     "previaEntram": "entram {nomes}",
     "previaSai": "sai {nomes}",

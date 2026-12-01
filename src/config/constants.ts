@@ -22,6 +22,7 @@ export const SCENE_KEYS = {
   runEnd: 'RunEnd',
   options: 'Options',
   credits: 'Credits',
+  controls: 'Controls',
 } as const;
 
 /** Eras de ação. O Presente (sala de aula) não é uma era — é um estado de tempo. */

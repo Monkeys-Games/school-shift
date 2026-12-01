@@ -38,7 +38,23 @@ export async function loadKeyboardLayout(read: LayoutMapReader | undefined = bro
   }
 }
 
+const US_LAYOUT_NAMES: Record<string, string> = {
+  Slash: '/',
+  Backslash: '\\',
+  Period: '.',
+  Comma: ',',
+  Semicolon: ';',
+  Quote: "'",
+  Minus: '-',
+  Equal: '=',
+  BracketLeft: '[',
+  BracketRight: ']',
+  Backquote: '`',
+};
+
 function fallbackName(code: string): string {
+  const usName = US_LAYOUT_NAMES[code];
+  if (usName) return usName;
   if (code.startsWith('Key')) return code.slice(3);
   if (code.startsWith('Digit')) return code.slice(5);
   if (code.startsWith('Numpad')) return `Num ${code.slice(6)}`;

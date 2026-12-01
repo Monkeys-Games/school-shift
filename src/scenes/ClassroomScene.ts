@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { enterFromBoard } from '@/ui/boardTransition';
 import { COLORS, ERAS, GAME_HEIGHT, GAME_WIDTH, SCENE_KEYS, TAG_INFO, type Era } from '@/config/constants';
 import { Subscriptions } from '@/core/EventBus';
+import { optionKeysLabel, type ControlContext, type ControlsSource } from '@/core/controlsPanel';
 import type { PresentMotivo } from '@/core/events';
 import { carteira } from '@/core/RunState';
 import { hintContent } from '@/core/onboardingHints';
@@ -27,6 +28,8 @@ import { tr } from '@/core/i18n';
 
 type Step = 'ERA' | 'NARRACAO' | 'ROLETA' | 'REVELACAO' | 'RECOMPOSICAO';
 
+const STEP_CONTROLS: Record<Step, ControlContext> = { ERA: 'era', NARRACAO: 'story', ROLETA: 'roulette', REVELACAO: 'cards', RECOMPOSICAO: 'recompose' };
+
 const STEP_GUARD_MS = 200;
 const STUDENT_FEET_Y = 9;
 const BUBBLE_GAP = 6;
@@ -41,6 +44,7 @@ const PRESENT_LINES = LINES.presente;
 const WHEEL_SPEED = 600; // graus/s enquanto gira livre
 const AUTO_BRAKE_MS = 3500;
 const BRAKE_EXTRA_TURN_DEG = 360;
+const INSTRUCTION_Y = 212;
 const BRAKE_HINT = { x: GAME_WIDTH / 2 + 60, y: 182 };
 const WHEEL_CENTER = { x: GAME_WIDTH / 2, y: 118 };
 const WHEEL_RADIUS = 70;
@@ -65,7 +69,7 @@ const LINEUP_SUMMARY_GAP = 1;
  * Presente (GDD 3.1 Q2, 9.6, 14.2): narração → roleta → revelação → recomposição.
  * Na Aula de Abertura do Cap. 1 há antes a escolha da era.
  */
-export class ClassroomScene extends Phaser.Scene {
+export class ClassroomScene extends Phaser.Scene implements ControlsSource {
   private s!: Session;
   private motivo: PresentMotivo = 'voluntario';
   private fromBoard = false;
@@ -141,6 +145,10 @@ export class ClassroomScene extends Phaser.Scene {
     else this.showNarration();
   }
 
+  controlsContext(): ControlContext {
+    return STEP_CONTROLS[this.step];
+  }
+
   update(time: number, delta: number): void {
     if (!this.spinning || this.braking || !this.wheelGfx) return;
     this.turnWheel(this.wheelAngle + (WHEEL_SPEED * delta) / 1000, delta);
@@ -174,6 +182,7 @@ export class ClassroomScene extends Phaser.Scene {
     ERAS.forEach((era, i) => {
       this.eraButton(70 + i * 44, `${i + 1}) ${PRESENT_LINES.eras[era]}`, ERA_OPTION_COLOR[era], () => this.chooseEra(era));
     });
+    this.boardInstruction(PRESENT_LINES.escolherEra, ERAS.length);
   }
 
   private chooseEra(era: Era): void {
@@ -197,6 +206,7 @@ export class ClassroomScene extends Phaser.Scene {
       const summary = lineupSummary(heroNames(change.entering), heroNames(change.leaving), PRESENT_LINES);
       this.optionButton(i, OPTION_TOP + i * OPTION_SPACING, o, summary, () => this.chooseOption(i), () => this.drawTurma(this.reacoes(o), change));
     });
+    this.boardInstruction(PRESENT_LINES.escolherHistoria, this.built.opcoes.length);
   }
 
   private chooseOption(i: number): void {
@@ -229,7 +239,7 @@ export class ClassroomScene extends Phaser.Scene {
     const m = moral(this.chosen.moral);
     if (m) this.layer.add(chalkText(this, 18, 30, `${tr('Rabisco na lousa:')}\n${RABISCO[m.icone]}`, { size: 8, color: INK.apagado }));
     this.layer.add(
-      chalkText(this, GAME_WIDTH / 2, 212, PRESENT_LINES.freioRoleta, { size: 8, align: 'center' }).setOrigin(0.5),
+      chalkText(this, GAME_WIDTH / 2, INSTRUCTION_Y, PRESENT_LINES.freioRoleta, { size: 8, align: 'center' }).setOrigin(0.5),
     );
     this.spinning = true;
     this.braking = false;
@@ -368,6 +378,11 @@ export class ClassroomScene extends Phaser.Scene {
     const writing = writeInChalk(this, 18, y, fillTemplate(tr('Professor: "{fala}"'), { fala: texto }), { size: 8, wrap: GAME_WIDTH - 36 });
     this.layer.add(writing.text);
     return writing;
+  }
+
+  private boardInstruction(template: string, options: number): void {
+    const text = fillTemplate(template, { teclas: optionKeysLabel(activeBinds(), options) });
+    this.layer.add(chalkText(this, GAME_WIDTH / 2, INSTRUCTION_Y, text, { size: 8, align: 'center' }).setOrigin(0.5));
   }
 
   private hint(texto: string): void {

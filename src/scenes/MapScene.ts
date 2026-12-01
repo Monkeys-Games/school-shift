@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import type { ControlContext, ControlsSource } from '@/core/controlsPanel';
 import { BALANCE } from '@/config/balance';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH, SCENE_KEYS, type Era } from '@/config/constants';
 import { Subscriptions } from '@/core/EventBus';
@@ -40,7 +41,7 @@ interface PanelOption {
  * capítulo). Combate/Elite/Chefe/Sala de Aula voltam para a WorldScene; Loja, Recreio e Evento
  * são resolvidos aqui mesmo, num painel.
  */
-export class MapScene extends Phaser.Scene {
+export class MapScene extends Phaser.Scene implements ControlsSource {
   private s!: Session;
   private subs = new Subscriptions();
   private escolhas: MapNode[] = [];
@@ -51,6 +52,10 @@ export class MapScene extends Phaser.Scene {
 
   constructor() {
     super(SCENE_KEYS.map);
+  }
+
+  controlsContext(): ControlContext {
+    return this.panel ? 'mapPanel' : 'map';
   }
 
   create(): void {

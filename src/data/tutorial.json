@@ -14,5 +14,81 @@
     "semTecla": "escolha outra tecla para {acoes} em Opções > Controles",
     "acaoTroca": "trocar de aluno",
     "acaoAula": "ir para a aula"
+  },
+  "controles": {
+    "titulo": "Controles",
+    "mostrar": "Controles",
+    "clique": "clique",
+    "cliqueDireito": "clique dir.",
+    "acoes": {
+      "escolher": "Escolher",
+      "confirmar": "Confirmar",
+      "mover": "Mover",
+      "atacar": "Atacar",
+      "habilidade": "Habilidade",
+      "dash": "Dash",
+      "trocar": "Trocar aluno",
+      "aula": "Voltar à aula",
+      "pausa": "Pausa",
+      "ocultar": "Ocultar",
+      "guia": "Guia da tela"
+    }
+  },
+  "guias": {
+    "rodape": "{teclas} ou clique: entendi",
+    "rodapeProxima": "{teclas} ou clique: próxima",
+    "aula": {
+      "titulo": "A aula",
+      "linhas": [
+        "A professora conta a história e você decide como ela continua: {opcoes} ou clique numa opção.",
+        "Cada opção diz quem vai para a lousa e quem volta para a carteira. Os 4 da lousa são a turma em campo.",
+        "A medalha da opção é a matéria que mais aparece na roleta. Bolinhas cheias aumentam a raridade dos buffs."
+      ]
+    },
+    "roleta": {
+      "titulo": "A roleta",
+      "linhas": [
+        "Os ponteiros dourados dão buffs para a turma. O vermelho dá um buff para o vilão.",
+        "{frear} ou clique freiam a roleta. Se ninguém frear, ela para sozinha."
+      ]
+    },
+    "cartas": {
+      "titulo": "As cartas",
+      "linhas": [
+        "À esquerda, o que a turma ganhou. À direita, o que o vilão ganhou.",
+        "{lados} ou o mouse mostram o efeito de cada carta. {confirmar} ou clique guardam as cartas."
+      ]
+    },
+    "mapa": {
+      "titulo": "O mapa",
+      "linhas": [
+        "A história anda da esquerda para a direita. Escolha o próximo círculo com {opcoes} ou clique.",
+        "Passe o mouse num círculo para ler o que ele é. No fim do capítulo está o chefe."
+      ]
+    },
+    "salas": {
+      "titulo": "Salas de combate",
+      "linhas": [
+        "Derrote todas as ondas de inimigos para liberar a sala.",
+        "Inimigos derrotados e salas limpas enchem o Giz, na barra de baixo à esquerda.",
+        "Giz cheio: {aula} volta para a aula, com história nova e outra roleta.",
+        "{troca} troca de aluno, e quem entra já ataca. Se um aluno cai, outro entra no lugar."
+      ]
+    },
+    "buffs": {
+      "titulo": "Buffs",
+      "linhas": [
+        "Coluna da direita: os buffs da Turma, ganhos na roleta. ×2 quer dizer duas cópias do mesmo buff.",
+        "Coluna da esquerda: a Ficha do Vilão, os buffs que os inimigos ganharam.",
+        "Inimigo com buff do vilão ganha um contorno da cor da matéria."
+      ]
+    },
+    "chefe": {
+      "titulo": "O chefe",
+      "linhas": [
+        "A barra no alto é a vida do chefe. Derrote o chefe para fechar o capítulo.",
+        "Na arena do chefe não dá para voltar para a aula: {aula} fica travado até o fim da luta."
+      ]
+    }
   }
 }
