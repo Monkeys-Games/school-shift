@@ -14,7 +14,7 @@ import type { HeroId, SynergyLevel } from '@/data/types';
 import { discoveryToastText, highestDiscoveryLevel, type SynergyDiscovery } from '@/core/synergyJournal';
 import { relogio } from '@/ui/clock';
 import { framedSpan, hudRegions, type Rect } from '@/core/hudLayout';
-import { hiddenTilesLabel, MAX_BUFF_TILES, PARTY_BUFFS_TITLE, timedBuffLines, villainLines } from '@/core/hudLists';
+import { hiddenTilesLabel, MAX_BUFF_TILES, PARTY_BUFFS_TITLE, stackedTiles, timedBuffLines, VILLAIN_TITLE } from '@/core/hudLists';
 import { BuffGrid, type BuffTileEntry } from '@/ui/buffGrid';
 import { ARENA_BOX } from '@/systems/RoomBuilder';
 import { setContentSpan } from '@/ui/display';
@@ -65,7 +65,9 @@ export class HudScene extends Phaser.Scene {
   private gizLabel!: Phaser.GameObjects.Text;
   private gizIcon!: Phaser.GameObjects.Text;
   private info!: Phaser.GameObjects.Text;
-  private vilao!: Phaser.GameObjects.Text;
+  private villainTitle!: Phaser.GameObjects.Text;
+  private villainGrid!: BuffGrid;
+  private villainHidden!: Phaser.GameObjects.Text;
   private toast!: Phaser.GameObjects.Text;
   private party!: PartyBar;
   private panels: { panel: Phaser.GameObjects.NineSlice; parts: () => Phaser.GameObjects.Components.GetBounds[] }[] = [];
@@ -105,7 +107,9 @@ export class HudScene extends Phaser.Scene {
     const timePanel = this.makePanel();
     const skillPanel = this.makePanel();
     this.info = chalkText(this, left.x, left.y, '', { size: 7 }).setWordWrapWidth(left.width);
-    this.vilao = chalkText(this, left.x, left.y, '', { size: 7, color: INK.perigo }).setWordWrapWidth(left.width);
+    this.villainTitle = chalkText(this, left.x, left.y, '', { size: 7, color: INK.perigo });
+    this.villainGrid = new BuffGrid(this, COLORS.perigo);
+    this.villainHidden = chalkText(this, left.x, left.y, '', { size: 7, color: INK.perigo });
     this.partyTitle = chalkText(this, right.x, right.y, '', { size: 7, color: INK.dourado });
     this.buffGrid = new BuffGrid(this);
     this.partyBuffs = chalkText(this, right.x, right.y, '', { size: 7, color: INK.dourado }).setWordWrapWidth(right.width);
@@ -123,7 +127,7 @@ export class HudScene extends Phaser.Scene {
 
     this.panels = [
       { panel: infoPanel, parts: () => [this.info] },
-      { panel: villainPanel, parts: () => [this.vilao] },
+      { panel: villainPanel, parts: () => [this.villainTitle, this.villainGrid.area, this.villainHidden] },
       { panel: buffsPanel, parts: () => [this.partyTitle, this.buffGrid.area, this.partyBuffs] },
     ];
     this.stripPanels = [placePanel(timePanel, time), placePanel(skillPanel, skill)];
@@ -178,12 +182,24 @@ export class HudScene extends Phaser.Scene {
     const camada = run.camada >= 6 ? tr('chefe') : fillTemplate(tr('camada {n}/5'), { n: run.camada });
     this.info.setText([fillTemplate(tr('Cap. {n}'), { n: run.capitulo }), eraName, camada, `◷ ${relogio(run.capitulo, run.camada)}`, fillTemplate(tr('notas {n}'), { n: run.notas })].join('\n'));
 
-    const villain = run.enemyBuffs.map((b) => ENEMY_BUFFS.find((e) => e.id === b.id)?.nome ?? b.id);
-    this.vilao.setText(villainLines(villain).join('\n'));
-    this.vilao.setY(this.info.y + this.info.height + LIST_GAP);
-
+    this.updateVillainBuffs();
     this.updatePartyBuffs();
     this.fitPanels(era);
+  }
+
+  private updateVillainBuffs(): void {
+    const left = REGIONS.leftColumn;
+    const tiles = stackedTiles(
+      this.s.run.enemyBuffs.flatMap(({ id }) => {
+        const def = ENEMY_BUFFS.find((e) => e.id === id);
+        return def ? [{ id, tag: def.tag }] : [];
+      }),
+    );
+    const top = this.info.y + this.info.height + LIST_GAP;
+    this.villainTitle.setY(top).setText(tiles.length > 0 ? VILLAIN_TITLE : '');
+    const gridTop = top + (tiles.length > 0 ? this.villainTitle.height + LIST_ROW_GAP : 0);
+    const gridHeight = this.villainGrid.update(tiles.slice(0, MAX_BUFF_TILES), left.x, gridTop, left.width);
+    this.villainHidden.setY(gridTop + gridHeight + LIST_ROW_GAP).setText(hiddenTilesLabel(tiles.length));
   }
 
   private updatePartyBuffs(): void {

@@ -1,12 +1,12 @@
 import { formatSeconds } from '@/core/numberFormat';
 import { tr } from '@/core/i18n';
+import type { Tag } from '@/config/constants';
 
 export const PARTY_BUFFS_TITLE = tr('Turma');
 export const VILLAIN_TITLE = tr('Ficha do Vilão');
 export const MAX_LIST_LINES = 10;
 export const MAX_BUFF_TILES = 15;
 export const BUFF_TILE = { width: 20, height: 26, gap: 2 } as const;
-const RECENT_VILLAIN_BUFFS = 4;
 
 export interface StackedBuff {
   nome: string;
@@ -50,9 +50,21 @@ export function buffTileOrigins(count: number, columnWidth: number): TileOrigin[
   return Array.from({ length: Math.min(count, MAX_BUFF_TILES) }, (_, i) => ({ x: (i % perRow) * stepX, y: Math.floor(i / perRow) * stepY }));
 }
 
-export function villainLines(names: readonly string[]): string[] {
-  if (names.length === 0) return [];
-  const recent = names.slice(-RECENT_VILLAIN_BUFFS);
-  const hidden = names.length - recent.length;
-  return [VILLAIN_TITLE, ...recent, ...(hidden > 0 ? [`+${hidden}`] : [])];
+export interface TaggedBuff {
+  id: string;
+  tag: Tag;
+}
+
+export interface StackedTile extends TaggedBuff {
+  pilhas: number;
+}
+
+export function stackedTiles(buffs: readonly TaggedBuff[]): StackedTile[] {
+  const tiles: StackedTile[] = [];
+  for (const { id, tag } of buffs) {
+    const existing = tiles.find((t) => t.id === id);
+    if (existing) existing.pilhas++;
+    else tiles.push({ id, tag, pilhas: 1 });
+  }
+  return tiles;
 }

@@ -4,7 +4,7 @@ import { BUFF_TILE, buffTileOrigins, stackLabel } from '@/core/hudLists';
 import { chalkText } from '@/ui/text';
 
 const CARD_ATLAS = 'atlas:cartas_buff';
-const TILE_EDGE = 0x2b1d14;
+const PARTY_TILE_EDGE = 0x2b1d14;
 const TILE_FILL = 0x0b120e;
 const COUNT_STROKE = '#000000';
 const COUNT_STROKE_WIDTH = 2;
@@ -27,7 +27,10 @@ export class BuffGrid {
   readonly area: Phaser.GameObjects.Rectangle;
   private readonly tiles: Tile[] = [];
 
-  constructor(private readonly scene: Phaser.Scene) {
+  constructor(
+    private readonly scene: Phaser.Scene,
+    private readonly edgeColor = PARTY_TILE_EDGE,
+  ) {
     this.container = scene.add.container(0, 0);
     this.area = scene.add.rectangle(0, 0, 1, 1).setOrigin(0).setAlpha(0);
   }
@@ -54,7 +57,7 @@ export class BuffGrid {
 
   private makeTile(): Tile {
     const tile: Tile = {
-      edge: this.scene.add.rectangle(0, 0, BUFF_TILE.width, BUFF_TILE.height, TILE_FILL).setOrigin(0).setStrokeStyle(1, TILE_EDGE),
+      edge: this.scene.add.rectangle(0, 0, BUFF_TILE.width, BUFF_TILE.height, TILE_FILL).setOrigin(0).setStrokeStyle(1, this.edgeColor),
       art: this.scene.add.image(0, 0, CARD_ATLAS),
       count: chalkText(this.scene, 0, 0, '', { size: 6 }).setOrigin(1, 1).setStroke(COUNT_STROKE, COUNT_STROKE_WIDTH),
     };

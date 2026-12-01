@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { VIEW_HEIGHT, VIEW_WIDTH } from '@/config/constants';
 import { computeLayout } from '@/core/displayLayout';
 import { CARD_HEIGHT, CARD_WIDTH, cardOrigin, FRAME_BORDER, framedSpan, hpLabel, hudRegions, slotState, type Rect } from '@/core/hudLayout';
-import { BUFF_TILE, buffTileOrigins, hiddenTilesLabel, MAX_BUFF_TILES, MAX_LIST_LINES, stackLabel, timedBuffLines, villainLines } from '@/core/hudLists';
+import { BUFF_TILE, buffTileOrigins, hiddenTilesLabel, MAX_BUFF_TILES, MAX_LIST_LINES, stackedTiles, stackLabel, timedBuffLines } from '@/core/hudLists';
 
 const ARENA = { left: 0, top: -48, right: 480, bottom: 272 };
 const regions = hudRegions(ARENA);
@@ -116,9 +116,20 @@ describe('buff lists', () => {
     expect(hiddenTilesLabel(3)).toBe('');
   });
 
-  it('shows the four most recent villain buffs and counts the rest', () => {
-    expect(villainLines(['a', 'b', 'c', 'd', 'e', 'f'])).toEqual(['Ficha do Vilão', 'c', 'd', 'e', 'f', '+2']);
-    expect(villainLines([])).toEqual([]);
+  it('stacks repeated villain buffs into one card in the order they were drawn', () => {
+    const tiles = stackedTiles([
+      { id: 'X07', tag: 'coracao' },
+      { id: 'X01', tag: 'bravura' },
+      { id: 'X07', tag: 'coracao' },
+    ]);
+    expect(tiles).toEqual([
+      { id: 'X07', tag: 'coracao', pilhas: 2 },
+      { id: 'X01', tag: 'bravura', pilhas: 1 },
+    ]);
+  });
+
+  it('shows no villain cards before the villain draws any buff', () => {
+    expect(stackedTiles([])).toEqual([]);
   });
 });
 
