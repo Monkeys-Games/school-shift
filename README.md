@@ -124,7 +124,11 @@ sem OGG usa o arranjo sintetizado em código (`docs/MUSICA.md`).
 Os 8 alunos já têm sprites de combate nas duas eras (Passado e Futuro), feitos no Blender e montados no Aseprite. O
 Esqueleto Recruta (E01), o Goblin Besteiro (E02) e o Javali Corrompido (E03) do Passado também já têm arte, assim como as
 versões do Futuro (Androide de Patrulha, Drone Vigia e Motoqueiro Neon): andam, avisam o ataque (golpe, mira ou investida),
-atacam, ficam atordoados (javali e motoqueiro) e caem ao morrer. A arena do Passado escurece
+atacam, ficam atordoados (javali e motoqueiro) e caem ao morrer. Os demais inimigos comuns e os elites também têm arte nas
+duas eras: Ratazanas e Nanobots (E04), Monge Encapuzado e Hacker de Gangue (E05, erguem o cajado ou o tablet ao dar escudo),
+Alquimista Louco e Drone Kamikaze (E06, pavio aceso antes de explodir), Cavaleiro Negro e Mecha Executor (EL1, combo de 3
+golpes e giro) e Lobisomem e Polímero T-Líquido (EL2, forma humanoide que atira e forma fera que investe, com a
+transformação entre elas). Todos ficam atordoados e caem ao morrer. A arena do Passado escurece
 a cada camada do capítulo (guarda, masmorra, catacumbas e sala do trono com braseiros e tapete) e
 está em vista 3/4 a 30 graus, com parede de fundo alta, tochas animadas com poças de luz e brasas, estandartes, caixotes,
 barris, sombra nos pés dos personagens, quem passa atrás de pilares e caixotes fica encoberto e desgaste no chão concentrado perto das paredes (sem tremulação com "reduzir flashes"). A arena do Futuro (Neo-Aurora) usa a mesma
