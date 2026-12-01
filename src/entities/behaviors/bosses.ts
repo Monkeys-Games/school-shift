@@ -19,6 +19,7 @@ import { bannersObjective } from '@/core/bossObjective';
 import { markAsTarget } from '@/ui/targetMarker';
 
 const OVERHEAT_ACTION = 'stunned';
+const SUMMON_ACTION = 'cast';
 
 const TRANSICAO_MS = 1200;
 
@@ -456,7 +457,7 @@ export class Apagador extends Chefe {
     if (now >= this.proximaVarrida) {
       this.proximaVarrida = now + (this.fase === 0 ? 5000 : 4000);
       const vertical = this.fase >= 1 && (this.varridaVertical = !this.varridaVertical);
-      this.varrida(a, vertical);
+      this.varrida(e, a, vertical);
     }
   }
 
@@ -487,15 +488,18 @@ export class Apagador extends Chefe {
     a.scene.tweens.add({ targets: fx, alpha: 0, duration: SWEEP_HIT_MS, onComplete: () => fx.destroy() });
   }
 
-  private varrida(a: Arena, vertical: boolean): void {
+  private varrida(e: Enemy, a: Arena, vertical: boolean): void {
     const b = a.bounds();
     const heroi = a.heroPos();
     const largura = 40;
     const rect = vertical
       ? new Phaser.Geom.Rectangle(Phaser.Math.Clamp(heroi.x - largura / 2, b.x, b.right - largura), b.y, largura, b.height)
       : new Phaser.Geom.Rectangle(b.x, Phaser.Math.Clamp(heroi.y - largura / 2, b.y, b.bottom - largura), b.width, largura);
+    olharPara(e, heroi.x, heroi.y);
+    e.playAction('telegraph');
     this.avisoVarrida(a, rect);
     a.scene.time.delayedCall(SWEEP_WARNING_MS, () => {
+      if (e.active) e.playAction('attack');
       this.golpeVarrida(a, rect, vertical);
       if (rect.contains(a.hero.x, a.hero.y)) a.hooks.hitHero(20, new Phaser.Math.Vector2(rect.centerX, rect.centerY));
     });
@@ -505,6 +509,7 @@ export class Apagador extends Chefe {
   private invocarBorroes(e: Enemy, a: Arena, now: number): void {
     if (a.ativos().some((x) => x.def.id === 'BORRAO')) return;
     this.proximaInvocacao = now + 10_000;
+    e.playAction(SUMMON_ACTION);
     const base = this.fase === 0 ? enemy('E01') : enemy('E02');
     const def = variante(base, 'BORRAO', this.fase === 0 ? tr('Borrão') : tr('Borrão-drone'), 15);
     const b = a.bounds();
