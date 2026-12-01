@@ -46,6 +46,7 @@ const REGIONS = hudRegions(ARENA_BOX);
 const GIZ_BAR_WIDTH = 52;
 const GIZ_BAR_HEIGHT = 6;
 const PANEL_PADDING = 3;
+const STRIP_INSET = 1;
 const PANEL_CORNER = 6;
 const LIST_GAP = 10;
 const LIST_ROW_GAP = 2;
@@ -65,6 +66,7 @@ export class HudScene extends Phaser.Scene {
   private toast!: Phaser.GameObjects.Text;
   private party!: PartyBar;
   private panels: { panel: Phaser.GameObjects.NineSlice; parts: () => Phaser.GameObjects.Components.GetBounds[] }[] = [];
+  private stripPanels: Phaser.GameObjects.NineSlice[] = [];
   private habilidade!: Phaser.GameObjects.Text;
   private partyBuffs!: Phaser.GameObjects.Text;
   private partyTitle!: Phaser.GameObjects.Text;
@@ -84,6 +86,7 @@ export class HudScene extends Phaser.Scene {
   create(): void {
     this.s = session();
     this.panels = [];
+    this.stripPanels = [];
     setContentSpan(this, framedSpan(ARENA_BOX));
     this.pendingDiscoveries = [];
     this.onboardingHint = undefined;
@@ -104,24 +107,23 @@ export class HudScene extends Phaser.Scene {
     this.buffGrid = new BuffGrid(this);
     this.partyBuffs = chalkText(this, right.x, right.y, '', { size: 7, color: INK.dourado }).setWordWrapWidth(right.width);
 
-    this.gizIcon = chalkText(this, time.x + PANEL_PADDING, time.y, '◷', { size: 8 });
-    this.timeKeysLabel = chalkText(this, time.x + 14, time.y + 1, '', { size: 6, color: INK.apagado });
-    const barY = time.y + time.height - GIZ_BAR_HEIGHT;
-    const gizFrame = this.add.rectangle(time.x + PANEL_PADDING, barY, GIZ_BAR_WIDTH + 2, GIZ_BAR_HEIGHT + 2, 0x000000, 0.6).setOrigin(0, 0.5).setStrokeStyle(1, COLORS.giz);
+    this.gizIcon = chalkText(this, time.x + PANEL_PADDING, time.y + STRIP_INSET, '◷', { size: 8 });
+    this.timeKeysLabel = chalkText(this, time.x + 14, time.y + STRIP_INSET + 1, '', { size: 6, color: INK.apagado });
+    const barY = time.y + time.height - GIZ_BAR_HEIGHT - STRIP_INSET;
+    this.add.rectangle(time.x + PANEL_PADDING, barY, GIZ_BAR_WIDTH + 2, GIZ_BAR_HEIGHT + 2, 0x000000, 0.6).setOrigin(0, 0.5).setStrokeStyle(1, COLORS.giz);
     this.gizBar = this.add.rectangle(time.x + PANEL_PADDING + 1, barY, 0, GIZ_BAR_HEIGHT, COLORS.giz).setOrigin(0, 0.5);
     this.gizLabel = chalkText(this, time.x + PANEL_PADDING + GIZ_BAR_WIDTH + 5, barY, '', { size: 7 }).setOrigin(0, 0.5);
 
     this.party = new PartyBar(this, BALANCE.party.tamanho);
-    this.habilidade = chalkText(this, skill.x + skill.width - PANEL_PADDING, skill.y, '', { size: 6, color: INK.azul, align: 'right' }).setOrigin(1, 0);
-    this.swapKeysLabel = chalkText(this, skill.x + skill.width - PANEL_PADDING, skill.y + skill.height, '', { size: 6, color: INK.apagado }).setOrigin(1, 1);
+    this.habilidade = chalkText(this, skill.x + skill.width - PANEL_PADDING, skill.y + STRIP_INSET, '', { size: 6, color: INK.azul, align: 'right' }).setOrigin(1, 0);
+    this.swapKeysLabel = chalkText(this, skill.x + skill.width - PANEL_PADDING, skill.y + skill.height - STRIP_INSET, '', { size: 6, color: INK.apagado }).setOrigin(1, 1);
 
     this.panels = [
       { panel: infoPanel, parts: () => [this.info] },
       { panel: villainPanel, parts: () => [this.vilao] },
       { panel: buffsPanel, parts: () => [this.partyTitle, this.buffGrid.area, this.partyBuffs] },
-      { panel: timePanel, parts: () => [this.gizIcon, this.timeKeysLabel, gizFrame, this.gizLabel] },
-      { panel: skillPanel, parts: () => [this.habilidade, this.swapKeysLabel] },
     ];
+    this.stripPanels = [placePanel(timePanel, time), placePanel(skillPanel, skill)];
     this.toast = chalkText(this, GAME_WIDTH / 2, 58, '', { size: 9, color: INK.dourado, align: 'center' }).setOrigin(0.5).setAlpha(0);
 
     this.subs.add(bus.on('time:shiftDenied', ({ reason }) => this.onDenied(reason)));
@@ -203,6 +205,7 @@ export class HudScene extends Phaser.Scene {
   private fitPanels(era: Era): void {
     const frame = `hud_panel_${era === 'FUTURO' ? 'futuro' : 'passado'}`;
     for (const { panel, parts } of this.panels) wrapPanel(panel, frame, parts());
+    for (const panel of this.stripPanels) panel.setFrame(frame);
   }
 
   private linkPortraits(heroes: readonly HeroId[], level: SynergyLevel): void {
@@ -280,6 +283,10 @@ export class HudScene extends Phaser.Scene {
     this.toast.setText(texto).setColor(color).setAlpha(1);
     this.tweens.add({ targets: this.toast, alpha: 0, delay: 1400, duration: 400 });
   }
+}
+
+function placePanel(panel: Phaser.GameObjects.NineSlice, region: Rect): Phaser.GameObjects.NineSlice {
+  return panel.setPosition(region.x, region.y).setSize(region.width, region.height);
 }
 
 function wrapPanel(panel: Phaser.GameObjects.NineSlice, frame: string, parts: Phaser.GameObjects.Components.GetBounds[]): void {

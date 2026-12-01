@@ -37,6 +37,11 @@ describe('hudRegions', () => {
     for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) expect(overlaps(list[i], list[j])).toBe(false);
   });
 
+  it('keeps the bottom strip panels inside the framed view', () => {
+    const bottom = framedSpan(ARENA).bottom;
+    for (const block of [regions.timeBlock, regions.partyStrip, regions.skillBlock]) expect(block.y + block.height).toBeLessThanOrEqual(bottom);
+  });
+
   it('puts the time block on the left and the skill block on the right of the party strip', () => {
     expect(regions.timeBlock.x + regions.timeBlock.width).toBeLessThanOrEqual(regions.partyStrip.x);
     expect(regions.partyStrip.x + regions.partyStrip.width).toBeLessThanOrEqual(regions.skillBlock.x);
