@@ -37,6 +37,7 @@ export type GameEvents = InputEvents & {
   'roulette:brake': void;
   'roulette:tick': { speed: number };
   'roulette:stopped': void;
+  'roulette:cardFlipped': { vilao: boolean };
   'buffs:granted': { ids: string[] };
   'enemyBuff:granted': { id: string; raridade: Raridade };
   'party:recomposed': { entram: HeroId[]; saem: HeroId[] };
