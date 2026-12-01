@@ -123,6 +123,16 @@ desenhadas; Esc fecha. Nova opção é uma linha em `src/config/options.ts`.
   morte de inimigo, "Giz cheio! Volte para a aula." e "freia a roleta" na sala de aula. Cada dica some quando o jogador faz a ação e o
   aprendizado fica no save. Trocar de aluno com o Giz cheio e a sala limpa lembra que Shift da esquerda é tempo e o da direita é turma.
 - As teclas mostradas no Título, na HUD e nas dicas vêm das teclas atuais (com o nome da tecla no layout do teclado do jogador).
+- **Janela de controles:** nas telas jogáveis (Opções, Aula de Abertura e cada etapa da sala de aula, mapa e seus painéis,
+  combate, chefe e pausa; o Título não tem janela) a margem esquerda mostra só os controles que valem ali, lidos das teclas atuais (inclusive no modo uma mão).
+  O que a tela já escreve (escolha da era e da história, que agora aparece na lousa, freio da roleta, guardar as cartas, voltar para a história, caminho do mapa, rodapé das Opções, "Esc
+  continua" da pausa) não se repete na janela; no combate e na sala do chefe ela lista todos os controles.
+  Em combate ela fica no pé da coluna esquerda, abaixo da Ficha do Vilão, sem entrar na arena. **H** (ou **/**) oculta e mostra; oculta,
+  sobra só "H · Controles". O estado fica no save e também é uma chave em Acessibilidade.
+- **Guias de cada tela:** na primeira vez em cada parte abre um cartão a giz curto (A aula, A roleta, As cartas, O mapa com a legenda
+  dos círculos, Salas de combate, Buffs da Turma e da Ficha do Vilão, O chefe). Enter, Espaço, clique ou Esc fecham; **G** (ou **I**)
+  reabre o guia da tela a qualquer hora, inclusive na pausa. Enquanto o cartão está aberto, as cenas de baixo ficam paradas. Seguem a
+  opção "Dicas do tutorial" e "Reduzir flashes" (sem fade).
 
 **Música adaptativa (A-11, GDD 12.2, 15.5):** o tema toca em 5 camadas sincronizadas (Presente, Passado, Futuro e as duas de
 combate), que começam no clique "Clique para começar a aula" e só trocam de volume. No Left Shift o crossfade de 250 ms para o
@@ -215,6 +225,8 @@ src/
 │  ├─ colorFilters.ts      matrizes de cor dos filtros de daltonismo
 │  ├─ onboarding.ts        quando cada dica do tutorial aparece e some
 │  ├─ onboardingHints.ts   texto, tecla e posição de cada dica
+│  ├─ controlsPanel.ts     controles de cada tela (contexto), teclas atuais por ação e lugar da janela de controles
+│  ├─ screenGuides.ts      guias de cada tela: quais abrem sozinhos, páginas com as teclas atuais, legenda do mapa e guias vistos
 │  ├─ locale.ts            idiomas (inglês padrão), tradução pelo dicionário, campos dos JSONs que não se traduzem, idioma do save
 │  ├─ i18n.ts              idioma atual lido do save, `tr()` para os textos do código e `localized()` para os JSONs
 │  └─ services.ts          serviços globais + sessão da run
@@ -239,7 +251,8 @@ src/
 │                          SpriteAnimator (animação do atlas ou placeholder, caixa de colisão fixa; heróis de 64 px em escala 0,5)
 │                          GroundShadow (sombra nos pés de heróis e inimigos), HeroOverlays (escudo, carga e bolha sobre o aluno)
 │  └─ behaviors/           um comportamento por inimigo: basic (E01–E06), elites (EL1, EL2), bosses (B1–B3)
-├─ scenes/                 Boot, Preload, Title, Classroom (Presente), World (ação), Hud, Map, Boletim, RunEnd, Options, Credits (logo da Monkeys animada e equipe)
+├─ scenes/                 Boot, Preload, Title, Classroom (Presente), World (ação), Hud, Map, Boletim, RunEnd, Options, Credits (logo da Monkeys animada e equipe),
+│                          Controls (por cima de tudo: janela de controles e cartões de guia)
 ├─ shaders/                pipelines de WebGL (aberração cromática da transição, ColorFilterPipeline do daltonismo)
 ├─ ui/                     texto "a giz", relógio da aula (GDD 9.6), menus navegáveis, opções de vídeo, synergyFeedback (anel e ícone),
 │                          keycapHint (balão de dica com a tecla desenhada), optionWidgets (barra, chave e teclas das Opções), pauseOverlay (quadro da pausa),
@@ -250,9 +263,10 @@ src/
 │                          studentThumbnail (miniatura do aluno na HUD, normal ou caído), studentFigure (aluno de corpo inteiro na sala de aula),
 │                          rouletteWheel (aro, fatias com medalha, centro e luzes da roleta), wheelGlow (brilho das fatias sorteadas e pó de giz no freio),
 │                          buffCard (carta de buff: verso, frente, virar, foco e voo), cardRevealStage (revelação das cartas: grupos, foco, pular e guardar),
-│                          buffGrid (grade de ícones dos buffs no painel Turma)
+│                          buffGrid (grade de ícones dos buffs no painel Turma),
+│                          controlsWindow (janela de controles e aba "H · Controles"), guideCard (cartão a giz dos guias)
 └─ data/                   heroes, buffs, morals, enemyBuffs, enemies, bosses, synergies, credits, endings (.json) + scenes/*.json (cenas narrativas)
-                           + lines (falas do Professor e da turma), map (nós, Loja, Recreio, Evento), tutorial (dicas) (.json)
+                           + lines (falas do Professor e da turma), map (nós, Loja, Recreio, Evento), tutorial (dicas, controles e guias) (.json)
                            + rooms/*.json (templates de sala 30×17 tiles: 6 de combate, arena, vazia)
                            + i18n/en.json (dicionário português → inglês de todos os textos do jogo)
 tests/                     Vitest (setup/portugueseLocale.ts roda os testes em português; i18n.test.ts confere o inglês)
@@ -293,6 +307,10 @@ e capturam input. Novas cenas narrativas: basta soltar um `.json` em `src/data/s
   vitória" espera o caminho jogável até o chefe final e o balanceamento: até lá, a vaga é uma segunda equipe aleatória. A história de cada equipe cita 2 alunos dela, de
   preferência os que gostam da tag da opção. A Moral vale para a party inteira até o fim da run; toda abertura mostra 3 opções e,
   se faltar história com Moral nova, completa com uma de Moral já ativa (que não dá Moral nova).
+- **Janela de controles e guias (sem definição no GDD):** H mostra e oculta a janela (alternativa /), G abre o guia da tela
+  (alternativa I, porque G é o interagir do modo uma mão); as quatro são remapeáveis na aba Controles. Numa layout ABNT2 a tecla
+  física do `/` americano é o `;`, e a janela mostra `;`. A janela fica na margem esquerda em todas as telas; o estado oculto e os
+  guias vistos ficam no save. No primeiro combate os guias Salas de combate e Buffs abrem juntos, em duas páginas.
 - **Left Shift no mapa:** o mapa não é "ação", então o Left Shift só funciona dentro das salas (inclusive depois de limpas, antes de sair).
 - **Salas por enquanto em JSON**, não em Tiled: só 6 layouts de combate, então eles se repetem quando um capítulo tem mais de 6 salas de combate (a regra 9.3 pede 12 layouts).
 - **Interpretações de buffs** (GDD ambíguo): Segunda Chance revive 1× por aluno por capítulo; o Pacto do Giz cobra HP só no Left Shift

@@ -23,6 +23,7 @@ export interface SaveData {
     daltonismo: ColorFilter;
     umaMao: boolean;
     dicasTutorial: boolean;
+    janelaControles: boolean;
     idioma: Locale;
     video: { escala: ModoEscala; render: QualidadeRender; mostrarFps: boolean };
     volume: { geral: number; musica: number; sfx: number };
@@ -45,6 +46,7 @@ export function defaultSave(): SaveData {
       daltonismo: 'nenhum',
       umaMao: false,
       dicasTutorial: true,
+      janelaControles: true,
       idioma: DEFAULT_LOCALE,
       video: { escala: 'preencher', render: 'alta', mostrarFps: false },
       volume: { geral: 1, musica: 0.8, sfx: 1 },
@@ -129,6 +131,7 @@ export function migrate(raw: SavedData): SaveData {
       ...base.opcoes,
       ...raw.opcoes,
       hitStop: typeof raw.opcoes?.hitStop === 'boolean' ? raw.opcoes.hitStop : base.opcoes.hitStop,
+      janelaControles: typeof raw.opcoes?.janelaControles === 'boolean' ? raw.opcoes.janelaControles : base.opcoes.janelaControles,
       daltonismo: isColorFilter(raw.opcoes?.daltonismo) ? raw.opcoes.daltonismo : base.opcoes.daltonismo,
       idioma: isLocale(raw.opcoes?.idioma) ? raw.opcoes.idioma : base.opcoes.idioma,
       binds: sanitizeBinds(raw.opcoes?.binds),

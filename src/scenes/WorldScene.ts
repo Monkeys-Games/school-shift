@@ -1,5 +1,7 @@
 import { AreaFx } from '@/combat/AreaFx';
 import Phaser from 'phaser';
+import type { ControlContext, ControlsSource } from '@/core/controlsPanel';
+import { isGuideResume } from '@/core/screenGuides';
 import { BALANCE } from '@/config/balance';
 import { COLORS, GAME_WIDTH, HERO_CALLOUT_OFFSET_Y, SCENE_KEYS, type Era } from '@/config/constants';
 import { Arena, type ArenaHooks } from '@/combat/Arena';
@@ -70,7 +72,7 @@ const ASSEMBLY_LINE_COLOR = 0x9ad94f;
  * alunos em `combat/kits.ts`; os comportamentos dos inimigos em `entities/behaviors`.
  * Ao entrar no Presente esta cena é PAUSADA; enquanto o mapa está aberto ela DORME.
  */
-export class WorldScene extends Phaser.Scene {
+export class WorldScene extends Phaser.Scene implements ControlsSource {
   private s!: Session;
   private subs = new Subscriptions();
   private hero!: Hero;
@@ -160,7 +162,8 @@ export class WorldScene extends Phaser.Scene {
     this.events.on('options:closed', () => (this.pauseOverlay.menuEnabled = true));
 
     this.bindInput();
-    this.events.on(Phaser.Scenes.Events.RESUME, () => {
+    this.events.on(Phaser.Scenes.Events.RESUME, (_sys: Phaser.Scenes.Systems, data?: unknown) => {
+      if (isGuideResume(data)) return;
       this.voltandoDoPresente = true;
       this.playReturn();
     });
@@ -179,6 +182,12 @@ export class WorldScene extends Phaser.Scene {
 
     this.scene.launch(SCENE_KEYS.hud);
     this.events.once(Phaser.Scenes.Events.CREATE, () => this.startChapter());
+  }
+
+  controlsContext(): ControlContext | null {
+    if (this.emTransicao) return null;
+    if (this.pausado) return 'pause';
+    return this.node?.tipo === 'chefe' ? 'boss' : 'combat';
   }
 
   update(time: number, delta: number): void {

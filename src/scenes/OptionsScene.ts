@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import type { ControlContext, ControlsSource } from '@/core/controlsPanel';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH, SCENE_KEYS } from '@/config/constants';
 import { ACTION_NAMES, OPTION_TABS, bindHint, bindSlots, optionValueLabel, optionsOf, sliderFraction, sliderPercent, stepOption, type BindOption, type OptionDef, type OptionTab } from '@/config/options';
 import type { Action } from '@/config/binds';
@@ -65,7 +66,7 @@ function actionName(action: Action): string {
   return action === 'pause' ? tr('Pausa') : (ACTION_NAMES[action as keyof typeof ACTION_NAMES] ?? action);
 }
 
-export class OptionsScene extends Phaser.Scene {
+export class OptionsScene extends Phaser.Scene implements ControlsSource {
   private subs = new Subscriptions();
   private from = '';
   private tab: OptionTab = 'video';
@@ -90,6 +91,10 @@ export class OptionsScene extends Phaser.Scene {
 
   constructor() {
     super(SCENE_KEYS.options);
+  }
+
+  controlsContext(): ControlContext {
+    return 'options';
   }
 
   create(data: OptionsData): void {

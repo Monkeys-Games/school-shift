@@ -62,6 +62,12 @@ describe('SaveManager accessibility options', () => {
     expect(migrate({ version: SAVE_VERSION, opcoes: { hitStop: false } as never }).opcoes.hitStop).toBe(false);
   });
 
+  it('shows the controls window by default and keeps the choice to hide it', () => {
+    expect(migrate({ version: 1, opcoes: {} as never }).opcoes.janelaControles).toBe(true);
+    expect(migrate({ version: SAVE_VERSION, opcoes: { janelaControles: false } as never }).opcoes.janelaControles).toBe(false);
+    expect(migrate({ version: SAVE_VERSION, opcoes: { janelaControles: 'no' } as never }).opcoes.janelaControles).toBe(true);
+  });
+
   it('drops a hit-stop value that is not true or false', () => {
     expect(migrate({ version: SAVE_VERSION, opcoes: { hitStop: 'no' } as never }).opcoes.hitStop).toBe(true);
   });

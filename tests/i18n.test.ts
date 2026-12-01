@@ -5,6 +5,7 @@ import { RARIDADE_INFO, TAG_INFO } from '@/config/constants';
 import { decimalSeparator, DEFAULT_LOCALE, localeFromSave, localizeTree, translatableTexts, translator } from '@/core/locale';
 import { defaultSave, migrate } from '@/core/SaveManager';
 import english from '@/data/i18n/en.json';
+import { OPTIONS } from '@/config/options';
 
 const DICTIONARY: Record<string, string> = english;
 const DATA_DIR = path.resolve('src/data');
@@ -101,5 +102,13 @@ describe('saved language', () => {
   it('uses a decimal point in English and a comma in Portuguese', () => {
     expect(decimalSeparator('en')).toBe('.');
     expect(decimalSeparator('pt')).toBe(',');
+  });
+});
+
+describe('language option', () => {
+  it('names the language option in the language the game is in', () => {
+    const label = OPTIONS.find((option) => option.id === 'geral.idioma')?.label ?? '';
+    expect(label).toBe('Idioma');
+    expect(translator('en', DICTIONARY)(label)).toBe('Language');
   });
 });

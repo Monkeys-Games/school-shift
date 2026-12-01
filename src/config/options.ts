@@ -82,6 +82,8 @@ export const ACTION_NAMES: Record<RebindableAction, string> = {
   timeShift: tr('Ir para a aula'),
   partySwap: tr('Trocar aluno'),
   interact: tr('Interagir'),
+  help: tr('Mostrar ou ocultar controles'),
+  guide: tr('Guia da tela'),
 };
 
 const BIND_HINT = tr('Enter troca a tecla · ←→ escolhe principal ou alternativa · Backspace apaga');
@@ -150,13 +152,11 @@ export function sliderFraction(def: SliderOption, o: Opcoes): number {
   return Math.min(1, Math.max(0, (def.get(o) - def.min) / (def.max - def.min)));
 }
 
-const LANGUAGE_LABEL = 'Language / Idioma';
-
 export const OPTIONS: OptionDef[] = [
   {
     id: 'geral.idioma',
     tab: 'video',
-    label: LANGUAGE_LABEL,
+    label: tr('Idioma'),
     kind: 'choice',
     efeito: 'idioma',
     dica: tr('Muda o idioma de todo o jogo. O jogo recarrega e a aula em andamento é perdida.'),
@@ -276,9 +276,19 @@ export const OPTIONS: OptionDef[] = [
     label: tr('Dicas do tutorial'),
     kind: 'toggle',
     efeito: 'nenhum',
-    dica: tr('Balões que ensinam o Shift da esquerda (tempo) e o da direita (turma).'),
+    dica: tr('Balões que ensinam o Shift da esquerda (tempo) e o da direita (turma), e o guia de cada tela na primeira vez.'),
     get: (o) => o.dicasTutorial,
     set: (o, v) => (o.dicasTutorial = v),
+  },
+  {
+    id: 'acess.controles',
+    tab: 'acessibilidade',
+    label: tr('Janela de controles'),
+    kind: 'toggle',
+    efeito: 'nenhum',
+    dica: tr('Mostra os controles da tela atual na lateral esquerda. A tecla de mostrar ou ocultar fica em Controles.'),
+    get: (o) => o.janelaControles,
+    set: (o, v) => (o.janelaControles = v),
   },
 ];
 

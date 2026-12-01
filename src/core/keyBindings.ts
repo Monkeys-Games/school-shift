@@ -12,6 +12,8 @@ export const REBINDABLE_ACTIONS = [
   'timeShift',
   'partySwap',
   'interact',
+  'help',
+  'guide',
 ] as const satisfies readonly Action[];
 export type RebindableAction = (typeof REBINDABLE_ACTIONS)[number];
 
@@ -126,6 +128,16 @@ export function sanitizeBinds(raw: unknown): Binds {
     const strings = value.filter((code): code is string => typeof code === 'string');
     const codes = withoutGaps(isRebindable(action) ? withoutReservedCodes(strings) : strings);
     if (codes.length > 0) binds[action] = codes;
+  }
+  return withoutTakenDefaults(binds, (action) => Array.isArray(saved[action]));
+}
+
+function withoutTakenDefaults(binds: Binds, wasSaved: (action: Action) => boolean): Binds {
+  const savedCodes = new Set(GAMEPLAY_ACTIONS.filter(wasSaved).flatMap((action) => binds[action]));
+  for (const action of GAMEPLAY_ACTIONS) {
+    if (wasSaved(action)) continue;
+    const free = binds[action].filter((code) => !savedCodes.has(code));
+    if (free.length > 0) binds[action] = free;
   }
   return binds;
 }

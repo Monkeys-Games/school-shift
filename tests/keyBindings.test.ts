@@ -184,6 +184,13 @@ describe('sanitizeBinds', () => {
     expect(sanitizeBinds({ pause: ['KeyP', 'Escape'] }).pause).toEqual(['KeyP', 'Escape']);
   });
 
+  it('gives a new action only the default keys an older save left free', () => {
+    const binds = sanitizeBinds({ attack: ['KeyH'], skill: ['KeyK'] });
+    expect(binds.attack).toEqual(['KeyH']);
+    expect(binds.help).toEqual(['Slash']);
+    expect(binds.guide).toEqual(DEFAULT_BINDS.guide);
+  });
+
   it('returns the defaults for anything that is not an object', () => {
     expect(sanitizeBinds(null)).toEqual(DEFAULT_BINDS);
   });

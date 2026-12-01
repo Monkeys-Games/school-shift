@@ -215,6 +215,8 @@ requireTexts('lines.json', readObject('lines.json'), {
   'presente.turmaGanhou': [],
   'presente.vilaoGanhou': [],
   'presente.guardarCartas': ['teclas'],
+  'presente.escolherEra': ['teclas'],
+  'presente.escolherHistoria': ['teclas'],
   'presente.previaEntra': ['nomes'],
   'presente.previaEntram': ['nomes'],
   'presente.previaSai': ['nomes'],
@@ -262,6 +264,25 @@ requireTexts('tutorial.json', readObject('tutorial.json'), {
   'teclasDeAderencia.acaoTroca': [],
   'teclasDeAderencia.acaoAula': [],
 });
+
+const CONTROL_LABELS = ['escolher', 'confirmar', 'mover', 'atacar', 'habilidade', 'dash', 'trocar', 'aula', 'pausa', 'ocultar', 'guia'];
+const GUIDES = ['aula', 'roleta', 'cartas', 'mapa', 'salas', 'buffs', 'chefe'];
+const tutorialTexts = readObject('tutorial.json');
+requireTexts('tutorial.json', tutorialTexts, {
+  'controles.titulo': [],
+  'controles.mostrar': [],
+  'controles.clique': [],
+  'controles.cliqueDireito': [],
+  ...Object.fromEntries(CONTROL_LABELS.map((label) => [`controles.acoes.${label}`, []])),
+  'guias.rodape': ['teclas'],
+  'guias.rodapeProxima': ['teclas'],
+  ...Object.fromEntries(GUIDES.map((guide) => [`guias.${guide}.titulo`, []])),
+});
+for (const guide of GUIDES) {
+  const linhas: unknown = tutorialTexts.guias?.[guide]?.linhas;
+  if (!Array.isArray(linhas) || linhas.length === 0) fail(`tutorial.json guias.${guide}.linhas`, 'lista vazia ou ausente');
+  else linhas.forEach((line, i) => requireText(`tutorial.json guias.${guide}.linhas[${i}]`, line));
+}
 
 if (heroIds.size < 6) fail('heroes.json', 'a turma precisa de pelo menos 6 alunos (party 4 + 2 na carteira)');
 
