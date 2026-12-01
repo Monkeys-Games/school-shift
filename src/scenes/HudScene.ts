@@ -12,7 +12,8 @@ import type { HeroId, SynergyLevel } from '@/data/types';
 import { discoveryToastText, highestDiscoveryLevel, type SynergyDiscovery } from '@/core/synergyJournal';
 import { relogio } from '@/ui/clock';
 import { framedSpan, hudRegions, type Rect } from '@/core/hudLayout';
-import { partyBuffLines, villainLines } from '@/core/hudLists';
+import { hiddenTilesLabel, MAX_BUFF_TILES, PARTY_BUFFS_TITLE, timedBuffLines, villainLines } from '@/core/hudLists';
+import { BuffGrid, type BuffTileEntry } from '@/ui/buffGrid';
 import { ARENA_BOX } from '@/systems/RoomBuilder';
 import { setContentSpan } from '@/ui/display';
 import { PartyBar, type SlotView } from '@/ui/partyBar';
@@ -47,6 +48,7 @@ const GIZ_BAR_HEIGHT = 6;
 const PANEL_PADDING = 3;
 const PANEL_CORNER = 6;
 const LIST_GAP = 10;
+const LIST_ROW_GAP = 2;
 const HUD_ATLAS = 'atlas:hud';
 
 export class HudScene extends Phaser.Scene {
@@ -62,6 +64,8 @@ export class HudScene extends Phaser.Scene {
   private panels: { panel: Phaser.GameObjects.NineSlice; parts: () => Phaser.GameObjects.Components.GetBounds[] }[] = [];
   private habilidade!: Phaser.GameObjects.Text;
   private partyBuffs!: Phaser.GameObjects.Text;
+  private partyTitle!: Phaser.GameObjects.Text;
+  private buffGrid!: BuffGrid;
   private lastDenyAt = -Infinity;
   private pendingDiscoveries: SynergyDiscovery[] = [];
   private timeKeysLabel!: Phaser.GameObjects.Text;
@@ -91,6 +95,8 @@ export class HudScene extends Phaser.Scene {
     const skillPanel = this.makePanel();
     this.info = chalkText(this, left.x, left.y, '', { size: 7 }).setWordWrapWidth(left.width);
     this.vilao = chalkText(this, left.x, left.y, '', { size: 7, color: INK.perigo }).setWordWrapWidth(left.width);
+    this.partyTitle = chalkText(this, right.x, right.y, '', { size: 7, color: INK.dourado });
+    this.buffGrid = new BuffGrid(this);
     this.partyBuffs = chalkText(this, right.x, right.y, '', { size: 7, color: INK.dourado }).setWordWrapWidth(right.width);
 
     this.gizIcon = chalkText(this, time.x + PANEL_PADDING, time.y, '◷', { size: 8 });
@@ -107,7 +113,7 @@ export class HudScene extends Phaser.Scene {
     this.panels = [
       { panel: infoPanel, parts: () => [this.info] },
       { panel: villainPanel, parts: () => [this.vilao] },
-      { panel: buffsPanel, parts: () => [this.partyBuffs] },
+      { panel: buffsPanel, parts: () => [this.partyTitle, this.buffGrid.area, this.partyBuffs] },
       { panel: timePanel, parts: () => [this.gizIcon, this.timeKeysLabel, gizFrame, this.gizLabel] },
       { panel: skillPanel, parts: () => [this.habilidade, this.swapKeysLabel] },
     ];
@@ -161,9 +167,23 @@ export class HudScene extends Phaser.Scene {
     this.vilao.setText(villainLines(villain).join('\n'));
     this.vilao.setY(this.info.y + this.info.height + LIST_GAP);
 
-    const permanent = Object.entries(run.buffs).map(([id, pilhas]) => ({ nome: buff(id)?.nome ?? id, pilhas }));
-    this.partyBuffs.setText(partyBuffLines(permanent, this.s.buffs.temporariosAtivos()).join('\n'));
+    this.updatePartyBuffs();
     this.fitPanels(era);
+  }
+
+  private updatePartyBuffs(): void {
+    const right = REGIONS.rightColumn;
+    const permanent = Object.entries(this.s.run.buffs).flatMap(([id, pilhas]): BuffTileEntry[] => {
+      const def = buff(id);
+      return def ? [{ id, tag: def.tag, pilhas }] : [];
+    });
+    const timed = timedBuffLines(this.s.buffs.temporariosAtivos());
+    const hasBuffs = permanent.length > 0 || timed.length > 0;
+    this.partyTitle.setText(hasBuffs ? PARTY_BUFFS_TITLE : '');
+    const gridTop = right.y + (hasBuffs ? this.partyTitle.height + LIST_ROW_GAP : 0);
+    const gridHeight = this.buffGrid.update(permanent.slice(0, MAX_BUFF_TILES), right.x, gridTop, right.width);
+    const below = [hiddenTilesLabel(permanent.length), ...timed].filter((line) => line !== '');
+    this.partyBuffs.setY(gridTop + gridHeight + (gridHeight > 0 ? LIST_ROW_GAP : 0)).setText(below.join('\n'));
   }
 
   private makePanel(): Phaser.GameObjects.NineSlice {
@@ -264,5 +284,6 @@ function wrapPanel(panel: Phaser.GameObjects.NineSlice, frame: string, parts: Ph
 }
 
 function isEmptyText(part: Phaser.GameObjects.Components.GetBounds): boolean {
+  if (part instanceof Phaser.GameObjects.Rectangle) return !part.visible;
   return part instanceof Phaser.GameObjects.Text && part.text === '';
 }
