@@ -87,7 +87,7 @@ export class ClassroomScene extends Phaser.Scene implements ControlsSource {
   private wheelAngle = 0;
   private spinning = false;
   private braking = false;
-  private autoBrakeAt = 0;
+  private autoBrakeLeftMs = 0;
   private brakeHint?: Phaser.GameObjects.Container;
   private reveal?: CardRevealStage;
 
@@ -149,10 +149,11 @@ export class ClassroomScene extends Phaser.Scene implements ControlsSource {
     return STEP_CONTROLS[this.step];
   }
 
-  update(time: number, delta: number): void {
+  update(_time: number, delta: number): void {
     if (!this.spinning || this.braking || !this.wheelGfx) return;
     this.turnWheel(this.wheelAngle + (WHEEL_SPEED * delta) / 1000, delta);
-    if (time >= this.autoBrakeAt) this.brake();
+    this.autoBrakeLeftMs -= delta;
+    if (this.autoBrakeLeftMs <= 0) this.brake();
   }
 
   private turnWheel(angle: number, deltaMs: number): void {
@@ -243,7 +244,7 @@ export class ClassroomScene extends Phaser.Scene implements ControlsSource {
     );
     this.spinning = true;
     this.braking = false;
-    this.autoBrakeAt = this.time.now + AUTO_BRAKE_MS;
+    this.autoBrakeLeftMs = AUTO_BRAKE_MS;
     bus.emit('roulette:spinStart');
   }
 
