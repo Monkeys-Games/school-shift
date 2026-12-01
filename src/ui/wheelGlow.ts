@@ -26,7 +26,8 @@ export function glowPointerSlices(scene: Phaser.Scene, wheel: Phaser.GameObjects
     return;
   }
   glow.setAlpha(GLOW_ALPHA.low);
-  scene.tweens.add({ targets: glow, alpha: GLOW_ALPHA.high, duration: GLOW_PULSE_MS, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  const pulse = scene.tweens.add({ targets: glow, alpha: GLOW_ALPHA.high, duration: GLOW_PULSE_MS, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  glow.once(Phaser.GameObjects.Events.DESTROY, () => pulse.remove());
 }
 
 export function chalkBurstAtPointers(scene: Phaser.Scene, layer: Phaser.GameObjects.Container, result: WheelResult, cx: number, cy: number, radius: number): void {
