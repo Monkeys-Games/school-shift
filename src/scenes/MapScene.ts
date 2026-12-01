@@ -4,13 +4,15 @@ import { BALANCE } from '@/config/balance';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH, SCENE_KEYS, type Era } from '@/config/constants';
 import { Subscriptions } from '@/core/EventBus';
 import { formatPercent } from '@/core/numberFormat';
-import { bus, session, type Session } from '@/core/services';
+import { bus, save, session, type Session } from '@/core/services';
 import { fillTemplate } from '@/core/textTemplate';
 import { MAP_TEXTS } from '@/data/content';
 import { NODE_ICONS, nextChoices, type MapNode, type NodeType } from '@/systems/MapGenerator';
 import { relogio } from '@/ui/clock';
 import { chalkText, INK } from '@/ui/text';
+import { showWarningPlate } from '@/ui/warningPlate';
 import { tr } from '@/core/i18n';
+import { checkShopPurchase } from '@/core/shopPurchase';
 
 const COR_TIPO: Record<NodeType, number> = {
   combate: 0xf2efe6,
@@ -31,8 +33,15 @@ function eraOf(era: Era | null): Era {
   return era ?? 'PASSADO';
 }
 
+const PANEL_DEPTH = 100;
+const WARNING_DEPTH = PANEL_DEPTH + 1;
+const WARNING_GAP_BELOW_PANEL = 16;
+
+type ShopItemId = keyof typeof BALANCE.loja;
+
 interface PanelOption {
   label: string;
+  sold?: boolean;
   onPick: () => 'fechar' | 'manter';
 }
 
@@ -49,6 +58,9 @@ export class MapScene extends Phaser.Scene implements ControlsSource {
   private panelOptions: PanelOption[] = [];
   private info!: Phaser.GameObjects.Text;
   private abertoEm = 0;
+  private soldItems = new Set<ShopItemId>();
+  private panelBottom = 0;
+  private warning?: Phaser.GameObjects.Container;
 
   constructor() {
     super(SCENE_KEYS.map);
@@ -62,6 +74,7 @@ export class MapScene extends Phaser.Scene implements ControlsSource {
     this.s = session();
     this.panel = undefined;
     this.panelOptions = [];
+    this.soldItems = new Set();
     this.abertoEm = performance.now();
     const { run } = this.s;
     const mapa = run.mapa!;
@@ -181,24 +194,42 @@ export class MapScene extends Phaser.Scene implements ControlsSource {
     const { run, party, giz } = this.s;
     const { marmita, gizNovo } = BALANCE.loja;
     const texts = MAP_TEXTS.loja;
-    const comprar = (preco: number, efeito: () => void) => () => {
-      if (run.notas < preco) {
-        this.flashInfo(texts.semNotas, INK.perigo);
-        return 'manter' as const;
-      }
-      run.notas -= preco;
-      efeito();
-      this.showShop();
-      return 'manter' as const;
-    };
     this.showPanel(texts.nome[eraOf(run.era)], fillTemplate(texts.saldo, { notas: run.notas }), [
-      {
-        label: fillTemplate(texts.marmita, { preco: marmita.preco, cura: formatPercent(marmita.cura) }),
-        onPick: comprar(marmita.preco, () => party.healParty(marmita.cura)),
-      },
-      { label: fillTemplate(texts.gizNovo, { preco: gizNovo.preco, giz: gizNovo.giz }), onPick: comprar(gizNovo.preco, () => giz.add(gizNovo.giz)) },
+      this.shopOption('marmita', fillTemplate(texts.marmita, { preco: marmita.preco, cura: formatPercent(marmita.cura) }), () => party.healParty(marmita.cura)),
+      this.shopOption('gizNovo', fillTemplate(texts.gizNovo, { preco: gizNovo.preco, giz: gizNovo.giz }), () => giz.add(gizNovo.giz)),
       { label: texts.sair, onPick: () => 'fechar' },
     ]);
+  }
+
+  private shopOption(itemId: ShopItemId, label: string, effect: () => void): PanelOption {
+    const texts = MAP_TEXTS.loja;
+    const sold = this.soldItems.has(itemId);
+    return {
+      label: sold ? fillTemplate(texts.vendido, { item: label }) : label,
+      sold,
+      onPick: () => {
+        this.buyShopItem(itemId, effect);
+        return 'manter';
+      },
+    };
+  }
+
+  private buyShopItem(itemId: ShopItemId, effect: () => void): void {
+    const { run } = this.s;
+    const price = BALANCE.loja[itemId].preco;
+    const outcome = checkShopPurchase({ itemId, price, grades: run.notas, soldItems: this.soldItems });
+    if (outcome === 'soldOut') {
+      this.showWarning(MAP_TEXTS.loja.esgotado);
+      return;
+    }
+    if (outcome === 'notEnoughGrades') {
+      this.showWarning(MAP_TEXTS.loja.semNotas);
+      return;
+    }
+    run.notas -= price;
+    this.soldItems.add(itemId);
+    effect();
+    this.showShop();
   }
 
   private showRest(): void {
@@ -269,22 +300,25 @@ export class MapScene extends Phaser.Scene implements ControlsSource {
     const h = 60 + opcoes.length * 18;
     const x = GAME_WIDTH / 2 - w / 2;
     const y = GAME_HEIGHT / 2 - h / 2;
-    const c = this.add.container(0, 0).setDepth(100);
+    const c = this.add.container(0, 0).setDepth(PANEL_DEPTH);
     c.add(this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x000000, 0.55).setOrigin(0).setInteractive());
     c.add(this.add.rectangle(x, y, w, h, 0x16241d).setOrigin(0).setStrokeStyle(2, COLORS.dourado));
     c.add(chalkText(this, x + 10, y + 8, titulo, { size: 10, color: INK.dourado }));
     c.add(chalkText(this, x + 10, y + 24, texto, { size: 8, wrap: w - 20, color: INK.apagado }));
     opcoes.forEach((o, i) => {
-      const t = chalkText(this, x + 14, y + 52 + i * 18, `${i + 1}) ${o.label}`, { size: 8 }).setInteractive({ useHandCursor: true });
+      const restingInk = o.sold ? INK.apagado : INK.giz;
+      const hoverInk = o.sold ? INK.apagado : INK.dourado;
+      const t = chalkText(this, x + 14, y + 52 + i * 18, `${i + 1}) ${o.label}`, { size: 8, color: restingInk }).setInteractive({ useHandCursor: !o.sold });
       t.on('pointerover', () => {
-        t.setColor(INK.dourado);
+        t.setColor(hoverInk);
         bus.emit('ui:navigate');
       });
-      t.on('pointerout', () => t.setColor(INK.giz));
+      t.on('pointerout', () => t.setColor(restingInk));
       t.on('pointerdown', () => this.pickPanel(i));
       c.add(t);
     });
     this.panel = c;
+    this.panelBottom = y + h;
   }
 
   private pickPanel(i: number): void {
@@ -298,6 +332,18 @@ export class MapScene extends Phaser.Scene implements ControlsSource {
       this.panel = undefined;
       this.panelOptions = [];
     }
+  }
+
+  private showWarning(texto: string): void {
+    this.warning?.destroy();
+    const { reduzirFlashes, tremorTela } = save.data.opcoes;
+    this.warning = showWarningPlate(this, texto, {
+      x: GAME_WIDTH / 2,
+      y: this.panelBottom + WARNING_GAP_BELOW_PANEL,
+      depth: WARNING_DEPTH,
+      pop: !reduzirFlashes,
+      nudge: tremorTela,
+    });
   }
 
   private flashInfo(texto: string, cor: string): void {
