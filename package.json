@@ -1,7 +1,7 @@
 {
   "name": "shift-turno-da-noite",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "SHIFT: Turno da Noite — roguelite de ação top-down para navegador (game jam, tema SHIFT)",
   "type": "module",
   "scripts": {
