@@ -157,6 +157,7 @@ export class WorldScene extends Phaser.Scene implements ControlsSource {
         this.pauseOverlay.menuEnabled = false;
         openOptions(this);
       },
+      collection: () => bus.emit('ui:openCollection'),
       quit: () => this.voltarAoTitulo(),
     });
     this.events.on('options:closed', () => (this.pauseOverlay.menuEnabled = true));

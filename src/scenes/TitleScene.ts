@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { SCENE_KEYS } from '@/config/constants';
-import { startRun } from '@/core/services';
+import { bus, startRun } from '@/core/services';
 import { openOptions } from '@/scenes/OptionsScene';
 import { zoomIntoBoard, zoomOutOfBoard, type TitleMenuItem, type TitleSceneData } from '@/ui/boardTransition';
 import { MenuList } from '@/ui/menu';
@@ -11,10 +11,10 @@ import { tr } from '@/core/i18n';
 const GAME_TITLE = 'School Shift';
 const BOARD_CENTER = { x: 242, y: 25 } as const;
 const BOARD_SHADE = { width: 150, height: 34, alpha: 0.55 } as const;
-const MENU_PANEL = { x: 243, y: 216, width: 112, height: 52 } as const;
+const MENU_PANEL = { x: 243, y: 223, width: 132, height: 66 } as const;
 const MENU_TOP_Y = 202;
 const MENU_SPACING = 14;
-const MENU_ORDER: readonly TitleMenuItem[] = ['jogar', 'opcoes', 'creditos'];
+const MENU_ORDER: readonly (TitleMenuItem | 'colecao')[] = ['jogar', 'opcoes', 'colecao', 'creditos'];
 
 export class TitleScene extends Phaser.Scene {
   private menu!: MenuList;
@@ -38,6 +38,7 @@ export class TitleScene extends Phaser.Scene {
       [
         { label: () => tr('Começar a aula'), onConfirm: () => this.enterBoard(() => this.startClass()) },
         { label: () => tr('Opções'), onConfirm: () => this.enterBoard(() => openOptions(this)) },
+        { label: () => tr('Coleção de cartas'), onConfirm: () => bus.emit('ui:openCollection') },
         { label: () => tr('Créditos'), onConfirm: () => this.enterBoard(() => this.scene.start(SCENE_KEYS.credits)) },
       ],
       { size: 10, spacing: MENU_SPACING, width: MENU_PANEL.width - 8 },

@@ -41,6 +41,7 @@ export class PreloadScene extends Phaser.Scene {
     registerAtlasAnimations(this);
     this.intro.markLoaded();
     this.scene.launch(SCENE_KEYS.controls);
+    this.scene.launch(SCENE_KEYS.collection);
   }
 
   private goToTitle(): void {

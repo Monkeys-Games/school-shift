@@ -9,7 +9,7 @@ const keysOf = (rows: { keys: string; label: string }[], label: string) => rows.
 describe('controlRows', () => {
   it('lists the fight controls with both keys and the mouse in a combat room', () => {
     const rows = controlRows('combat', defaultBinds());
-    expect(labels(rows)).toEqual(['Mover', 'Atacar', 'Habilidade', 'Dash', 'Trocar aluno', 'Voltar à aula', 'Pausa', 'Guia da tela', 'Ocultar']);
+    expect(labels(rows)).toEqual(['Mover', 'Atacar', 'Habilidade', 'Dash', 'Trocar aluno', 'Voltar à aula', 'Pausa', 'Guia da tela', 'Coleção de cartas', 'Ocultar']);
     expect(keysOf(rows, 'Mover')).toBe('WASD, ↑←↓→');
     expect(keysOf(rows, 'Atacar')).toBe('J, clique');
     expect(keysOf(rows, 'Habilidade')).toBe('K, clique dir.');
@@ -24,13 +24,13 @@ describe('controlRows', () => {
 
   it('leaves out what the screen already writes down', () => {
     for (const context of ['era', 'story', 'roulette', 'cards', 'recompose', 'map', 'mapPanel', 'options'] as const) {
-      expect(labels(controlRows(context, defaultBinds())).filter((label) => label !== 'Guia da tela' && label !== 'Ocultar')).toEqual([]);
+      expect(labels(controlRows(context, defaultBinds())).filter((label) => !['Guia da tela', 'Coleção de cartas', 'Ocultar'].includes(label))).toEqual([]);
     }
-    expect(labels(controlRows('pause', defaultBinds()))).toEqual(['Escolher', 'Confirmar', 'Guia da tela', 'Ocultar']);
+    expect(labels(controlRows('pause', defaultBinds()))).toEqual(['Escolher', 'Confirmar', 'Guia da tela', 'Coleção de cartas', 'Ocultar']);
   });
 
   it('lists every fight control in the boss arena except going back to class', () => {
-    expect(labels(controlRows('boss', defaultBinds()))).toEqual(['Mover', 'Atacar', 'Habilidade', 'Dash', 'Trocar aluno', 'Pausa', 'Guia da tela', 'Ocultar']);
+    expect(labels(controlRows('boss', defaultBinds()))).toEqual(['Mover', 'Atacar', 'Habilidade', 'Dash', 'Trocar aluno', 'Pausa', 'Guia da tela', 'Coleção de cartas', 'Ocultar']);
   });
 
   it('starts every title and action with a capital letter', () => {
@@ -42,6 +42,12 @@ describe('controlRows', () => {
   it('offers the guide key only where the screen has a guide', () => {
     expect(labels(controlRows('recompose', defaultBinds()))).not.toContain('Guia da tela');
     expect(labels(controlRows('map', defaultBinds()))).toContain('Guia da tela');
+  });
+
+  it('offers the card collection key in every screen of a class but not in the options', () => {
+    expect(keysOf(controlRows('map', defaultBinds()), 'Coleção de cartas')).toBe('C, B');
+    expect(labels(controlRows('cards', defaultBinds()))).toContain('Coleção de cartas');
+    expect(labels(controlRows('options', defaultBinds()))).not.toContain('Coleção de cartas');
   });
 
   it('always ends with the key that hides the window', () => {

@@ -230,7 +230,8 @@ export type ControlLabel =
   | 'aula'
   | 'pausa'
   | 'ocultar'
-  | 'guia';
+  | 'guia'
+  | 'colecao';
 
 export interface ControlTexts {
   titulo: string;
